@@ -211,4 +211,101 @@ object AppIcons {
             moveTo(9f, 15.5f); lineTo(13.5f, 15.5f)
         }
     }
+
+    val EyeOff: ImageVector by lazy {
+        strokeIcon("EyeOff") {
+            // Eye contour
+            moveTo(3f, 12f)
+            quadTo(12f, 4.5f, 21f, 12f)
+            quadTo(12f, 19.5f, 3f, 12f)
+            close()
+            // Slash
+            moveTo(4.5f, 4.5f); lineTo(19.5f, 19.5f)
+        }
+    }
+
+    val ArrowUpRight: ImageVector by lazy {
+        strokeIcon("ArrowUpRight", strokeWidth = 2.2f) {
+            moveTo(7f, 17f); lineTo(17f, 7f)
+            moveTo(9f, 7f); lineTo(17f, 7f); lineTo(17f, 15f)
+        }
+    }
+
+    val Close: ImageVector by lazy {
+        strokeIcon("Close", strokeWidth = 2.3f) {
+            moveTo(6.5f, 6.5f); lineTo(17.5f, 17.5f)
+            moveTo(17.5f, 6.5f); lineTo(6.5f, 17.5f)
+        }
+    }
+
+    val Grid3x3: ImageVector by lazy {
+        strokeIcon("Grid3x3", strokeWidth = 1.9f) {
+            val coords = listOf(4.5f, 10.25f, 16f)
+            val s = 3.5f
+            for (y in coords) {
+                for (x in coords) {
+                    moveTo(x, y); lineTo(x + s, y); lineTo(x + s, y + s); lineTo(x, y + s); close()
+                }
+            }
+        }
+    }
+
+    val ListBullets: ImageVector by lazy {
+        strokeIcon("ListBullets", strokeWidth = 2.1f) {
+            moveTo(5f, 7f); lineTo(5.6f, 7f)
+            moveTo(9.5f, 7f); lineTo(19.5f, 7f)
+            moveTo(5f, 12f); lineTo(5.6f, 12f)
+            moveTo(9.5f, 12f); lineTo(19.5f, 12f)
+            moveTo(5f, 17f); lineTo(5.6f, 17f)
+            moveTo(9.5f, 17f); lineTo(19.5f, 17f)
+        }
+    }
+
+    val ListCard: ImageVector by lazy {
+        strokeIcon("ListCard", strokeWidth = 2.1f) {
+            // Outer rounded card
+            moveTo(5f, 5.5f); lineTo(19f, 5.5f)
+            quadTo(20.5f, 5.5f, 20.5f, 7f); lineTo(20.5f, 17f)
+            quadTo(20.5f, 18.5f, 19f, 18.5f); lineTo(5f, 18.5f)
+            quadTo(3.5f, 18.5f, 3.5f, 17f); lineTo(3.5f, 7f)
+            quadTo(3.5f, 5.5f, 5f, 5.5f); close()
+            // Three inner bullet lines
+            moveTo(7f, 9.2f); lineTo(7.4f, 9.2f)
+            moveTo(10.5f, 9.2f); lineTo(17f, 9.2f)
+            moveTo(7f, 12f); lineTo(7.4f, 12f)
+            moveTo(10.5f, 12f); lineTo(17f, 12f)
+            moveTo(7f, 14.8f); lineTo(7.4f, 14.8f)
+            moveTo(10.5f, 14.8f); lineTo(17f, 14.8f)
+        }
+    }
+
+    val SessionsDeck: ImageVector by lazy {
+        strokeIcon("SessionsDeck", strokeWidth = 2.1f) {
+            // Top stacked bars
+            moveTo(8.5f, 4f); lineTo(15.5f, 4f)
+            moveTo(6.5f, 7.2f); lineTo(17.5f, 7.2f)
+            // Main front card
+            moveTo(6f, 10.5f); lineTo(18f, 10.5f)
+            quadTo(19f, 10.5f, 19f, 11.5f); lineTo(19f, 19f)
+            quadTo(19f, 20f, 18f, 20f); lineTo(6f, 20f)
+            quadTo(5f, 20f, 5f, 19f); lineTo(5f, 11.5f)
+            quadTo(5f, 10.5f, 6f, 10.5f); close()
+        }
+    }
+
+    val Folder: ImageVector by lazy {
+        strokeIcon("Folder", strokeWidth = 2.0f) {
+            moveTo(3.5f, 6.5f)
+            quadTo(3.5f, 5f, 5f, 5f)
+            lineTo(9.5f, 5f)
+            lineTo(11.5f, 7.5f)
+            lineTo(19f, 7.5f)
+            quadTo(20.5f, 7.5f, 20.5f, 9f)
+            lineTo(20.5f, 17.5f)
+            quadTo(20.5f, 19f, 19f, 19f)
+            lineTo(5f, 19f)
+            quadTo(3.5f, 19f, 3.5f, 17.5f)
+            close()
+        }
+    }
 }

@@ -8,8 +8,12 @@ import org.example.project.domain.SkewbState
 import org.example.project.domain.Square1State
 import org.example.project.domain.avg
 import org.example.project.domain.desviacion
+import org.example.project.domain.extremosDePromedio
 import org.example.project.domain.formatoPromedio
 import org.example.project.domain.formatoTiempo
+import org.example.project.domain.importacion.ImportacionException
+import org.example.project.domain.importacion.ImportadorCSTimer
+import org.example.project.domain.importacion.ImportadorTwistyTimer
 import org.example.project.domain.mediaTotal
 import org.example.project.domain.mejorTiempo
 import org.example.project.domain.mo3
@@ -20,6 +24,7 @@ import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PuzzleCatalog
 import org.example.project.model.Tiempo
 import org.example.project.platform.InMemoryStorage
+import org.example.project.ui.cronometro.identificarMejorYPeorRecientes
 import org.example.project.viewmodel.RubikViewModel
 import kotlin.math.abs
 import kotlin.random.Random
@@ -74,6 +79,52 @@ class TimeCuberDomainTest {
         val pb5 = pbAvg(serie, 5)
         val valorPb5 = pb5.resultado as ResultadoPromedio.Valor
         assertTrue(abs(valorPb5.segundos - 12.5) < 0.001)
+    }
+
+    @Test
+    fun extremosDePromedioConMasDosYDnf() {
+        // a) El +2 convierte 11.5 en 13.5 y lo vuelve el peor del promedio
+        val conMasDos = listOf(
+            t(10.0),
+            t(12.0),
+            t(11.5, PenalizacionTiempo.MAS_DOS),
+            t(13.0),
+            t(11.0),
+        )
+        val extremosMasDos = extremosDePromedio(conMasDos)
+        assertEquals("10.00", extremosMasDos.mejor?.texto(largo = false))
+        assertEquals("13.50+", extremosMasDos.peor?.texto(largo = false))
+        assertEquals(PenalizacionTiempo.MAS_DOS, extremosMasDos.peor?.penalizacion)
+
+        // b) Con DNF, el peor es el DNF; peorTiempo() sigue devolviendo el peor válido
+        val conDnf = listOf(
+            t(9.5),
+            t(11.0),
+            t(9.0, PenalizacionTiempo.DNF),
+            t(12.0),
+            t(10.5),
+        )
+        val extremosDnf = extremosDePromedio(conDnf)
+        assertEquals("9.50", extremosDnf.mejor?.texto(largo = false))
+        assertEquals("DNF", extremosDnf.peor?.texto(largo = false))
+        assertEquals(PenalizacionTiempo.DNF, extremosDnf.peor?.penalizacion)
+        assertEquals("12.00", peorTiempo(conDnf)?.texto(largo = false))
+
+        // Si hay varios DNF, se usa el más reciente (lastOrNull)
+        val dnfAnterior = t(8.0, PenalizacionTiempo.DNF)
+        val dnfReciente = t(9.0, PenalizacionTiempo.DNF)
+        val conDosDnf = listOf(dnfAnterior, t(9.5), dnfReciente, t(12.0))
+        assertEquals(dnfReciente.id, extremosDePromedio(conDosDnf).peor?.id)
+
+        // c) Todos DNF: no hay mejor y el peor es un DNF
+        val todosDnf = listOf(
+            t(10.0, PenalizacionTiempo.DNF),
+            t(11.0, PenalizacionTiempo.DNF),
+        )
+        val extremosTodosDnf = extremosDePromedio(todosDnf)
+        assertEquals(null, extremosTodosDnf.mejor)
+        assertEquals(PenalizacionTiempo.DNF, extremosTodosDnf.peor?.penalizacion)
+        assertEquals("DNF", extremosTodosDnf.peor?.texto(largo = false))
     }
 
     @Test
@@ -162,5 +213,149 @@ class TimeCuberDomainTest {
         // Recargar nuevo VM desde el mismo storage confirma persistencia
         val vm2 = RubikViewModel(storage = storage)
         assertEquals(totalAntes - 1, vm2.uiState.value.sesiones.size)
+
+        // Modo Retro y Tema Retro persisten correctamente
+        vm2.setModoRetro(false)
+        vm2.setTemaRetro(org.example.project.model.TemaRetro.OSCURO)
+        vm2.setInspeccion15s(true)
+        vm2.setOcultarTiempoCorriendo(true)
+        val vm3 = RubikViewModel(storage = storage)
+        assertEquals(false, vm3.uiState.value.ajustes.modoRetro)
+        assertEquals(org.example.project.model.TemaRetro.OSCURO, vm3.uiState.value.ajustes.temaRetro)
+        assertEquals(true, vm3.uiState.value.ajustes.inspeccion15s)
+        assertEquals(true, vm3.uiState.value.ajustes.ocultarTiempoCorriendo)
+
+        // Flujo de inspección 15 s: normal, +2 (entre 15 y 17 s) y DNF (> 17 s)
+        vm3.iniciarInspeccion()
+        assertTrue(vm3.uiState.value.timerState.enInspeccion)
+        assertTrue(vm3.uiState.value.timerState.enCurso)
+
+        vm3.iniciarCronometro(PenalizacionTiempo.MAS_DOS)
+        assertTrue(vm3.uiState.value.timerState.estaCorriendo)
+        assertEquals(false, vm3.uiState.value.timerState.enInspeccion)
+        vm3.detenerYRegistrarTiempo(10.0)
+        assertEquals("12.00+", vm3.uiState.value.resultadoCronometro?.texto(largo = false))
+
+        vm3.iniciarInspeccion()
+        vm3.registrarDnfPorInspeccion()
+        assertEquals(false, vm3.uiState.value.timerState.enCurso)
+        assertEquals("DNF", vm3.uiState.value.resultadoCronometro?.texto(largo = false))
+    }
+
+    @Test
+    fun importadorCSTimerMultiplesSesionesPenalizacionesYOmisiones() {
+        val respaldo = """
+            {
+              "session1": [
+                [[0, 5260], "L' B' L B'", "", 1712011019],
+                [[2000, 10000], "R U R' U'", "", 1712011100],
+                [[-1, 8500], "F R U' R'", "", 1712011200]
+              ],
+              "session2": [
+                [[0, 12340], "U2 R2 F2", "", 1712012000]
+              ],
+              "session3": [
+                [[0, 4500], "UR2+ DR1-", "", 1712013000]
+              ],
+              "properties": {
+                "sessionData": "{\"1\":{\"name\":1,\"opt\":{\"scrType\":\"pyrso\"},\"rank\":2},\"2\":{\"name\":\"Main 3x3\",\"opt\":{},\"rank\":1},\"3\":{\"name\":\"Clock\",\"opt\":{\"scrType\":\"clkwca\"},\"rank\":3}}"
+              }
+            }
+        """.trimIndent()
+
+        val resultado = ImportadorCSTimer.interpretar(respaldo)
+        assertEquals(2, resultado.sesiones.size)
+        assertEquals(1, resultado.sesionesOmitidas)
+        assertEquals(1, resultado.tiemposOmitidos)
+
+        // Ordenadas por rank: session2 (rank 1) primero, luego session1 (rank 2)
+        assertEquals("Main 3x3", resultado.sesiones[0].nombre)
+        assertEquals("3x3", resultado.sesiones[0].categoria)
+        assertEquals(1, resultado.sesiones[0].tiempos.size)
+
+        val pyra = resultado.sesiones[1]
+        assertEquals("1", pyra.nombre)
+        assertEquals("Pyraminx", pyra.categoria)
+        assertEquals(3, pyra.tiempos.size)
+        assertEquals(PenalizacionTiempo.NINGUNA, pyra.tiempos[0].penalizacion)
+        assertEquals(5260, pyra.tiempos[0].milisegundos)
+        assertEquals(1712011019_000L, pyra.tiempos[0].fechaEpochMillis)
+        assertEquals(PenalizacionTiempo.MAS_DOS, pyra.tiempos[1].penalizacion)
+        assertEquals(PenalizacionTiempo.DNF, pyra.tiempos[2].penalizacion)
+
+        // Deduplicación al importar dos veces el mismo respaldo en RubikViewModel
+        val storage = InMemoryStorage()
+        val vm = RubikViewModel(storage = storage)
+        val antes = vm.uiState.value.sesiones.size
+        assertEquals(2, vm.importarSesiones(resultado.sesiones))
+        assertEquals(antes + 2, vm.uiState.value.sesiones.size)
+        assertEquals(0, vm.importarSesiones(resultado.sesiones))
+        assertEquals(antes + 2, vm.uiState.value.sesiones.size)
+    }
+
+    @Test
+    fun importadorTwistyTimerFormatoFechasDnfYNombreDuplicado() {
+        val contenido = """
+            "2.67";"B L' B R' U";"2026-06-14T13:57:29.233-05:00"
+            "1:05.42";"R U ""doble"" F";"2026-06-14T13:58:00Z"
+            "--";"U' L R'";"2026-06-14T14:00:00+02:00";"DNF"
+            "1h 02:03.04";"R2 U2";"2026-06-14T14:05:00.5-05:00";"DNF"
+        """.trimIndent()
+
+        val resultado = ImportadorTwistyTimer.interpretar(
+            contenido = contenido,
+            nombreArchivo = "Solves_pyra_Normal_2026-11-21_12-28 (1).txt",
+        )
+        assertEquals(1, resultado.sesiones.size)
+        assertEquals(0, resultado.sesionesOmitidas)
+        val sesion = resultado.sesiones.first()
+        assertEquals("Normal", sesion.nombre)
+        assertEquals("Pyraminx", sesion.categoria)
+        assertEquals(4, sesion.tiempos.size)
+
+        assertEquals(2670, sesion.tiempos[0].milisegundos)
+        assertEquals(PenalizacionTiempo.NINGUNA, sesion.tiempos[0].penalizacion)
+        assertEquals(65_420, sesion.tiempos[1].milisegundos)
+        assertEquals("R U \"doble\" F", sesion.tiempos[1].scramble)
+        assertEquals(0, sesion.tiempos[2].milisegundos)
+        assertEquals(PenalizacionTiempo.DNF, sesion.tiempos[2].penalizacion)
+        assertEquals(3_723_040, sesion.tiempos[3].milisegundos)
+        assertEquals(PenalizacionTiempo.DNF, sesion.tiempos[3].penalizacion)
+
+        // Nombre modificado sin prefijo Solves_ lanza error claro
+        var falloNombre = false
+        try {
+            ImportadorTwistyTimer.interpretar(contenido, "mi_respaldo.txt")
+        } catch (e: ImportacionException) {
+            falloNombre = e.message?.contains("nombre original") == true
+        }
+        assertTrue(falloNombre)
+    }
+
+    @Test
+    fun ultimosCincoSoloUnMejorYUnPeorConMultiplesDnfYEmpates() {
+        // Caso 1: múltiples DNF -> solo el último DNF es rojo y solo el mejor válido es amarillo
+        val dnf1 = t(10.0, PenalizacionTiempo.DNF)
+        val tMejor = t(8.5)
+        val dnf2 = t(12.0, PenalizacionTiempo.DNF)
+        val tAlto = t(15.0)
+        val tMedio = t(11.0)
+        val (mejor1, peor1) = identificarMejorYPeorRecientes(listOf(dnf1, tMejor, dnf2, tAlto, tMedio))
+        assertEquals(tMejor.id, mejor1)
+        assertEquals(dnf2.id, peor1)
+
+        // Caso 2: 1 solo DNF -> ese DNF es el peor y el menor válido es el mejor
+        val (mejor2, peor2) = identificarMejorYPeorRecientes(listOf(tAlto, dnf1, tMejor, tMedio))
+        assertEquals(tMejor.id, mejor2)
+        assertEquals(dnf1.id, peor2)
+
+        // Caso 3: empates sin DNF -> exactamente 1 mejor y 1 peor (los más recientes)
+        val a = t(10.0)
+        val b = t(10.0)
+        val c = t(14.0)
+        val d = t(14.0)
+        val (mejor3, peor3) = identificarMejorYPeorRecientes(listOf(a, b, c, d))
+        assertEquals(b.id, mejor3)
+        assertEquals(d.id, peor3)
     }
 }

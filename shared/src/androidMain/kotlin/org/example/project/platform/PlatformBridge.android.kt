@@ -4,13 +4,25 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,6 +39,7 @@ object AndroidPlatformContext {
 }
 
 private class AndroidKeyValueStorage(
+    private val context: Context,
     private val prefs: SharedPreferences,
 ) : KeyValueStorage {
     override fun getString(key: String): String? = prefs.getString(key, null)
@@ -55,6 +68,32 @@ private class AndroidKeyValueStorage(
     override fun putInt(key: String, value: Int) {
         prefs.edit().putInt(key, value).apply()
     }
+
+    override fun readLargeText(key: String): String? {
+        val file = File(context.filesDir, "$key.json")
+        if (file.exists()) {
+            return try {
+                file.readText(Charsets.UTF_8)
+            } catch (_: Exception) {
+                prefs.getString(key, null)
+            }
+        }
+        return prefs.getString(key, null)
+    }
+
+    override fun writeLargeText(key: String, value: String) {
+        val dir = context.filesDir
+        val tmp = File(dir, "$key.json.tmp")
+        val target = File(dir, "$key.json")
+        tmp.writeText(value, Charsets.UTF_8)
+        if (!tmp.renameTo(target)) {
+            target.writeText(value, Charsets.UTF_8)
+            tmp.delete()
+        }
+        if (prefs.contains(key)) {
+            prefs.edit().remove(key).apply()
+        }
+    }
 }
 
 private val fallbackStorage by lazy { InMemoryStorage() }
@@ -62,7 +101,7 @@ private val fallbackStorage by lazy { InMemoryStorage() }
 actual fun platformStorage(): KeyValueStorage {
     val ctx = AndroidPlatformContext.contextOrNull() ?: return fallbackStorage
     val prefs = ctx.getSharedPreferences("timecuber_prefs", Context.MODE_PRIVATE)
-    return AndroidKeyValueStorage(prefs)
+    return AndroidKeyValueStorage(ctx, prefs)
 }
 
 actual fun currentEpochMillis(): Long = System.currentTimeMillis()
@@ -120,5 +159,71 @@ actual fun SystemBarsEffect(isDarkTheme: Boolean) {
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars = !isDarkTheme
         controller.isAppearanceLightNavigationBars = !isDarkTheme
+    }
+}
+
+private fun resolverNombreArchivo(context: Context, uri: Uri): String {
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) {
+                    val name = cursor.getString(idx)
+                    if (!name.isNullOrBlank()) return name
+                }
+            }
+        }
+    } catch (_: Exception) {
+        // Fallback below
+    }
+    return uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "archivo.txt"
+}
+
+@Composable
+actual fun rememberTextFilePicker(
+    onFileLoaded: (ArchivoTextoSeleccionado) -> Unit,
+    onError: (String) -> Unit,
+): () -> Unit {
+    if (LocalInspectionMode.current) return {}
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentOnLoaded by rememberUpdatedState(onFileLoaded)
+    val currentOnError by rememberUpdatedState(onError)
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val archivo = withContext(Dispatchers.IO) {
+                    val nombre = resolverNombreArchivo(context, uri)
+                    val texto = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readBytes().toString(Charsets.UTF_8)
+                    } ?: throw IllegalStateException("No se pudo abrir el archivo seleccionado.")
+                    ArchivoTextoSeleccionado(nombreArchivo = nombre, contenido = texto)
+                }
+                currentOnLoaded(archivo)
+            } catch (e: Exception) {
+                currentOnError(e.message ?: "No se pudo leer el archivo seleccionado.")
+            }
+        }
+    }
+
+    return {
+        try {
+            launcher.launch(
+                arrayOf(
+                    "text/plain",
+                    "text/csv",
+                    "text/comma-separated-values",
+                    "application/json",
+                    "application/octet-stream",
+                    "*/*",
+                ),
+            )
+        } catch (e: Exception) {
+            currentOnError(e.message ?: "No se pudo abrir el selector de archivos.")
+        }
     }
 }

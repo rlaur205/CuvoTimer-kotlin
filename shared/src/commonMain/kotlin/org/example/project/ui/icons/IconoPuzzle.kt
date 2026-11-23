@@ -68,6 +68,7 @@ fun IconoPuzzle(
                 "Megaminx" -> buildMegaminxPath()
                 "Skewb" -> buildSkewbPath()
                 "Square 1" -> buildSquare1Path()
+                "FTO" -> buildFtoPath()
                 else -> buildCuadriculaPath(dimension)
             }
             drawPath(
@@ -173,6 +174,17 @@ private fun buildMegaminxPath(): Path = Path().apply {
         moveTo(centro[i].x, centro[i].y); lineTo(actual.x, actual.y)
         moveTo(centro[i].x, centro[i].y); lineTo(mitad.x, mitad.y)
     }
+}
+
+private fun buildFtoPath(): Path = Path().apply {
+    // Octaedro / diamante con cuadrícula interna (FTO)
+    moveTo(50f, 10f); lineTo(90f, 50f); lineTo(50f, 90f); lineTo(10f, 50f); close()
+    moveTo(50f, 10f); lineTo(50f, 90f)
+    moveTo(10f, 50f); lineTo(90f, 50f)
+    moveTo(30f, 30f); lineTo(70f, 30f)
+    moveTo(30f, 70f); lineTo(70f, 70f)
+    moveTo(30f, 30f); lineTo(30f, 70f)
+    moveTo(70f, 30f); lineTo(70f, 70f)
 }
 
 private fun buildOjoTachadoPath(): Path = Path().apply {

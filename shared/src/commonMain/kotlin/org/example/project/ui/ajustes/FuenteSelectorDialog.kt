@@ -30,9 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.FuenteAjuste
 import org.example.project.model.FuenteScrambleAjuste
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
-import org.example.project.theme.TemaApp
-import org.example.project.ui.components.BrutalCard
+import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
@@ -48,10 +50,11 @@ fun <F : FuenteAjuste> FuenteSelectorSheet(
     onDismiss: () -> Unit,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tema.fondo,
+        containerColor = if (retro) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
         FuenteSelectorContent(
@@ -79,65 +82,61 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-            .padding(bottom = 24.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrutalPillTag(texto = titulo)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (retro) BrutalPillTag(texto = titulo) else Text(titulo, color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onDismiss) {
-                Text("CERRAR", color = tema.acento, fontWeight = FontWeight.Black)
+                Text(if (retro) "CERRAR" else "Cerrar", color = tema.acento, fontWeight = FontWeight.Bold)
             }
         }
 
-        BrutalCard(radius = 16.dp) {
+        AdaptiveCard(radius = 16.dp) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
                 itemsIndexed(opciones, key = { _, o -> o.id }) { idx, opcion ->
                     val active = opcion == seleccion
+                    val rowBg = if (active && retro) tema.rellenoInvertido else tema.superficie
+                    val titleFg = if (active && retro) tema.textoInvertido else tema.texto
+                    val sampleFg = if (active && retro) tema.textoInvertido.copy(alpha = 0.85f) else tema.textoSecundario
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(if (active) tema.rellenoInvertido else tema.superficie)
+                            .background(rowBg)
                             .clickable { onSelect(opcion) }
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        val monoFont = LocalMonoFont.current
                         Text(
                             text = opcion.nombre,
-                            style = opcion.textStyle(sizeSp = 15f),
-                            color = if (active) tema.textoInvertido else tema.texto,
+                            style = opcion.textStyle(sizeSp = 15f, monoFontOverride = monoFont),
+                            color = titleFg,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(
-                            text = ejemplo,
-                            style = opcion.textStyle(sizeSp = 14f),
-                            color = if (active) tema.textoInvertido.copy(alpha = 0.85f) else tema.textoSecundario,
-                            maxLines = 1,
-                        )
+                        Text(ejemplo, style = opcion.textStyle(sizeSp = 14f, monoFontOverride = monoFont), color = sampleFg, maxLines = 1)
                         if (active) {
                             Icon(
                                 imageVector = AppIcons.Check,
                                 contentDescription = "Seleccionado",
-                                tint = tema.textoInvertido,
+                                tint = if (retro) tema.textoInvertido else tema.acento,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
                     }
                     if (idx < opciones.lastIndex) {
-                        HorizontalDivider(color = tema.bordeBrutal.copy(alpha = 0.16f))
+                        HorizontalDivider(color = tema.linea.copy(alpha = if (retro) 0.16f else 0.45f))
                     }
                 }
             }
@@ -147,17 +146,10 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
 
 @Preview(showBackground = true)
 @Composable
-private fun FuenteSelectorBrutalPreview() {
-    TimeCuberTheme(TemaApp.CLARO) {
-        Column(modifier = Modifier.background(TemaApp.CLARO.fondo).padding(top = 12.dp)) {
-            FuenteSelectorContent(
-                titulo = "Fuente del scramble",
-                opciones = FuenteScrambleAjuste.entries,
-                seleccion = FuenteScrambleAjuste.PREDETERMINADO,
-                ejemplo = "R U2 F′",
-                onSelect = {},
-                onDismiss = {},
-            )
+private fun FuenteSelectorPreview() {
+    TimeCuberTheme(TemaVisual.RetroClaro) {
+        Column(modifier = Modifier.background(TemaVisual.RetroClaro.fondo).padding(top = 12.dp)) {
+            FuenteSelectorContent("Fuente del scramble", FuenteScrambleAjuste.entries, FuenteScrambleAjuste.PREDETERMINADO, "R U2 F′", {}, {})
         }
     }
 }

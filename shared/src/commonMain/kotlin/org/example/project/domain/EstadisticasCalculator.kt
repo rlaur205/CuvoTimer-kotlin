@@ -1,5 +1,6 @@
 package org.example.project.domain
 
+import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import kotlin.math.sqrt
 
@@ -28,6 +29,18 @@ fun peorTiempo(tiempos: List<Tiempo>): Tiempo? =
     tiempos
         .filter { it.segundosValidos != null }
         .maxByOrNull { it.segundosValidos ?: Double.NEGATIVE_INFINITY }
+
+data class ExtremosPromedio(
+    val mejor: Tiempo?,
+    val peor: Tiempo?,
+)
+
+fun extremosDePromedio(tiempos: List<Tiempo>): ExtremosPromedio =
+    ExtremosPromedio(
+        mejor = mejorTiempo(tiempos),
+        peor = tiempos.lastOrNull { it.penalizacion == PenalizacionTiempo.DNF }
+            ?: peorTiempo(tiempos),
+    )
 
 fun mediaTotal(tiempos: List<Tiempo>): ResultadoPromedio {
     val validos = tiempos.mapNotNull { it.segundosValidos }

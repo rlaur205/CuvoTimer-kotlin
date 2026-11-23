@@ -68,7 +68,12 @@ enum class Orden(val titulo: String) {
 data class TimerState(
     val estaCorriendo: Boolean = false,
     val tiempoTranscurrido: Double = 0.0,
-)
+    val enInspeccion: Boolean = false,
+    val penalizacionInspeccion: PenalizacionTiempo = PenalizacionTiempo.NINGUNA,
+) {
+    val enCurso: Boolean
+        get() = estaCorriendo || enInspeccion
+}
 
 data class EventoOption(
     val id: String,

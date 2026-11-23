@@ -12,6 +12,17 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
+enum class TemaRetro(val id: String, val nombre: String) {
+    SISTEMA("sistema", "Sistema"),
+    CLARO("claro", "Claro"),
+    OSCURO("oscuro", "Oscuro");
+
+    companion object {
+        fun fromId(id: String?): TemaRetro =
+            entries.firstOrNull { it.id == id } ?: SISTEMA
+    }
+}
+
 enum class IdiomaAjuste(val id: String, val nombre: String, val detalle: String?) {
     SISTEMA("sistema", "Sistema", "Usa el idioma del dispositivo"),
     ESPANOL("espanol", "Español", null),
@@ -49,14 +60,31 @@ interface FuenteAjuste {
     val letterSpacingSp: Float
     val fontStyle: FontStyle
 
-    fun textStyle(sizeSp: Float, weightOverride: FontWeight? = null): TextStyle = TextStyle(
-        fontFamily = fontFamily,
-        fontWeight = weightOverride ?: weight,
-        fontStyle = fontStyle,
-        fontSize = sizeSp.sp,
-        letterSpacing = if (letterSpacingSp == 0f) TextUnit.Unspecified else letterSpacingSp.sp,
-        fontFeatureSettings = "tnum",
-    )
+    fun textStyle(
+        sizeSp: Float,
+        weightOverride: FontWeight? = null,
+        monoFontOverride: FontFamily? = null,
+    ): TextStyle {
+        val resolvedFamily = if (fontFamily == FontFamily.Monospace && monoFontOverride != null) {
+            monoFontOverride
+        } else {
+            fontFamily
+        }
+        val baseWeight = weightOverride ?: weight
+        val resolvedWeight = when (baseWeight) {
+            FontWeight.Normal -> FontWeight.SemiBold
+            FontWeight.Medium -> FontWeight.SemiBold
+            else -> baseWeight
+        }
+        return TextStyle(
+            fontFamily = resolvedFamily,
+            fontWeight = resolvedWeight,
+            fontStyle = fontStyle,
+            fontSize = sizeSp.sp,
+            letterSpacing = if (letterSpacingSp == 0f) TextUnit.Unspecified else letterSpacingSp.sp,
+            fontFeatureSettings = "tnum",
+        )
+    }
 }
 
 enum class FuenteTimerAjuste(
@@ -146,9 +174,13 @@ enum class PrecisionAjuste(val id: String, val titulo: String, val ejemplo: Stri
 }
 
 data class AjustesConfig(
-    // Persistidos
+    // Modo de diseño (Retro Neo-Brutalismo vs Normal Minimalista)
+    val modoRetro: Boolean = true,
+    val temaRetro: TemaRetro = TemaRetro.SISTEMA,
+    // Temas del Modo Normal (16 temas)
     val temaDelSistema: Boolean = true,
     val temaElegido: TemaApp = TemaApp.CLARO,
+    // Texto & Temporizador persistidos
     val mostrarScramble: Boolean = true,
     val tamanoScramble: TamanoScramble = TamanoScramble.MEDIANO,
     val fuenteScramble: FuenteScrambleAjuste = FuenteScrambleAjuste.PREDETERMINADO,
@@ -157,14 +189,17 @@ data class AjustesConfig(
     val mantenerParaIniciar: Boolean = true,
     val tiempoEspera: Double = 0.5,
     val colorListo: ColorListoAjuste = ColorListoAjuste.AMARILLO,
-    // Preferencias locales en memoria (igual que AjustesEstado en iOS)
+    // Preferencias locales & temporizador adicionales
     val idioma: IdiomaAjuste = IdiomaAjuste.SISTEMA,
     val inspeccion15s: Boolean = true,
+    val ocultarTiempoCorriendo: Boolean = false,
     val precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS,
     val vibracion: Boolean = true,
     val sincronizarNube: Boolean = false,
 ) {
     companion object {
+        const val KEY_MODO_RETRO = "modoRetro"
+        const val KEY_TEMA_RETRO = "temaRetro"
         const val KEY_TEMA_APP = "temaApp"
         const val KEY_TEMA_SISTEMA = "temaDelSistema"
         const val KEY_MANTENER = "mantenerParaIniciar"
@@ -175,6 +210,8 @@ data class AjustesConfig(
         const val KEY_TAMANO_TIMER = "tamanoTimer"
         const val KEY_FUENTE_TIMER = "fuenteTimer"
         const val KEY_FUENTE_SCRAMBLE = "fuenteScramble"
+        const val KEY_INSPECCION_15S = "inspeccion15s"
+        const val KEY_OCULTAR_TIEMPO = "ocultarTiempoCorriendo"
 
         val RANGO_ESPERA = 0.3..1.5
         val RANGO_TAMANO_TIMER = 40.0..100.0

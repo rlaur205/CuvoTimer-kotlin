@@ -2,19 +2,23 @@ package org.example.project.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,9 +29,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -39,9 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,65 +68,126 @@ import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Sesion
 import org.example.project.model.Tiempo
 import org.example.project.platform.SystemBarsEffect
+import org.example.project.theme.EstiloBloqueTema
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
+import org.example.project.theme.TemaVisual
 import org.example.project.ui.icons.AppIcons
+import org.jetbrains.compose.resources.Font
+import timerrubikagy.shared.generated.resources.Res
+import timerrubikagy.shared.generated.resources.jetbrains_mono_bold
+import timerrubikagy.shared.generated.resources.jetbrains_mono_extrabold
+import timerrubikagy.shared.generated.resources.jetbrains_mono_medium
+import timerrubikagy.shared.generated.resources.jetbrains_mono_semibold
 
-enum class AppTab(val titulo: String, val icono: ImageVector) {
-    CRONOMETRO("TIMER", AppIcons.Stopwatch),
-    TIEMPOS("LOGS", AppIcons.ListTray),
-    ESTADISTICAS("STATS", AppIcons.ChartBar),
-    SESIONES("CUBOS", AppIcons.Sessions),
-    AJUSTES("CONFIG", AppIcons.Settings),
+enum class AppTab(
+    val tituloNormal: String,
+    val tituloRetro: String,
+    val icono: ImageVector,
+    val iconoRetro: ImageVector = icono,
+) {
+    CRONOMETRO("Timer", "TIMER", AppIcons.Stopwatch, AppIcons.Stopwatch),
+    TIEMPOS("Tiempos", "TIEMPOS", AppIcons.ListTray, AppIcons.ListCard),
+    ESTADISTICAS("Stats", "STATS", AppIcons.ChartBar, AppIcons.ChartBar),
+    SESIONES("Sesiones", "SESIONES", AppIcons.Sessions, AppIcons.SessionsDeck),
+    AJUSTES("Ajustes", "AJUSTES", AppIcons.Settings, AppIcons.Settings),
 }
 
 @Composable
 fun TimeCuberTheme(
-    tema: TemaApp,
+    tema: TemaVisual,
+    modoRetro: Boolean = tema.esRetro,
     content: @Composable () -> Unit,
 ) {
+    val animatedTema = rememberAnimatedTemaVisual(tema)
     SystemBarsEffect(isDarkTheme = tema.esOscuro)
 
     val colorScheme = if (tema.esOscuro) {
         darkColorScheme(
-            primary = tema.acento,
-            onPrimary = tema.textoSobreAcento,
-            background = tema.fondo,
-            onBackground = tema.texto,
-            surface = tema.superficie,
-            onSurface = tema.texto,
-            surfaceVariant = tema.superficie,
-            onSurfaceVariant = tema.textoSecundario,
-            outline = tema.bordeBrutal,
-            error = tema.colorPeligro,
+            primary = animatedTema.acento,
+            onPrimary = animatedTema.textoSobreAcento,
+            background = animatedTema.fondo,
+            onBackground = animatedTema.texto,
+            surface = animatedTema.superficie,
+            onSurface = animatedTema.texto,
+            surfaceVariant = animatedTema.superficie,
+            onSurfaceVariant = animatedTema.textoSecundario,
+            outline = animatedTema.linea,
+            error = animatedTema.colorPeligro,
         )
     } else {
         lightColorScheme(
-            primary = tema.acento,
-            onPrimary = tema.textoSobreAcento,
-            background = tema.fondo,
-            onBackground = tema.texto,
-            surface = tema.superficie,
-            onSurface = tema.texto,
-            surfaceVariant = tema.superficie,
-            onSurfaceVariant = tema.textoSecundario,
-            outline = tema.bordeBrutal,
-            error = tema.colorPeligro,
+            primary = animatedTema.acento,
+            onPrimary = animatedTema.textoSobreAcento,
+            background = animatedTema.fondo,
+            onBackground = animatedTema.texto,
+            surface = animatedTema.superficie,
+            onSurface = animatedTema.texto,
+            surfaceVariant = animatedTema.superficie,
+            onSurfaceVariant = animatedTema.textoSecundario,
+            outline = animatedTema.linea,
+            error = animatedTema.colorPeligro,
         )
     }
 
-    CompositionLocalProvider(LocalTemaApp provides tema) {
+    val appMonoFont = FontFamily(
+        Font(Res.font.jetbrains_mono_medium, FontWeight.Thin),
+        Font(Res.font.jetbrains_mono_medium, FontWeight.ExtraLight),
+        Font(Res.font.jetbrains_mono_medium, FontWeight.Light),
+        Font(Res.font.jetbrains_mono_medium, FontWeight.SemiBold),
+        Font(Res.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+        Font(Res.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+        Font(Res.font.jetbrains_mono_bold, FontWeight.Bold),
+        Font(Res.font.jetbrains_mono_extrabold, FontWeight.ExtraBold),
+        Font(Res.font.jetbrains_mono_extrabold, FontWeight.Black),
+    )
+
+    val baseTypography = MaterialTheme.typography
+    val chunkyTypography = remember(baseTypography) {
+        Typography(
+            displayLarge = baseTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
+            displayMedium = baseTypography.displayMedium.copy(fontWeight = FontWeight.Bold),
+            displaySmall = baseTypography.displaySmall.copy(fontWeight = FontWeight.Bold),
+            headlineLarge = baseTypography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+            headlineMedium = baseTypography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            headlineSmall = baseTypography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            titleLarge = baseTypography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            titleMedium = baseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            titleSmall = baseTypography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            bodyLarge = baseTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            bodyMedium = baseTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            bodySmall = baseTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            labelLarge = baseTypography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            labelMedium = baseTypography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            labelSmall = baseTypography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+
+    CompositionLocalProvider(
+        LocalTemaApp provides animatedTema,
+        LocalModoRetro provides modoRetro,
+        LocalMonoFont provides appMonoFont,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            typography = chunkyTypography,
             content = content,
         )
     }
 }
 
-/**
- * Modificador central Neo-Brutalista: dibuja sombra dura sólida desplazada (sin blur)
- * y reserva el margen exacto para que nunca se recorte dentro de listas o grids.
- */
+@Composable
+fun TimeCuberTheme(
+    temaNormal: TemaApp,
+    content: @Composable () -> Unit,
+) = TimeCuberTheme(tema = TemaVisual.fromNormal(temaNormal), modoRetro = false, content = content)
+
+// =========================================================================
+// PRIMITIVAS NEO-BRUTALISTAS CON FÍSICA DE PULSACIÓN (MODO RETRO)
+// =========================================================================
+
 fun Modifier.brutalShadow(
     radius: Dp = 14.dp,
     shadowColor: Color,
@@ -130,49 +205,90 @@ fun Modifier.brutalShadow(
         )
     }
 
+/**
+ * Tarjeta Neo-Brutalista: si es clicable, se hunde físicamente dentro de su sombra dura al pulsar
+ * y rebota elásticamente al soltar.
+ */
 @Composable
 fun BrutalCard(
     modifier: Modifier = Modifier,
-    radius: Dp = 15.dp,
+    radius: Dp = 20.dp,
     containerColor: Color = LocalTemaApp.current.superficie,
     borderColor: Color = LocalTemaApp.current.bordeBrutal,
     shadowColor: Color = LocalTemaApp.current.sombraBrutal,
-    borderWidth: Dp = 1.75.dp,
-    shadowX: Dp = 3.dp,
+    borderWidth: Dp = 1.7.dp,
+    shadowX: Dp = 2.dp,
     shadowY: Dp = 3.5.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(radius)
-    Column(
+    val interactionSource = remember { MutableInteractionSource() }
+    val (pressX, pressY) = rememberBrutalPressOffset(
+        interactionSource = interactionSource,
+        maxX = shadowX,
+        maxY = shadowY,
+        enabled = onClick != null,
+    )
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .brutalShadow(radius = radius, shadowColor = shadowColor, offsetX = shadowX, offsetY = shadowY)
-            .clip(shape)
-            .background(containerColor)
-            .border(borderWidth, borderColor, shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        content = content,
-    )
+            .padding(end = shadowX, bottom = shadowY)
+            .drawBehind {
+                if (shadowX > 0.dp || shadowY > 0.dp) {
+                    val r = radius.toPx()
+                    drawRoundRect(
+                        color = shadowColor,
+                        topLeft = Offset(shadowX.toPx(), shadowY.toPx()),
+                        size = size,
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                }
+            },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = pressX, y = pressY)
+                .clip(shape)
+                .background(containerColor)
+                .border(borderWidth, borderColor, shape)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick,
+                        )
+                    } else Modifier,
+                ),
+            content = content,
+        )
+    }
 }
 
 @Composable
 fun BrutalBox(
     modifier: Modifier = Modifier,
-    radius: Dp = 12.dp,
+    radius: Dp = 14.dp,
     containerColor: Color = LocalTemaApp.current.superficie,
     borderColor: Color = LocalTemaApp.current.bordeBrutal,
     shadowColor: Color = LocalTemaApp.current.sombraBrutal,
     borderWidth: Dp = 1.6.dp,
-    shadowX: Dp = 2.5.dp,
-    shadowY: Dp = 3.dp,
+    shadowX: Dp = 1.8.dp,
+    shadowY: Dp = 2.5.dp,
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier = modifier
-            .brutalShadow(radius = radius, shadowColor = shadowColor, offsetX = shadowX, offsetY = shadowY)
+            .then(
+                if (shadowX > 0.dp || shadowY > 0.dp) {
+                    Modifier.brutalShadow(radius = radius, shadowColor = shadowColor, offsetX = shadowX, offsetY = shadowY)
+                } else Modifier,
+            )
             .clip(shape)
             .background(containerColor)
             .border(borderWidth, borderColor, shape),
@@ -181,47 +297,45 @@ fun BrutalBox(
     )
 }
 
-/**
- * Etiqueta de sección estilo Droplert: cápsula en mayúsculas monoespaciada con borde y sombra dura.
- */
 @Composable
 fun BrutalPillTag(
     texto: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = LocalTemaApp.current.superficie,
-    textColor: Color = LocalTemaApp.current.texto,
+    containerColor: Color = LocalTemaApp.current.retroLima,
+    textColor: Color = LocalTemaApp.current.retroTintaOscura,
+    shadowX: Dp = 0.dp,
+    shadowY: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
     BrutalBox(
         modifier = modifier,
-        radius = 8.dp,
+        radius = 9.dp,
         containerColor = containerColor,
         borderColor = tema.bordeBrutal,
         shadowColor = tema.sombraBrutal,
-        borderWidth = 1.5.dp,
-        shadowX = 2.dp,
-        shadowY = 2.dp,
+        borderWidth = 1.6.dp,
+        shadowX = shadowX,
+        shadowY = shadowY,
     ) {
         Text(
             text = texto.uppercase(),
             color = textColor,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
+            fontFamily = LocalMonoFont.current,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.2.sp,
+            letterSpacing = 0.9.sp,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }
 
-/**
- * Separador centrado estilo `— [ ACTIVE · 6 ] —` de Droplert.
- */
 @Composable
 fun BrutalCenteredTagDivider(
     texto: String,
     modifier: Modifier = Modifier,
+    tagColor: Color = LocalTemaApp.current.retroAmarillo,
+    tagTextColor: Color = LocalTemaApp.current.retroTintaOscura,
 ) {
     val tema = LocalTemaApp.current
     Row(
@@ -233,55 +347,57 @@ fun BrutalCenteredTagDivider(
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(tema.bordeBrutal.copy(alpha = 0.25f)),
+                .background(tema.bordeBrutal.copy(alpha = 0.28f)),
         )
-        BrutalPillTag(texto = texto)
+        BrutalPillTag(
+            texto = texto,
+            containerColor = tagColor,
+            textColor = tagTextColor,
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(tema.bordeBrutal.copy(alpha = 0.25f)),
+                .background(tema.bordeBrutal.copy(alpha = 0.28f)),
         )
     }
 }
 
-/**
- * Sello de marca / cabecera ligeramente inclinado (-1.5°) estilo `DROPLERT`.
- */
 @Composable
 fun BrutalStampBadge(
     texto: String,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = LocalTemaApp.current.acento,
-    textColor: Color = LocalTemaApp.current.textoSobreAcento,
-    tiltDegrees: Float = -1.5f,
+    backgroundColor: Color = LocalTemaApp.current.retroNaranja,
+    textColor: Color = LocalTemaApp.current.retroTintaOscura,
+    tiltDegrees: Float = -1.8f,
 ) {
     val tema = LocalTemaApp.current
     BrutalBox(
         modifier = modifier.rotate(tiltDegrees),
-        radius = 10.dp,
+        radius = 18.dp,
         containerColor = backgroundColor,
         borderColor = tema.bordeBrutal,
         shadowColor = tema.sombraBrutal,
         borderWidth = 1.8.dp,
-        shadowX = 2.5.dp,
-        shadowY = 3.dp,
+        shadowX = 2.dp,
+        shadowY = 3.5.dp,
     ) {
         Text(
             text = texto.uppercase(),
             color = textColor,
-            fontSize = 13.sp,
+            fontFamily = LocalMonoFont.current,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Black,
-            letterSpacing = 1.1.sp,
+            letterSpacing = 0.6.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
         )
     }
 }
 
 /**
- * Botón cuadrado Neo-Brutalista (42dp) con borde y sombra dura, como `←`, `⋮`, `⚙`, `🔍`.
+ * Botón cuadrado Neo-Brutalista con hundimiento físico en la sombra dura al presionar.
  */
 @Composable
 fun BrutalIconButton(
@@ -290,72 +406,54 @@ fun BrutalIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = LocalTemaApp.current.superficie,
-    tint: Color = LocalTemaApp.current.texto,
+    tint: Color = LocalTemaApp.current.retroTintaOscura,
     enabled: Boolean = true,
-) {
-    val tema = LocalTemaApp.current
-    val shape = RoundedCornerShape(11.dp)
-    Box(
-        modifier = modifier
-            .brutalShadow(
-                radius = 11.dp,
-                shadowColor = if (enabled) tema.sombraBrutal else tema.sombraBrutal.copy(alpha = 0.25f),
-                offsetX = 2.dp,
-                offsetY = 2.5.dp,
-            )
-            .size(40.dp)
-            .clip(shape)
-            .background(containerColor)
-            .border(1.6.dp, if (enabled) tema.bordeBrutal else tema.bordeBrutal.copy(alpha = 0.35f), shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (enabled) tint else tint.copy(alpha = 0.32f),
-            modifier = Modifier.size(19.dp),
-        )
-    }
-}
-
-/**
- * Botón CTA ancho estilo `+ ADD ANOTHER` con sombra dura y tipografía bold en mayúsculas.
- */
-@Composable
-fun BrutalActionButton(
-    texto: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = LocalTemaApp.current.acento,
-    textColor: Color = LocalTemaApp.current.textoSobreAcento,
+    iconRotation: Float = 0f,
+    size: Dp = 46.dp,
 ) {
     val tema = LocalTemaApp.current
     val shape = RoundedCornerShape(14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 2.dp, 3.dp, enabled)
+
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .brutalShadow(radius = 14.dp, shadowColor = tema.sombraBrutal, offsetX = 3.dp, offsetY = 4.dp)
-            .height(52.dp)
-            .clip(shape)
-            .background(containerColor)
-            .border(1.8.dp, tema.bordeBrutal, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .padding(end = 2.dp, bottom = 3.dp)
+            .drawBehind {
+                val r = 14.dp.toPx()
+                drawRoundRect(
+                    color = if (enabled) tema.sombraBrutal else tema.sombraBrutal.copy(alpha = 0.3f),
+                    topLeft = Offset(2.dp.toPx(), 3.dp.toPx()),
+                    size = size.toPx().let { androidx.compose.ui.geometry.Size(it, it) },
+                    cornerRadius = CornerRadius(r, r),
+                )
+            },
     ) {
-        Text(
-            text = texto.uppercase(),
-            color = textColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.2.sp,
-        )
+        Box(
+            modifier = Modifier
+                .offset(x = pressX, y = pressY)
+                .size(size)
+                .clip(shape)
+                .background(if (enabled) containerColor else containerColor.copy(alpha = 0.45f))
+                .border(1.7.dp, if (enabled) tema.bordeBrutal else tema.bordeBrutal.copy(alpha = 0.4f), shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (enabled) tint else tint.copy(alpha = 0.4f),
+                modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = iconRotation },
+            )
+        }
     }
 }
 
-/**
- * Icono cuadrado colorido estilo Droplert (Settings / Notifications squircle con borde y sombra).
- */
 @Composable
 fun BrutalIconBadge(
     icon: ImageVector,
@@ -384,54 +482,130 @@ fun BrutalIconBadge(
     }
 }
 
-/**
- * Interruptor Neo-Brutalista grueso estilo Droplert: pista con borde de tinta y pulgar circular sólido.
- */
-@Composable
-fun BrutalSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    activeTrackColor: Color = LocalTemaApp.current.acento,
-) {
-    val tema = LocalTemaApp.current
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) activeTrackColor else tema.fondo,
-        animationSpec = tween(160),
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = tween(160),
-    )
-    val thumbColor = if (checked) Color(0xFF141414) else tema.superficie
+// =========================================================================
+// PRIMITIVAS MINIMALISTAS (MODO NORMAL)
+// =========================================================================
 
-    Box(
+@Composable
+fun MinimalCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 18.dp,
+    containerColor: Color = LocalTemaApp.current.superficie,
+    borderColor: Color = LocalTemaApp.current.linea.copy(alpha = 0.55f),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(radius),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 0.dp,
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+fun BloqueEstadisticoCard(
+    estilo: EstiloBloqueTema,
+    modifier: Modifier = Modifier,
+    radius: Dp = 20.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(radius)
+    val gradiente = remember(estilo) {
+        Brush.linearGradient(
+            0.0f to estilo.superficie,
+            0.70f to estilo.superficie,
+            1.0f to estilo.acento.copy(alpha = 0.08f),
+        )
+    }
+    Column(
         modifier = modifier
-            .size(width = 50.dp, height = 28.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .border(1.8.dp, tema.bordeBrutal, CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { onCheckedChange(!checked) },
-            )
-            .padding(2.dp),
-        contentAlignment = Alignment.CenterStart,
+            .fillMaxWidth()
+            .clip(shape)
+            .background(estilo.superficie)
+            .background(gradiente)
+            .border(1.dp, estilo.borde, shape),
+        content = content,
+    )
+}
+
+@Composable
+fun EncabezadoBloqueEstadistico(
+    titulo: String,
+    icono: ImageVector,
+    estilo: EstiloBloqueTema,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(thumbColor)
-                .border(1.5.dp, tema.bordeBrutal, CircleShape),
+                .size(26.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(estilo.acento.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icono,
+                contentDescription = null,
+                tint = estilo.acento,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            text = titulo,
+            color = estilo.acento,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.2).sp,
+        )
+    }
+}
+
+// =========================================================================
+// COMPONENTES ADAPTATIVOS CON ANIMACIONES FLUIDAS (RETRO + NORMAL)
+// =========================================================================
+
+@Composable
+fun AdaptiveCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 16.dp,
+    containerColor: Color = LocalTemaApp.current.superficie,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val retro = LocalModoRetro.current
+    if (retro) {
+        BrutalCard(
+            modifier = modifier,
+            radius = radius,
+            containerColor = containerColor,
+            onClick = onClick,
+            content = content,
+        )
+    } else {
+        val interactionSource = remember { MutableInteractionSource() }
+        val clickMod = if (onClick != null) {
+            Modifier
+                .tactilePressScale(0.97f, interactionSource)
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+        } else Modifier
+        MinimalCard(
+            modifier = modifier.then(clickMod),
+            radius = radius,
+            containerColor = containerColor,
+            content = content,
         )
     }
 }
 
 @Composable
-fun BrutalTopBar(
+fun AdaptiveTopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -439,6 +613,7 @@ fun BrutalTopBar(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -448,33 +623,33 @@ fun BrutalTopBar(
     ) {
         if (leading != null) {
             leading()
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(if (retro) 10.dp else 8.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title.uppercase(),
+                text = if (retro) title.uppercase() else title,
                 color = tema.texto,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.6.sp,
+                fontSize = if (retro) 22.sp else 24.sp,
+                fontWeight = if (retro) FontWeight.Black else FontWeight.Bold,
+                letterSpacing = if (retro) 0.6.sp else (-0.5).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = subtitle.uppercase(),
+                    text = if (retro) subtitle.uppercase() else subtitle,
                     color = tema.textoSecundario,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
+                    fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
+                    fontSize = if (retro) 11.sp else 12.sp,
+                    fontWeight = if (retro) FontWeight.Bold else FontWeight.SemiBold,
+                    letterSpacing = if (retro) 0.8.sp else 0.sp,
                     maxLines = 1,
                 )
             }
         }
         if (trailing != null) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (retro) 8.dp else 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 content = trailing,
             )
@@ -482,11 +657,207 @@ fun BrutalTopBar(
     }
 }
 
+@Composable
+fun AdaptiveIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    retroContainerColor: Color = LocalTemaApp.current.superficie,
+    tint: Color = LocalTemaApp.current.texto,
+    enabled: Boolean = true,
+    iconRotation: Float = 0f,
+) {
+    if (LocalModoRetro.current) {
+        BrutalIconButton(
+            icon = icon,
+            contentDescription = contentDescription,
+            onClick = onClick,
+            modifier = modifier,
+            containerColor = retroContainerColor,
+            tint = tint,
+            enabled = enabled,
+            iconRotation = iconRotation,
+        )
+    } else {
+        val interactionSource = remember { MutableInteractionSource() }
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            modifier = modifier.size(40.dp).tactilePressScale(0.88f, interactionSource),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (enabled) tint else tint.copy(alpha = 0.35f),
+                modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = iconRotation },
+            )
+        }
+    }
+}
+
+@Composable
+fun AdaptiveSectionHeader(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    retroContainerColor: Color = LocalTemaApp.current.colorAmarilloBrutal,
+) {
+    val tema = LocalTemaApp.current
+    if (LocalModoRetro.current) {
+        BrutalPillTag(
+            texto = titulo,
+            modifier = modifier,
+            containerColor = retroContainerColor,
+            textColor = tema.textoSobre(retroContainerColor),
+        )
+    } else {
+        Text(
+            text = titulo.uppercase(),
+            color = tema.textoSecundario,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            modifier = modifier.padding(horizontal = 6.dp),
+        )
+    }
+}
+
+@Composable
+fun AdaptiveActionButton(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = LocalTemaApp.current.acento,
+    textColor: Color = LocalTemaApp.current.textoSobreAcento,
+) {
+    val tema = LocalTemaApp.current
+    val interactionSource = remember { MutableInteractionSource() }
+    if (LocalModoRetro.current) {
+        val shape = RoundedCornerShape(14.dp)
+        val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 3.dp, 4.dp, true)
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(end = 3.dp, bottom = 4.dp)
+                .drawBehind {
+                    val r = 14.dp.toPx()
+                    drawRoundRect(
+                        color = tema.sombraBrutal,
+                        topLeft = Offset(3.dp.toPx(), 4.dp.toPx()),
+                        size = size,
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                },
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(x = pressX, y = pressY)
+                    .height(52.dp)
+                    .clip(shape)
+                    .background(containerColor)
+                    .border(1.8.dp, tema.bordeBrutal, shape)
+                    .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = texto.uppercase(),
+                    color = textColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.2.sp,
+                )
+            }
+        }
+    } else {
+        Button(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = containerColor,
+                contentColor = textColor,
+            ),
+            modifier = modifier.fillMaxWidth().height(52.dp).tactilePressScale(0.97f, interactionSource),
+        ) {
+            Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+fun AdaptiveSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    if (LocalModoRetro.current) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val pressed by interactionSource.collectIsPressedAsState()
+        val trackColor by animateColorAsState(
+            targetValue = if (checked) tema.retroLima else tema.superficie,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.bouncySpring(),
+        )
+        val thumbScale by animateFloatAsState(
+            targetValue = if (pressed) 1.12f else 1f,
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        val thumbColor by animateColorAsState(
+            targetValue = if (checked) tema.retroTintaOscura else tema.texto,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+
+        Box(
+            modifier = modifier
+                .size(width = 52.dp, height = 30.dp)
+                .clip(CircleShape)
+                .background(trackColor)
+                .border(1.7.dp, tema.bordeBrutal, CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = { onCheckedChange(!checked) },
+                )
+                .padding(2.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(20.dp)
+                    .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                    .clip(CircleShape)
+                    .background(thumbColor),
+            )
+        }
+    } else {
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = tema.textoSobreAcento,
+                checkedTrackColor = tema.acento,
+                uncheckedThumbColor = tema.textoSecundario,
+                uncheckedTrackColor = tema.fondo,
+                uncheckedBorderColor = tema.linea,
+            ),
+        )
+    }
+}
+
 /**
- * Control segmentado Neo-Brutalista estilo `1D | 1W | 1M | 1Y` con pestaña activa invertida.
+ * Control segmentado con píldora deslizante física (spring) que se desplaza suavemente
+ * al cambiar de opción en ambos modos.
  */
 @Composable
-fun <T> BrutalSegmentedControl(
+fun <T> AdaptiveSegmentedControl(
     items: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -494,113 +865,200 @@ fun <T> BrutalSegmentedControl(
     label: @Composable (T, Boolean) -> Unit,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     val outerShape = RoundedCornerShape(12.dp)
-    Row(
-        modifier = modifier
+    val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
+
+    val containerMod = if (retro) {
+        modifier
             .brutalShadow(radius = 12.dp, shadowColor = tema.sombraBrutal, offsetX = 2.5.dp, offsetY = 3.dp)
             .clip(outerShape)
             .background(tema.superficie)
             .border(1.7.dp, tema.bordeBrutal, outerShape)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEach { item ->
-            val isSelected = item == selected
-            val bg by animateColorAsState(
-                targetValue = if (isSelected) tema.rellenoInvertido else Color.Transparent,
-                animationSpec = tween(140),
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(bg)
-                    .clickable { onSelect(item) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                label(item, isSelected)
+            .padding(4.dp)
+    } else {
+        modifier
+            .clip(outerShape)
+            .background(tema.fondo.copy(alpha = 0.75f))
+            .border(1.dp, tema.linea.copy(alpha = 0.55f), outerShape)
+            .padding(3.dp)
+    }
+
+    BoxWithConstraints(modifier = containerMod.height(40.dp)) {
+        val count = items.size.coerceAtLeast(1)
+        val slotWidth = maxWidth / count
+        val indicatorOffset by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        val pillColor by animateColorAsState(
+            targetValue = tema.acento,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+
+        // Píldora deslizante elástica
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(if (retro) 8.dp else 9.dp))
+                .background(pillColor),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEach { item ->
+                val isSelected = item == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickableNoRipple { onSelect(item) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    label(item, isSelected)
+                }
             }
         }
     }
 }
 
 /**
- * Barra inferior Neo-Brutalista: regla gruesa superior y pestaña activa en bloque invertido con sombra dura.
+ * Barra de navegación flotante tipo cápsula (Floating Pill Dock) con indicador deslizante elástico:
+ * - Modo Retro: cápsula flotante Neo-Brutalista con sombra dura y selector invertido deslizante.
+ * - Modo Normal: cápsula flotante minimalista elevada con píldora de acento deslizante e íconos limpios.
  */
 @Composable
-fun BrutalBottomBar(
+fun AdaptiveBottomBar(
     selectedTab: AppTab,
     onSelect: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
-    Column(
+    val retro = LocalModoRetro.current
+    val tabs = AppTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(tema.superficie)
-            .navigationBarsPadding(),
+            .background(Color.Transparent)
+            .navigationBarsPadding()
+            .padding(
+                start = if (retro) 16.dp else 18.dp,
+                end = if (retro) 16.dp else 18.dp,
+                top = 4.dp,
+                bottom = 10.dp,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(tema.bordeBrutal),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppTab.entries.forEach { tab ->
-                val active = tab == selectedTab
-                val bg = if (active) tema.rellenoInvertido else Color.Transparent
-                val fg = if (active) tema.textoInvertido else tema.textoSecundario
-                val itemShape = RoundedCornerShape(10.dp)
+        val dockRadius = if (retro) 32.dp else 30.dp
+        val dockShape = RoundedCornerShape(dockRadius)
+        val innerPad = 5.dp
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            if (active) {
-                                Modifier
-                                    .brutalShadow(radius = 10.dp, shadowColor = tema.sombraBrutal, offsetX = 2.dp, offsetY = 2.dp)
-                                    .clip(itemShape)
-                                    .background(bg)
-                                    .border(1.5.dp, tema.bordeBrutal, itemShape)
-                            } else {
-                                Modifier.clip(itemShape)
-                            },
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onSelect(tab) },
-                        )
-                        .padding(vertical = 7.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+        val dockModifier = if (retro) {
+            Modifier
+                .fillMaxWidth()
+                .brutalShadow(
+                    radius = dockRadius,
+                    shadowColor = tema.sombraBrutal,
+                    offsetX = 2.dp,
+                    offsetY = 4.dp,
+                )
+                .clip(dockShape)
+                .background(tema.superficie)
+                .border(1.8.dp, tema.bordeBrutal, dockShape)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 14.dp,
+                    shape = dockShape,
+                    ambientColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.45f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.55f else 0.16f),
+                )
+                .clip(dockShape)
+                .background(tema.superficie)
+                .border(1.dp, tema.linea.copy(alpha = if (tema.esOscuro) 0.5f else 0.65f), dockShape)
+        }
+
+        val dockBlocker = remember { MutableInteractionSource() }
+        BoxWithConstraints(
+            modifier = dockModifier
+                .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
+                .height(if (retro) 62.dp else 58.dp)
+                .padding(innerPad),
+        ) {
+            val slotWidth = maxWidth / tabs.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = MotionSpecs.snappySpring(),
+            )
+            val indicatorShape = CircleShape
+
+            // Indicador deslizante fluido (óvalo lima ácido sin borde en Modo Retro, píldora de acento en Normal)
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(indicatorShape)
+                    .background(if (retro) tema.retroLima else tema.acento),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEach { tab ->
+                    val active = tab == selectedTab
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+
+                    val iconScale by animateFloatAsState(
+                        targetValue = when {
+                            pressed -> 0.86f
+                            active -> 1.16f
+                            else -> 0.96f
+                        },
+                        animationSpec = MotionSpecs.bouncySpring(),
+                    )
+
+                    val contentTint by animateColorAsState(
+                        targetValue = when {
+                            active && retro -> tema.retroTintaOscura
+                            active -> tema.textoSobreAcento
+                            retro -> tema.texto
+                            else -> tema.textoSecundario
+                        },
+                        animationSpec = MotionSpecs.colorTween(),
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(indicatorShape)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelect(tab) },
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = tab.icono,
-                            contentDescription = tab.titulo,
-                            tint = fg,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = tab.titulo,
-                            color = fg,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.6.sp,
-                            maxLines = 1,
+                            imageVector = if (retro) tab.iconoRetro else tab.icono,
+                            contentDescription = if (retro) tab.tituloRetro else tab.tituloNormal,
+                            tint = contentTint,
+                            modifier = Modifier
+                                .size(if (retro) 23.dp else 22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                },
                         )
                     }
                 }
@@ -610,45 +1068,69 @@ fun BrutalBottomBar(
 }
 
 @Composable
-fun BrutalEmptyState(
+fun AdaptiveEmptyState(
     icon: ImageVector,
     titulo: String,
     descripcion: String,
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
-    Box(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BrutalCard(radius = 16.dp) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                BrutalIconBadge(
-                    icon = icon,
-                    backgroundColor = tema.acento,
-                    iconTint = tema.textoSobreAcento,
-                    size = 48.dp,
-                )
-                Text(
-                    text = titulo.uppercase(),
-                    color = tema.texto,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.6.sp,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = descripcion,
-                    color = tema.textoSecundario,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    textAlign = TextAlign.Center,
-                )
+    if (LocalModoRetro.current) {
+        Box(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp).staggeredEntrance(),
+            contentAlignment = Alignment.Center,
+        ) {
+            BrutalCard(radius = 16.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BrutalIconBadge(
+                        icon = icon,
+                        backgroundColor = tema.acento,
+                        iconTint = tema.textoSobreAcento,
+                        size = 48.dp,
+                    )
+                    Text(
+                        text = titulo.uppercase(),
+                        color = tema.texto,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = descripcion,
+                        color = tema.textoSecundario,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 36.dp, vertical = 48.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(tema.superficie)
+                    .border(1.dp, tema.linea.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.acento, modifier = Modifier.size(26.dp))
+            }
+            Text(titulo, color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(descripcion, color = tema.textoSecundario, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
         }
     }
 }

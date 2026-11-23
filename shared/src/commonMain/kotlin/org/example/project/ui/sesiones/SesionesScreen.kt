@@ -1,9 +1,18 @@
 package org.example.project.ui.sesiones
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +20,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -29,33 +40,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.Sesion
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
-import org.example.project.ui.components.BrutalActionButton
-import org.example.project.ui.components.BrutalBox
-import org.example.project.ui.components.BrutalCenteredTagDivider
-import org.example.project.ui.components.BrutalTopBar
+import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.AdaptiveIconButton
+import org.example.project.ui.components.AdaptiveTopBar
+import org.example.project.ui.components.BrutalIconButton
+import org.example.project.ui.components.BrutalPillTag
+import org.example.project.ui.components.MinimalCard
+import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
-import org.example.project.ui.components.brutalShadow
+import org.example.project.ui.components.rememberBrutalPressOffset
+import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.IconoPuzzle
-
-private val BadgePalette = listOf(
-    Color(0xFF0E7C4D), // Emerald
-    Color(0xFF0284C7), // Sky Cobalt
-    Color(0xFF6D28D9), // Violet
-    Color(0xFFC0267A), // Berry
-    Color(0xFFD97706), // Amber
-    Color(0xFFDC5449), // Coral
-)
 
 @Composable
 fun SesionesScreen(
@@ -67,6 +77,7 @@ fun SesionesScreen(
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     var mostrarCrear by remember { mutableStateOf(false) }
     var sesionAEliminar by remember { mutableStateOf<Sesion?>(null) }
 
@@ -75,50 +86,92 @@ fun SesionesScreen(
             .fillMaxSize()
             .background(tema.fondo),
     ) {
-        BrutalTopBar(
-            title = "Sesiones",
-            subtitle = "MANTÉN PULSADO PARA ELIMINAR",
-        )
+        if (retro) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Sesiones",
+                        color = tema.texto,
+                        fontSize = 33.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.8).sp,
+                    )
+                    BrutalPillTag(
+                        texto = "${sesiones.size}",
+                        containerColor = tema.retroAmarillo,
+                        textColor = tema.retroTintaOscura,
+                        shadowX = 1.8.dp,
+                        shadowY = 2.5.dp,
+                    )
+                }
+                BrutalIconButton(
+                    icon = AppIcons.Plus,
+                    contentDescription = "Nueva sesión",
+                    onClick = { mostrarCrear = true },
+                    containerColor = tema.retroLima,
+                    tint = tema.retroTintaOscura,
+                )
+            }
+        } else {
+            AdaptiveTopBar(
+                title = "Sesiones",
+                subtitle = "${sesiones.size} sesiones · Mantén pulsado para eliminar",
+                trailing = {
+                    AdaptiveIconButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = "Nueva sesión",
+                        onClick = { mostrarCrear = true },
+                        tint = tema.acento,
+                    )
+                },
+            )
+        }
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "header-divider") {
-                BrutalCenteredTagDivider(texto = "ACTIVAS · ${sesiones.size}")
-            }
-            itemsIndexed(sesiones, key = { _, s -> s.id }) { idx, sesion ->
-                SesionRowBrutalCard(
-                    sesion = sesion,
-                    badgeColor = BadgePalette[idx % BadgePalette.size],
-                    seleccionada = sesion.id == idSesionActual,
-                    onClick = { onSeleccionar(sesion) },
-                    onLongClick = { sesionAEliminar = sesion },
+            itemsIndexed(sesiones, key = { _, s -> s.id }) { _, sesion ->
+                val seleccionada = sesion.id == idSesionActual
+                val itemAnim = Modifier.animateItem(
+                    fadeInSpec = tween(220),
+                    placementSpec = MotionSpecs.smoothSpring(),
+                    fadeOutSpec = tween(180),
                 )
+                if (retro) {
+                    SesionRowRetroCard(
+                        sesion = sesion,
+                        seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                } else {
+                    SesionRowNormalCard(
+                        sesion = sesion,
+                        seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                }
             }
-        }
-
-        // Botón inferior ancho estilo Droplert `+ ADD ANOTHER`
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            BrutalActionButton(
-                texto = "+ Nueva sesión",
-                containerColor = tema.colorAmarilloBrutal,
-                textColor = Color(0xFF141414),
-                onClick = { mostrarCrear = true },
-            )
         }
     }
 
     if (mostrarCrear) {
-        CrearSesionSheet(
-            onCrear = onCrear,
-            onDismiss = { mostrarCrear = false },
-        )
+        CrearSesionSheet(onCrear = onCrear, onDismiss = { mostrarCrear = false })
     }
 
     val objetivoEliminar = sesionAEliminar
@@ -129,11 +182,11 @@ fun SesionesScreen(
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
-                title = { Text("NO SE PUEDE ELIMINAR", fontWeight = FontWeight.Black) },
+                title = { Text(if (retro) "NO SE PUEDE ELIMINAR" else "No se puede eliminar", fontWeight = FontWeight.Bold) },
                 text = { Text("Debe quedar al menos una sesión en la lista.") },
                 confirmButton = {
                     TextButton(onClick = { sesionAEliminar = null }) {
-                        Text("ACEPTAR", color = tema.acento, fontWeight = FontWeight.Black)
+                        Text(if (retro) "ACEPTAR" else "Aceptar", color = tema.acento, fontWeight = FontWeight.Bold)
                     }
                 },
             )
@@ -143,7 +196,7 @@ fun SesionesScreen(
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
-                title = { Text("ELIMINAR SESIÓN", fontWeight = FontWeight.Black) },
+                title = { Text(if (retro) "ELIMINAR SESIÓN" else "Eliminar sesión", fontWeight = FontWeight.Bold) },
                 text = { Text("¿Seguro que deseas eliminar «${objetivoEliminar.nombre}» (${objetivoEliminar.categoria})?") },
                 confirmButton = {
                     TextButton(
@@ -152,12 +205,12 @@ fun SesionesScreen(
                             sesionAEliminar = null
                         },
                     ) {
-                        Text("ELIMINAR", color = tema.colorPeligro, fontWeight = FontWeight.Black)
+                        Text(if (retro) "ELIMINAR" else "Eliminar", color = tema.colorPeligro, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { sesionAEliminar = null }) {
-                        Text("CANCELAR", color = tema.textoSecundario, fontWeight = FontWeight.Bold)
+                        Text(if (retro) "CANCELAR" else "Cancelar", color = tema.textoSecundario)
                     }
                 },
             )
@@ -167,133 +220,188 @@ fun SesionesScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SesionRowBrutalCard(
+private fun SesionRowRetroCard(
     sesion: Sesion,
-    badgeColor: Color,
     seleccionada: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 2.dp, 3.5.dp)
+    val animatedBadgeColor by animateColorAsState(
+        targetValue = if (seleccionada) tema.retroCoral else tema.retroLila,
+        animationSpec = MotionSpecs.colorTween(),
+    )
 
-    Row(
-        modifier = Modifier
+    Box(
+        modifier = modifier
             .fillMaxWidth()
-            .brutalShadow(
-                radius = 14.dp,
-                shadowColor = if (seleccionada) tema.acento else tema.sombraBrutal,
-                offsetX = 2.5.dp,
-                offsetY = 3.dp,
-            )
-            .clip(shape)
-            .background(tema.superficie)
-            .border(if (seleccionada) 2.2.dp else 1.7.dp, tema.bordeBrutal, shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(end = 2.dp, bottom = 3.5.dp)
+            .drawBehind {
+                val r = 22.dp.toPx()
+                drawRoundRect(
+                    color = tema.sombraBrutal,
+                    topLeft = Offset(2.dp.toPx(), 3.5.dp.toPx()),
+                    size = size,
+                    cornerRadius = CornerRadius(r, r),
+                )
+            },
     ) {
-        BrutalBox(
-            modifier = Modifier.size(44.dp),
-            radius = 11.dp,
-            containerColor = if (seleccionada) tema.acento else badgeColor,
-            borderColor = tema.bordeBrutal,
-            shadowColor = tema.sombraBrutal,
-            borderWidth = 1.5.dp,
-            shadowX = 2.dp,
-            shadowY = 2.dp,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = pressX, y = pressY)
+                .clip(shape)
+                .background(tema.superficie)
+                .border(1.7.dp, tema.bordeBrutal, shape)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            IconoPuzzle(
-                categoria = sesion.categoria,
-                size = 26.dp,
-                tint = Color(0xFFFAF7EE),
-                multiplicadorTrazo = 1.45f,
-            )
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = sesion.nombre,
-                color = tema.texto,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val badgeShape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(badgeShape)
+                    .background(animatedBadgeColor)
+                    .border(1.6.dp, tema.bordeBrutal, badgeShape),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(tema.rellenoInvertido)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = sesion.categoria.uppercase(),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tema.textoInvertido,
-                    )
-                }
+                IconoPuzzle(
+                    categoria = sesion.categoria,
+                    size = 30.dp,
+                    tint = tema.retroTintaOscura,
+                    multiplicadorTrazo = 1.35f,
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "${sesion.tiempos.size} solves",
-                    fontFamily = FontFamily.Monospace,
-                    color = tema.textoSecundario,
-                    fontSize = 11.sp,
+                    text = sesion.nombre,
+                    color = tema.texto,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.3).sp,
+                )
+                Text(
+                    text = "${sesion.categoria} · ${sesion.tiempos.size} solves",
+                    fontFamily = LocalMonoFont.current,
+                    color = tema.texto.copy(alpha = 0.85f),
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
-        }
 
-        if (seleccionada) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(tema.colorMejor)
-                    .border(1.5.dp, tema.bordeBrutal, CircleShape),
-                contentAlignment = Alignment.Center,
+            AnimatedVisibility(
+                visible = seleccionada,
+                enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(150)),
+                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
             ) {
-                Icon(
-                    imageVector = AppIcons.Check,
-                    contentDescription = "Sesión actual",
-                    tint = tema.textoSobreMejor,
-                    modifier = Modifier.size(15.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(tema.retroCoral)
+                        .border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "ACTIVA",
+                        fontFamily = LocalMonoFont.current,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        color = tema.retroTintaOscura,
+                        letterSpacing = 0.6.sp,
+                    )
+                }
             }
         }
     }
 }
 
-@Preview(showBackground = true, heightDp = 760)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SesionesBrutalLightPreview() {
-    TimeCuberTheme(TemaApp.CLARO) {
-        SesionesScreen(
-            sesiones = PreviewSampleData.sesionesDemo,
-            idSesionActual = PreviewSampleData.sesionesDemo.first().id,
-            onSeleccionar = {},
-            onCrear = { _, _ -> true },
-            onEliminar = {},
-        )
+private fun SesionRowNormalCard(
+    sesion: Sesion,
+    seleccionada: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val borderColor by animateColorAsState(
+        targetValue = if (seleccionada) tema.acento.copy(alpha = 0.65f) else tema.linea.copy(alpha = 0.55f),
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (seleccionada) tema.acento else tema.texto.copy(alpha = 0.85f),
+        animationSpec = MotionSpecs.colorTween(),
+    )
+
+    MinimalCard(
+        radius = 16.dp,
+        borderColor = borderColor,
+        modifier = modifier
+            .tactilePressScale(0.975f, interactionSource)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IconoPuzzle(
+                categoria = sesion.categoria,
+                size = 34.dp,
+                tint = iconTint,
+                multiplicadorTrazo = 1.35f,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(sesion.nombre, color = tema.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("${sesion.categoria} · ${sesion.tiempos.size} solves", color = tema.textoSecundario, fontSize = 13.sp)
+            }
+            AnimatedVisibility(
+                visible = seleccionada,
+                enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(150)),
+                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+            ) {
+                Box(
+                    modifier = Modifier.size(24.dp).clip(CircleShape).background(tema.acento),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(AppIcons.Check, "Sesión actual", tint = tema.textoSobreAcento, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
     }
 }
 
-@Preview(showBackground = true, heightDp = 760)
+@Preview(showBackground = true, heightDp = 740)
 @Composable
-private fun SesionesBrutalDarkPreview() {
-    TimeCuberTheme(TemaApp.OSCURO) {
-        SesionesScreen(
-            sesiones = PreviewSampleData.sesionesDemo,
-            idSesionActual = PreviewSampleData.sesionesDemo.first().id,
-            onSeleccionar = {},
-            onCrear = { _, _ -> true },
-            onEliminar = {},
-        )
+private fun SesionesRetroPreview() {
+    TimeCuberTheme(TemaVisual.RetroClaro) {
+        SesionesScreen(PreviewSampleData.sesionesDemo, PreviewSampleData.sesionesDemo.first().id, {}, { _, _ -> true }, {})
+    }
+}
+
+@Preview(showBackground = true, heightDp = 740)
+@Composable
+private fun SesionesNormalPreview() {
+    TimeCuberTheme(TemaApp.AZUL_NOCHE) {
+        SesionesScreen(PreviewSampleData.sesionesDemo, PreviewSampleData.sesionesDemo.first().id, {}, { _, _ -> true }, {})
     }
 }

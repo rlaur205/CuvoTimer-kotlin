@@ -11,7 +11,15 @@ interface KeyValueStorage {
     fun putDouble(key: String, value: Double)
     fun getInt(key: String, default: Int): Int
     fun putInt(key: String, value: Int)
+
+    fun readLargeText(key: String): String? = getString(key)
+    fun writeLargeText(key: String, value: String) = putString(key, value)
 }
+
+data class ArchivoTextoSeleccionado(
+    val nombreArchivo: String,
+    val contenido: String,
+)
 
 class InMemoryStorage : KeyValueStorage {
     private val map = mutableMapOf<String, Any>()
@@ -40,3 +48,9 @@ expect fun KeepScreenOnEffect(enabled: Boolean)
 
 @Composable
 expect fun SystemBarsEffect(isDarkTheme: Boolean)
+
+@Composable
+expect fun rememberTextFilePicker(
+    onFileLoaded: (ArchivoTextoSeleccionado) -> Unit,
+    onError: (String) -> Unit,
+): () -> Unit

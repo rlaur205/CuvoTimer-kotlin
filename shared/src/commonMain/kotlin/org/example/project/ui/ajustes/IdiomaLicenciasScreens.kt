@@ -25,10 +25,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.IdiomaAjuste
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
-import org.example.project.theme.TemaApp
-import org.example.project.ui.components.BrutalCard
-import org.example.project.ui.components.BrutalEmptyState
+import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.AdaptiveCard
+import org.example.project.ui.components.AdaptiveEmptyState
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
@@ -41,17 +43,14 @@ fun IdiomaSelectorSheet(
     onDismiss: () -> Unit,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tema.fondo,
+        containerColor = if (retro) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
-        IdiomaSelectorContent(
-            idiomaActual = idiomaActual,
-            onSelect = onSelect,
-            onDismiss = onDismiss,
-        )
+        IdiomaSelectorContent(idiomaActual, onSelect, onDismiss)
     }
 }
 
@@ -62,70 +61,54 @@ fun IdiomaSelectorContent(
     onDismiss: () -> Unit,
 ) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrutalPillTag(texto = "IDIOMA")
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (retro) BrutalPillTag(texto = "IDIOMA") else Text("Idioma", color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onDismiss) {
-                Text("LISTO", color = tema.acento, fontWeight = FontWeight.Black)
+                Text(if (retro) "LISTO" else "Listo", color = tema.acento, fontWeight = FontWeight.Bold)
             }
         }
 
-        BrutalCard(radius = 16.dp) {
+        AdaptiveCard(radius = 16.dp) {
             IdiomaAjuste.entries.forEachIndexed { idx, idioma ->
                 val selected = idioma == idiomaActual
+                val rowBg = if (selected && retro) tema.rellenoInvertido else tema.superficie
+                val fg = if (selected && retro) tema.textoInvertido else tema.texto
+                val subFg = if (selected && retro) tema.textoInvertido.copy(alpha = 0.78f) else tema.textoSecundario
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (selected) tema.rellenoInvertido else tema.superficie)
+                        .background(rowBg)
                         .clickable { onSelect(idioma) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = idioma.nombre,
-                            color = if (selected) tema.textoInvertido else tema.texto,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        if (idioma.detalle != null) {
-                            Text(
-                                text = idioma.detalle,
-                                color = if (selected) tema.textoInvertido.copy(alpha = 0.78f) else tema.textoSecundario,
-                                fontSize = 12.sp,
-                            )
-                        }
+                        Text(idioma.nombre, color = fg, fontSize = 15.sp, fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold)
+                        if (idioma.detalle != null) Text(idioma.detalle, color = subFg, fontSize = 12.sp)
                     }
                     if (selected) {
-                        Icon(
-                            imageVector = AppIcons.Check,
-                            contentDescription = "Seleccionado",
-                            tint = tema.textoInvertido,
-                            modifier = Modifier.size(16.dp),
-                        )
+                        Icon(AppIcons.Check, "Seleccionado", tint = if (retro) tema.textoInvertido else tema.acento, modifier = Modifier.size(16.dp))
                     }
                 }
                 if (idx < IdiomaAjuste.entries.lastIndex) {
-                    HorizontalDivider(color = tema.bordeBrutal.copy(alpha = 0.18f))
+                    HorizontalDivider(color = tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
                 }
             }
         }
 
         Text(
             text = "La selección es una preferencia local de esta pantalla y no cambia el idioma de la app.",
-            fontFamily = FontFamily.Monospace,
+            fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
             color = tema.textoSecundario,
-            fontSize = 11.sp,
+            fontSize = if (retro) 11.sp else 12.sp,
             lineHeight = 16.sp,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
@@ -136,27 +119,22 @@ fun IdiomaSelectorContent(
 @Composable
 fun LicenciasSheet(onDismiss: () -> Unit) {
     val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tema.fondo,
+        containerColor = if (retro) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BrutalPillTag(texto = "LICENCIAS DE TERCEROS")
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (retro) BrutalPillTag(texto = "LICENCIAS DE TERCEROS") else Text("Licencias de terceros", color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) {
-                    Text("LISTO", color = tema.acento, fontWeight = FontWeight.Black)
+                    Text(if (retro) "LISTO" else "Listo", color = tema.acento, fontWeight = FontWeight.Bold)
                 }
             }
-            BrutalEmptyState(
+            AdaptiveEmptyState(
                 icon = AppIcons.Document,
                 titulo = "Licencias de terceros",
                 descripcion = "El listado de dependencias y sus licencias se incorporará en una próxima versión.",
@@ -167,14 +145,10 @@ fun LicenciasSheet(onDismiss: () -> Unit) {
 
 @Preview(showBackground = true)
 @Composable
-private fun IdiomaBrutalPreview() {
-    TimeCuberTheme(TemaApp.CLARO) {
-        Column(modifier = Modifier.background(TemaApp.CLARO.fondo).padding(top = 12.dp)) {
-            IdiomaSelectorContent(
-                idiomaActual = IdiomaAjuste.SISTEMA,
-                onSelect = {},
-                onDismiss = {},
-            )
+private fun IdiomaPreview() {
+    TimeCuberTheme(TemaVisual.RetroClaro) {
+        Column(modifier = Modifier.background(TemaVisual.RetroClaro.fondo).padding(top = 12.dp)) {
+            IdiomaSelectorContent(IdiomaAjuste.SISTEMA, {}, {})
         }
     }
 }

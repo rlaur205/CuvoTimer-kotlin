@@ -28,6 +28,7 @@ object ScrambleGenerator {
         "Megaminx" -> generarMegaminx(random)
         "Skewb" -> generarSkewb(random)
         "Square 1" -> generarSquare1(random)
+        "FTO" -> generarFto(random)
         else -> generarNxN(size = 3, length = 20, bld = false, random = random)
     }
 
@@ -190,5 +191,22 @@ object ScrambleGenerator {
     private fun toSignedSquare1(step: Int): Int {
         val m = ((step % 12) + 12) % 12
         return if (m > 6) m - 12 else m
+    }
+
+    private fun generarFto(random: Random): String {
+        val faces = arrayOf("U", "D", "F", "B", "R", "L", "BR", "BL")
+        val length = 25
+        val moves = ArrayList<String>(length)
+        var last = -1
+        repeat(length) {
+            var idx: Int
+            do {
+                idx = random.nextInt(faces.size)
+            } while (idx == last)
+            last = idx
+            val dir = if (random.nextBoolean()) "" else "'"
+            moves.add(faces[idx] + dir)
+        }
+        return moves.joinToString(" ")
     }
 }

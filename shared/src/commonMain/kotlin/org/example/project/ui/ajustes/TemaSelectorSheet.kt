@@ -1,8 +1,17 @@
 package org.example.project.ui.ajustes
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +32,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,11 +46,14 @@ import androidx.compose.ui.unit.sp
 import org.example.project.theme.BloqueTema
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
-import org.example.project.ui.components.BrutalPillTag
+import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.TimeCuberTheme
-import org.example.project.ui.components.brutalShadow
+import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 
+/**
+ * Selector de los 16 temas del Modo Normal (disponible cuando Modo Retro está desactivado).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemaSelectorSheet(
@@ -52,7 +65,7 @@ fun TemaSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = tema.fondo,
+        containerColor = tema.superficie,
         contentColor = tema.texto,
     ) {
         TemaSelectorContent(
@@ -83,10 +96,15 @@ fun TemaSelectorContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BrutalPillTag(texto = "16 TEMAS NEO-BRUTALES")
-            Spacer(Modifier.weight(1f))
+            Text(
+                text = "Tema de la app",
+                color = tema.texto,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
             TextButton(onClick = onDismiss) {
-                Text("LISTO", color = tema.acento, fontWeight = FontWeight.Black)
+                Text("Listo", color = tema.acento, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -97,7 +115,7 @@ fun TemaSelectorContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     fila.forEach { opcion ->
-                        TarjetaTemaBrutal(
+                        TarjetaTemaNormal(
                             tema = opcion,
                             seleccionado = opcion == temaElegido,
                             onClick = { onSelect(opcion) },
@@ -112,86 +130,90 @@ fun TemaSelectorContent(
 }
 
 @Composable
-private fun TarjetaTemaBrutal(
+private fun TarjetaTemaNormal(
     tema: TemaApp,
     seleccionado: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val actual = LocalTemaApp.current
-    val shape = RoundedCornerShape(10.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val borderWidth by animateDpAsState(
+        targetValue = if (seleccionado) 2.2.dp else 1.dp,
+        animationSpec = MotionSpecs.snappySpring(),
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (seleccionado) actual.acento else tema.linea.copy(alpha = 0.7f),
+        animationSpec = MotionSpecs.colorTween(),
+    )
 
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .tactilePressScale(0.94f, interactionSource)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .brutalShadow(
-                    radius = 10.dp,
-                    shadowColor = if (seleccionado) actual.acento else actual.sombraBrutal,
-                    offsetX = 2.dp,
-                    offsetY = 2.5.dp,
-                )
                 .height(66.dp)
-                .clip(shape)
+                .clip(RoundedCornerShape(10.dp))
                 .background(tema.fondo)
                 .border(
-                    width = if (seleccionado) 2.2.dp else 1.5.dp,
-                    color = actual.bordeBrutal,
-                    shape = shape,
+                    width = borderWidth,
+                    color = borderColor,
+                    shape = RoundedCornerShape(10.dp),
                 )
-                .padding(6.dp),
+                .padding(7.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(34.dp)
+                        .height(36.dp)
                         .clip(RoundedCornerShape(5.dp))
                         .background(tema.superficie)
-                        .border(1.dp, tema.bordeBrutal, RoundedCornerShape(5.dp))
                         .padding(5.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(tema.acento))
-                    Box(Modifier.fillMaxWidth(0.75f).height(3.dp).clip(CircleShape).background(tema.estilo(BloqueTema.RESUMEN).acento))
-                    Box(Modifier.fillMaxWidth(0.55f).height(3.dp).clip(CircleShape).background(tema.texto.copy(alpha = 0.45f)))
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tema.estilo(BloqueTema.RESUMEN).acento))
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tema.estilo(BloqueTema.PROMEDIOS).acento))
+                    Box(Modifier.fillMaxWidth(0.7f).height(3.dp).clip(CircleShape).background(tema.estilo(BloqueTema.RECORDS).acento))
                 }
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tema.bordeBrutal.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(tema.linea))
+                Box(Modifier.fillMaxWidth(0.8f).height(3.dp).clip(CircleShape).background(tema.linea))
             }
 
-            if (seleccionado) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = seleccionado,
+                enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(150)),
+                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+                modifier = Modifier.align(Alignment.BottomEnd),
+            ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(actual.rellenoInvertido)
-                        .border(1.dp, actual.bordeBrutal, CircleShape),
+                        .background(actual.acento),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = null,
-                        tint = actual.textoInvertido,
-                        modifier = Modifier.size(10.dp),
-                    )
+                    Icon(AppIcons.Check, null, tint = actual.textoSobreAcento, modifier = Modifier.size(11.dp))
                 }
             }
         }
 
         Text(
-            text = tema.nombre.uppercase(),
-            fontFamily = FontFamily.Monospace,
+            text = tema.nombre,
             color = if (seleccionado) actual.texto else actual.textoSecundario,
-            fontSize = 10.sp,
-            fontWeight = if (seleccionado) FontWeight.Black else FontWeight.Bold,
+            fontSize = 11.sp,
+            fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -201,14 +223,10 @@ private fun TarjetaTemaBrutal(
 
 @Preview(showBackground = true)
 @Composable
-private fun TemaSelectorBrutalPreview() {
-    TimeCuberTheme(TemaApp.CLARO) {
-        Column(modifier = Modifier.background(TemaApp.CLARO.fondo).padding(top = 12.dp)) {
-            TemaSelectorContent(
-                temaElegido = TemaApp.CLARO,
-                onSelect = {},
-                onDismiss = {},
-            )
+private fun TemaSelectorNormalPreview() {
+    TimeCuberTheme(TemaApp.AZUL_NOCHE) {
+        Column(modifier = Modifier.background(TemaApp.AZUL_NOCHE.superficie).padding(top = 12.dp)) {
+            TemaSelectorContent(TemaApp.AZUL_NOCHE, {}, {})
         }
     }
 }

@@ -2,15 +2,29 @@ package org.example.project.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
+import platform.Foundation.NSString
+import platform.Foundation.NSURL
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.stringWithContentsOfURL
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIApplication
+import platform.UIKit.UIDocumentPickerDelegateProtocol
+import platform.UIKit.UIDocumentPickerViewController
+import platform.UniformTypeIdentifiers.UTTypeCommaSeparatedText
+import platform.UniformTypeIdentifiers.UTTypeJSON
+import platform.UniformTypeIdentifiers.UTTypePlainText
+import platform.darwin.NSObject
 
 private class IosKeyValueStorage(
     private val defaults: NSUserDefaults = NSUserDefaults.standardUserDefaults,
@@ -72,4 +86,64 @@ actual fun KeepScreenOnEffect(enabled: Boolean) {
 @Composable
 actual fun SystemBarsEffect(isDarkTheme: Boolean) {
     // Managed by ComposeUIViewController / SwiftUI host on iOS.
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class IosDocumentPickerDelegate(
+    private val onUrl: (NSURL) -> Unit,
+    private val onError: (String) -> Unit,
+) : NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
+        if (url != null) {
+            onUrl(url)
+        } else {
+            onError("No se seleccionó ningún archivo.")
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+actual fun rememberTextFilePicker(
+    onFileLoaded: (ArchivoTextoSeleccionado) -> Unit,
+    onError: (String) -> Unit,
+): () -> Unit {
+    val currentOnLoaded by rememberUpdatedState(onFileLoaded)
+    val currentOnError by rememberUpdatedState(onError)
+
+    val delegate = remember {
+        IosDocumentPickerDelegate(
+            onUrl = { url ->
+                val accessed = url.startAccessingSecurityScopedResource()
+                try {
+                    val content = NSString.stringWithContentsOfURL(url, encoding = NSUTF8StringEncoding, error = null)
+                    if (content != null) {
+                        val name = url.lastPathComponent ?: "archivo.txt"
+                        currentOnLoaded(ArchivoTextoSeleccionado(nombreArchivo = name, contenido = content))
+                    } else {
+                        currentOnError("No se pudo leer el archivo como texto UTF-8.")
+                    }
+                } finally {
+                    if (accessed) url.stopAccessingSecurityScopedResource()
+                }
+            },
+            onError = { msg -> currentOnError(msg) },
+        )
+    }
+
+    return {
+        val rootVc = UIApplication.sharedApplication.keyWindow?.rootViewController
+        if (rootVc != null) {
+            val picker = UIDocumentPickerViewController(
+                forOpeningContentTypes = listOf(UTTypePlainText, UTTypeJSON, UTTypeCommaSeparatedText),
+                asCopy = true,
+            )
+            picker.delegate = delegate
+            picker.allowsMultipleSelection = false
+            rootVc.presentViewController(picker, animated = true, completion = null)
+        } else {
+            currentOnError("No se pudo abrir el selector de archivos.")
+        }
+    }
 }
