@@ -9,13 +9,16 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.example.project.domain.ScrambleService
 import org.example.project.domain.importacion.SesionImportada
+import org.example.project.domain.sesionesOrdenadas
 import org.example.project.domain.tiemposOrdenados
 import org.example.project.model.AjustesConfig
 import org.example.project.model.ColorListoAjuste
 import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.IdiomaAjuste
-import org.example.project.model.Orden
+import org.example.project.model.CriterioSesiones
+import org.example.project.model.CriterioTiempos
+import org.example.project.model.OrdenLista
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PrecisionAjuste
 import org.example.project.model.PuzzleCatalog
@@ -33,7 +36,8 @@ data class RubikUiState(
     val sesiones: List<Sesion> = emptyList(),
     val idSesionActual: String = "",
     val scrambleActual: String = "",
-    val ordenActual: Orden = Orden.FECHA,
+    val ordenActual: OrdenLista<CriterioTiempos> = OrdenLista(CriterioTiempos.FECHA, false),
+    val ordenSesiones: OrdenLista<CriterioSesiones> = OrdenLista(CriterioSesiones.FECHA, true),
     val idTiempoMostrado: String? = null,
     val timerState: TimerState = TimerState(),
     val ajustes: AjustesConfig = AjustesConfig(),
@@ -45,6 +49,9 @@ data class RubikUiState(
 
     val tiemposRecorrer: List<Tiempo>
         get() = tiemposOrdenados(sesionActual.tiempos, ordenActual)
+
+    val sesionesRecorrer: List<Sesion>
+        get() = sesionesOrdenadas(sesiones, ordenSesiones)
 
     val resultadoCronometro: Tiempo?
         get() {
@@ -85,11 +92,12 @@ class RubikViewModel(
             ?: sesiones.first()
 
         val ajustes = AjustesConfig(
+            idioma = IdiomaAjuste.entries.firstOrNull { it.id == storage.getString(AjustesConfig.KEY_IDIOMA) } ?: IdiomaAjuste.SISTEMA,
             modoRetro = storage.getBoolean(AjustesConfig.KEY_MODO_RETRO, true),
             temaRetro = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_RETRO)),
             temaDelSistema = storage.getBoolean(AjustesConfig.KEY_TEMA_SISTEMA, true),
             temaElegido = TemaApp.fromId(storage.getString(AjustesConfig.KEY_TEMA_APP)),
-            mostrarScramble = storage.getBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, true),
+            mostrarScramble = storage.getBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, AjustesConfig().mostrarScramble),
             tamanoScramble = TamanoScramble.fromIndex(storage.getInt(AjustesConfig.KEY_TAMANO_SCRAMBLE, TamanoScramble.MEDIANO.indice)),
             fuenteScramble = FuenteScrambleAjuste.fromId(storage.getString(AjustesConfig.KEY_FUENTE_SCRAMBLE)),
             tamanoTimer = AjustesConfig.tamanoTimerValido(storage.getDouble(AjustesConfig.KEY_TAMANO_TIMER, 70.0)),
@@ -98,6 +106,7 @@ class RubikViewModel(
             tiempoEspera = AjustesConfig.esperaValida(storage.getDouble(AjustesConfig.KEY_TIEMPO_ESPERA, 0.5)),
             colorListo = ColorListoAjuste.fromId(storage.getString(AjustesConfig.KEY_COLOR_LISTO)),
             inspeccion15s = storage.getBoolean(AjustesConfig.KEY_INSPECCION_15S, true),
+            avisosInspeccion = storage.getBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, false),
             ocultarTiempoCorriendo = storage.getBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, false),
         )
 
@@ -119,7 +128,10 @@ class RubikViewModel(
                 // Fallback to defaults if corrupted
             }
         }
-        return PuzzleCatalog.sesionesIniciales()
+        val fecha = currentEpochMillis()
+        val iniciales = PuzzleCatalog.sesionesIniciales().map { it.copy(fechaCreacionEpochMillis = fecha) }
+        if (raw.isNullOrBlank()) persistirSesiones(iniciales)
+        return iniciales
     }
 
     private fun persistirSesiones(sesiones: List<Sesion>) {
@@ -323,8 +335,12 @@ class RubikViewModel(
         }
     }
 
-    fun cambiarOrden(orden: Orden) {
-        _uiState.update { it.copy(ordenActual = orden) }
+    fun cambiarOrden(criterio: CriterioTiempos) {
+        _uiState.update { it.copy(ordenActual = it.ordenActual.seleccionar(criterio)) }
+    }
+
+    fun cambiarOrdenSesiones(criterio: CriterioSesiones) {
+        _uiState.update { it.copy(ordenSesiones = it.ordenSesiones.seleccionar(criterio)) }
     }
 
     // MARK: - Sesiones
@@ -347,7 +363,7 @@ class RubikViewModel(
     fun crearSesion(nombre: String, categoria: String): Boolean {
         val limpio = nombre.trim()
         if (limpio.isEmpty() || limpio.length > 10) return false
-        val nueva = Sesion(nombre = limpio, categoria = categoria)
+        val nueva = Sesion(nombre = limpio, categoria = categoria, fechaCreacionEpochMillis = currentEpochMillis())
         val nuevasSesiones = _uiState.value.sesiones + nueva
         persistirSesiones(nuevasSesiones)
         _uiState.update { it.copy(sesiones = nuevasSesiones) }
@@ -373,6 +389,7 @@ class RubikViewModel(
                     tiempos = tiempos,
                     nombre = sesion.nombre,
                     categoria = sesion.categoria,
+                    fechaCreacionEpochMillis = currentEpochMillis(),
                 )
             }
         if (nuevas.isEmpty()) return 0
@@ -469,12 +486,18 @@ class RubikViewModel(
     }
 
     fun setIdioma(idioma: IdiomaAjuste) {
+        storage.putString(AjustesConfig.KEY_IDIOMA, idioma.id)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(idioma = idioma)) }
     }
 
     fun setInspeccion15s(activo: Boolean) {
         storage.putBoolean(AjustesConfig.KEY_INSPECCION_15S, activo)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(inspeccion15s = activo)) }
+    }
+
+    fun setAvisosInspeccion(activo: Boolean) {
+        storage.putBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, activo)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(avisosInspeccion = activo)) }
     }
 
     fun setOcultarTiempoCorriendo(activo: Boolean) {
@@ -502,6 +525,7 @@ class RubikViewModel(
             temaDelSistema = actual.temaDelSistema,
             temaElegido = actual.temaElegido,
         )
+        storage.putString(AjustesConfig.KEY_IDIOMA, defaults.idioma.id)
         storage.putBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, defaults.mostrarScramble)
         storage.putInt(AjustesConfig.KEY_TAMANO_SCRAMBLE, defaults.tamanoScramble.indice)
         storage.putString(AjustesConfig.KEY_FUENTE_SCRAMBLE, defaults.fuenteScramble.id)
@@ -511,6 +535,7 @@ class RubikViewModel(
         storage.putDouble(AjustesConfig.KEY_TIEMPO_ESPERA, defaults.tiempoEspera)
         storage.putString(AjustesConfig.KEY_COLOR_LISTO, defaults.colorListo.id)
         storage.putBoolean(AjustesConfig.KEY_INSPECCION_15S, defaults.inspeccion15s)
+        storage.putBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, defaults.avisosInspeccion)
         storage.putBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, defaults.ocultarTiempoCorriendo)
         _uiState.update { it.copy(ajustes = defaults) }
     }

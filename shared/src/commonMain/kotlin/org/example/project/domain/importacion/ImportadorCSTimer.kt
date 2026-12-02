@@ -24,6 +24,7 @@ object ImportadorCSTimer {
         val nombre: String?,
         val rank: Int?,
         val scrType: String?,
+        val tipoDirecto: String?,
         val scr: String?,
     )
 
@@ -68,7 +69,7 @@ object ImportadorCSTimer {
         for (fuente in fuentes) {
             val filas = raiz[fuente.clave] as? JsonArray ?: throw errorSesion(fuente.numero)
             val metadato = metadatos[fuente.numero.toString()]
-            val tipoScramble = metadato?.scrType ?: metadato?.scr ?: "333"
+            val tipoScramble = metadato?.scrType ?: metadato?.tipoDirecto ?: metadato?.scr ?: "333"
             val categoria = categoriaPara(tipoScramble)
             if (categoria == null) {
                 sesionesOmitidas += 1
@@ -82,6 +83,8 @@ object ImportadorCSTimer {
                 val fila = elem as? JsonArray ?: throw errorSesion(fuente.numero)
                 tiempos.add(parsearRegistro(fila, fuente.numero))
             }
+
+            if (metadato?.tipoDirecto != null) tiempos.sortBy { it.fechaEpochMillis }
 
             sesiones.add(
                 SesionImportada.crear(
@@ -125,7 +128,8 @@ object ImportadorCSTimer {
             val opt = entry["opt"] as? JsonObject
             val scrType = (opt?.get("scrType") as? JsonPrimitive)?.takeIf { it.isString }?.content
             val scr = (entry["scr"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            resultado[clave] = MetadatosSesion(nombre = nombre, rank = rank, scrType = scrType, scr = scr)
+            val tipoDirecto = (entry["scrType"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            resultado[clave] = MetadatosSesion(nombre, rank, scrType, tipoDirecto, scr)
         }
         return resultado
     }
@@ -165,7 +169,7 @@ object ImportadorCSTimer {
         "222so", "222o" -> "2x2"
         "333" -> "3x3"
         "333oh" -> "3x3 OH"
-        "333ni" -> "3x3 BLD"
+        "333ni", "333bld" -> "3x3 BLD"
         "444wca", "444", "444m" -> "4x4"
         "444bld" -> "4x4 BLD"
         "555wca", "555" -> "5x5"

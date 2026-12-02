@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.project.model.AjustesConfig
 import org.example.project.model.TemaRetro
+import org.example.project.platform.GuardarTextoExportable
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
@@ -39,6 +44,8 @@ import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.cronometro.CronometroScreen
+import org.example.project.ui.competencia.CompetenciaScreen
+import org.example.project.viewmodel.CompetenciaViewModel
 import org.example.project.ui.estadisticas.EstadisticasScreen
 import org.example.project.ui.sesiones.SesionesScreen
 import org.example.project.ui.tiempos.ListaTiemposScreen
@@ -48,8 +55,13 @@ import org.example.project.viewmodel.RubikViewModel
 @Composable
 fun App(
     vm: RubikViewModel = viewModel { RubikViewModel() },
+    guardarArchivo: GuardarTextoExportable? = null,
 ) {
     val state by vm.uiState.collectAsState()
+    val competenciaVm: CompetenciaViewModel = viewModel { CompetenciaViewModel() }
+    val competenciaState by competenciaVm.uiState.collectAsState()
+    var mostrarCompetencia by rememberSaveable { mutableStateOf(false) }
+    var preguntarCompetencia by rememberSaveable { mutableStateOf(false) }
     val sistemaOscuro = isSystemInDarkTheme()
     val ajustes = state.ajustes
 
@@ -78,6 +90,9 @@ fun App(
                 .fillMaxSize()
                 .background(temaAnimado.fondo),
         ) {
+            if (mostrarCompetencia) {
+                CompetenciaScreen(competenciaVm, ajustes, onCerrar = { mostrarCompetencia = false })
+            } else {
             // Transición direccional suave al cambiar de pestaña sin redimensionar el cronómetro
             AnimatedContent(
                 targetState = tabActual,
@@ -104,6 +119,7 @@ fun App(
                         onBorrarUltimo = vm::borrarUltimoTiempo,
                         onNuevoScramble = vm::nuevoScramble,
                         dockBottomPadding = dockReservation,
+                        onCompetencia = { preguntarCompetencia = true },
                     )
 
                     AppTab.TIEMPOS -> ListaTiemposScreen(
@@ -126,7 +142,9 @@ fun App(
                     )
 
                     AppTab.SESIONES -> SesionesScreen(
-                        sesiones = state.sesiones,
+                        sesiones = state.sesionesRecorrer,
+                        ordenActual = state.ordenSesiones,
+                        onCambiarOrden = vm::cambiarOrdenSesiones,
                         idSesionActual = state.sesionActual.id,
                         onSeleccionar = vm::seleccionarSesion,
                         onCrear = vm::crearSesion,
@@ -150,6 +168,7 @@ fun App(
                         onColorListo = vm::setColorListo,
                         onIdioma = vm::setIdioma,
                         onInspeccion15s = vm::setInspeccion15s,
+                        onAvisosInspeccion = vm::setAvisosInspeccion,
                         onOcultarTiempoCorriendo = vm::setOcultarTiempoCorriendo,
                         onPrecision = vm::setPrecision,
                         onVibracion = vm::setVibracion,
@@ -157,13 +176,15 @@ fun App(
                         onRestablecer = vm::restablecerAjustes,
                         idsSesionesExistentes = state.sesiones.map { it.id }.toSet(),
                         onImportarSesiones = vm::importarSesiones,
+                        sesionesExportables = state.sesiones,
+                        guardarArchivo = guardarArchivo,
                         modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
                     )
                 }
             }
 
             AnimatedVisibility(
-                visible = !state.timerState.enCurso,
+                visible = !state.timerState.enCurso && !mostrarCompetencia,
                 enter = fadeIn(tween(220)) + slideInVertically(MotionSpecs.smoothSpring()) { it },
                 exit = fadeOut(tween(140)) + slideOutVertically(MotionSpecs.snappySpring()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -173,6 +194,32 @@ fun App(
                     onSelect = { tabActual = it },
                 )
             }
+            }
+        }
+        if (preguntarCompetencia) {
+            val activa = competenciaState.activa != null
+            AlertDialog(
+                onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() },
+                title = { Text(if (activa) "¿Qué hacemos con la competencia en curso?" else "¿Quieres iniciar una competencia simulada?") },
+                confirmButton = {
+                    TextButton(onClick = { preguntarCompetencia = false; mostrarCompetencia = true }) {
+                        Text(if (activa) "Reanudar" else "Configurar competencia", color = temaAnimado.texto)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.foundation.layout.Column {
+                        if (activa) TextButton(onClick = {
+                            if (competenciaVm.descartarActiva()) {
+                                preguntarCompetencia = false
+                                mostrarCompetencia = true
+                            }
+                        }) { Text("Empezar de cero", color = MaterialTheme.colorScheme.error) }
+                        TextButton(onClick = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) { Text("Cancelar", color = temaAnimado.texto) }
+                    }
+                },
+                text = competenciaState.aviso?.let { aviso -> { Text(aviso) } },
+            )
+
         }
     }
 }

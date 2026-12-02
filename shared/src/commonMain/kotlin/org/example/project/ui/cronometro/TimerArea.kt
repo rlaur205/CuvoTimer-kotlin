@@ -85,6 +85,7 @@ fun TimerArea(
     modifier: Modifier = Modifier,
     retroFrameRect: Rect? = null,
     retroFrameAlpha: Float = 1f,
+    avisosInspeccion: Boolean = false,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -180,9 +181,18 @@ fun TimerArea(
         animationSpec = MotionSpecs.smoothSpring(),
     )
 
+    val colorAviso = if (inspeccion15s && avisosInspeccion && timerState.enInspeccion) {
+        when (tiempoInspeccion.toInt()) {
+            8 -> if (tema.esOscuro) Color(0xFFFFA652) else Color(0xFFA64D08)
+            12 -> if (tema.esOscuro) Color(0xFFFF8086) else Color(0xFFB4232C)
+            else -> null
+        }
+    } else null
+
     val colorDigitos by animateColorAsState(
         targetValue = when {
             timerState.estaCorriendo -> tema.texto
+            colorAviso != null -> colorAviso
             estaPreparado -> colorListo
             presionando && (!currentInspeccionActiva || timerState.enInspeccion) && currentHold ->
                 tema.texto.copy(alpha = 0.48f)

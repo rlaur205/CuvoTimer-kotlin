@@ -8,7 +8,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.example.project.model.Orden
+import org.example.project.model.CriterioTiempos
+import org.example.project.model.OrdenLista
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import org.example.project.platform.formatDateDdMmYyHhMm
@@ -66,6 +66,7 @@ import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BrutalCard
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.components.BrutalPillTag
+import org.example.project.ui.components.MenuOrden
 import org.example.project.ui.components.MinimalCard
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
@@ -78,8 +79,8 @@ import org.example.project.ui.icons.AppIcons
 fun ListaTiemposScreen(
     tiempos: List<Tiempo>,
     categoriaSesion: String,
-    ordenActual: Orden,
-    onCambiarOrden: (Orden) -> Unit,
+    ordenActual: OrdenLista<CriterioTiempos>,
+    onCambiarOrden: (CriterioTiempos) -> Unit,
     onPenalizar: (PenalizacionTiempo, String) -> Unit,
     onEliminarUno: (String) -> Unit,
     onEliminarTodos: () -> Unit,
@@ -88,7 +89,6 @@ fun ListaTiemposScreen(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    var mostrarOrden by remember { mutableStateOf(false) }
     var confirmarEliminarTodos by remember { mutableStateOf(false) }
     var detalleId by remember { mutableStateOf<String?>(null) }
     var vistaCuadricula by remember { mutableStateOf(false) }
@@ -140,11 +140,13 @@ fun ListaTiemposScreen(
                         containerColor = tema.retroAmarillo,
                         tint = tema.retroTintaOscura,
                     )
-                    BrutalIconButton(
-                        icon = AppIcons.SortArrows,
-                        contentDescription = "Ordenar tiempos",
-                        onClick = { mostrarOrden = true },
-                        containerColor = tema.retroLila,
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { it.titulo },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = "Ordenar tiempos",
+                        retroContainerColor = tema.retroLila,
                         tint = tema.retroTintaOscura,
                     )
                     BrutalIconButton(
@@ -160,7 +162,7 @@ fun ListaTiemposScreen(
         } else {
             AdaptiveTopBar(
                 title = "Tiempos",
-                subtitle = if (tiempos.isEmpty()) null else "${tiempos.size} resoluciones · ${ordenActual.titulo}",
+                subtitle = if (tiempos.isEmpty()) null else "${tiempos.size} resoluciones · ${ordenActual.criterio.titulo}",
                 trailing = {
                     AdaptiveIconButton(
                         icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
@@ -168,10 +170,12 @@ fun ListaTiemposScreen(
                         onClick = { vistaCuadricula = !vistaCuadricula },
                         tint = tema.acento,
                     )
-                    AdaptiveIconButton(
-                        icon = AppIcons.SortArrows,
-                        contentDescription = "Ordenar tiempos",
-                        onClick = { mostrarOrden = true },
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { it.titulo },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = "Ordenar tiempos",
                         tint = tema.texto,
                     )
                     AdaptiveIconButton(
@@ -262,61 +266,6 @@ fun ListaTiemposScreen(
                 detalleId = null
             },
             onDismiss = { detalleId = null },
-        )
-    }
-
-    if (mostrarOrden) {
-        AlertDialog(
-            onDismissRequest = { mostrarOrden = false },
-            containerColor = tema.superficie,
-            titleContentColor = tema.texto,
-            title = { Text(if (retro) "ORDENAR TIEMPOS" else "Ordenar tiempos", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Orden.entries.forEach { orden ->
-                        val activo = orden == ordenActual
-                        val shape = RoundedCornerShape(10.dp)
-                        val rowBg = when {
-                            activo && retro -> tema.rellenoInvertido
-                            activo -> tema.acento.copy(alpha = 0.14f)
-                            else -> tema.fondo.copy(alpha = if (retro) 1f else 0.5f)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(shape)
-                                .background(rowBg)
-                                .then(if (retro) Modifier.border(1.5.dp, tema.bordeBrutal, shape) else Modifier)
-                                .clickable {
-                                    onCambiarOrden(orden)
-                                    mostrarOrden = false
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = if (retro) orden.titulo.uppercase() else orden.titulo,
-                                color = if (activo && retro) tema.textoInvertido else tema.texto,
-                                fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (activo) {
-                                Icon(
-                                    imageVector = AppIcons.Check,
-                                    contentDescription = null,
-                                    tint = if (retro) tema.textoInvertido else tema.acento,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { mostrarOrden = false }) {
-                    Text(if (retro) "CERRAR" else "Cerrar", color = tema.textoSecundario)
-                }
-            },
         )
     }
 
@@ -654,7 +603,7 @@ internal fun TiempoRowNormalCard(
 @Composable
 private fun ListaTiemposRetroPreview() {
     TimeCuberTheme(TemaVisual.RetroClaro) {
-        ListaTiemposScreen(PreviewSampleData.tiemposDemo.reversed(), "3x3", Orden.FECHA, {}, { _, _ -> }, {}, {})
+        ListaTiemposScreen(PreviewSampleData.tiemposDemo.reversed(), "3x3", OrdenLista(CriterioTiempos.FECHA, false), {}, { _, _ -> }, {}, {})
     }
 }
 
@@ -662,6 +611,6 @@ private fun ListaTiemposRetroPreview() {
 @Composable
 private fun ListaTiemposNormalPreview() {
     TimeCuberTheme(TemaApp.AZUL_NOCHE) {
-        ListaTiemposScreen(PreviewSampleData.tiemposDemo.reversed(), "3x3", Orden.FECHA, {}, { _, _ -> }, {}, {})
+        ListaTiemposScreen(PreviewSampleData.tiemposDemo.reversed(), "3x3", OrdenLista(CriterioTiempos.FECHA, false), {}, { _, _ -> }, {}, {})
     }
 }

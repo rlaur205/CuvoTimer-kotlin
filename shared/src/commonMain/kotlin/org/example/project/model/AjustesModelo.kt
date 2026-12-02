@@ -177,11 +177,11 @@ data class AjustesConfig(
     // Modo de diseño (Retro Neo-Brutalismo vs Normal Minimalista)
     val modoRetro: Boolean = true,
     val temaRetro: TemaRetro = TemaRetro.SISTEMA,
-    // Temas del Modo Normal (16 temas)
+    // Temas del modo Normal
     val temaDelSistema: Boolean = true,
     val temaElegido: TemaApp = TemaApp.CLARO,
     // Texto & Temporizador persistidos
-    val mostrarScramble: Boolean = true,
+    val mostrarScramble: Boolean = false,
     val tamanoScramble: TamanoScramble = TamanoScramble.MEDIANO,
     val fuenteScramble: FuenteScrambleAjuste = FuenteScrambleAjuste.PREDETERMINADO,
     val tamanoTimer: Double = 70.0,
@@ -192,12 +192,14 @@ data class AjustesConfig(
     // Preferencias locales & temporizador adicionales
     val idioma: IdiomaAjuste = IdiomaAjuste.SISTEMA,
     val inspeccion15s: Boolean = true,
+    val avisosInspeccion: Boolean = false,
     val ocultarTiempoCorriendo: Boolean = false,
     val precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS,
     val vibracion: Boolean = true,
     val sincronizarNube: Boolean = false,
 ) {
     companion object {
+        const val KEY_IDIOMA = "idiomaApp"
         const val KEY_MODO_RETRO = "modoRetro"
         const val KEY_TEMA_RETRO = "temaRetro"
         const val KEY_TEMA_APP = "temaApp"
@@ -211,6 +213,7 @@ data class AjustesConfig(
         const val KEY_FUENTE_TIMER = "fuenteTimer"
         const val KEY_FUENTE_SCRAMBLE = "fuenteScramble"
         const val KEY_INSPECCION_15S = "inspeccion15s"
+        const val KEY_AVISOS_INSPECCION = "avisosVisualesInspeccion"
         const val KEY_OCULTAR_TIEMPO = "ocultarTiempoCorriendo"
 
         val RANGO_ESPERA = 0.3..1.5

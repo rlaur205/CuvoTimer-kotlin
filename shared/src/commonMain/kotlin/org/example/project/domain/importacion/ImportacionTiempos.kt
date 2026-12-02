@@ -14,8 +14,8 @@ enum class FuenteImportacion(
     ),
     CUBE_TIMER(
         titulo = "CubeTime",
-        descripcion = "Próximamente",
-        disponible = false,
+        descripcion = "JSON (csTimer)",
+        disponible = true,
     ),
     TWISTY_TIMER(
         titulo = "Twisty Timer",
@@ -24,9 +24,8 @@ enum class FuenteImportacion(
     );
 
     fun interpretar(contenido: String, nombreArchivo: String): ImportacionTiempos = when (this) {
-        CS_TIMER -> ImportadorCSTimer.interpretar(contenido)
+        CS_TIMER, CUBE_TIMER -> ImportadorCSTimer.interpretar(contenido)
         TWISTY_TIMER -> ImportadorTwistyTimer.interpretar(contenido, nombreArchivo)
-        CUBE_TIMER -> throw ImportacionException("La importación desde CubeTime estará disponible próximamente.")
     }
 }
 

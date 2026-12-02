@@ -24,7 +24,8 @@ data class EstiloBloqueTema(
 }
 
 /**
- * Catálogo de los 16 temas curados del Modo Normal (idénticos al proyecto original iOS).
+ * Catálogo de los 19 temas curados del Modo Normal (idénticos al proyecto original iOS).
+ * El orden de las entradas coincide con TemaApp.swift; Carbón conserva el ID "grafito".
  */
 enum class TemaApp(
     val id: String,
@@ -43,41 +44,11 @@ enum class TemaApp(
         acento = Color(0xFF32ADE6), texto = Color(0xFF000000), esOscuro = false,
         paletaBloques = listOf(0xFFEAF4FC to 0xFF2F6F9C, 0xFFEAF5F0 to 0xFF2E7163, 0xFFF2EDF9 to 0xFF78589D, 0xFFFCF3E7 to 0xFF94642C),
     ),
-    OSCURO(
-        id = "oscuro", nombre = "Oscuro",
-        fondo = Color(0xFF000000), superficie = Color(0xFF1C1C1E), linea = Color(0xFF3A3A3C),
-        acento = Color(0xFF32ADE6), texto = Color(0xFFFFFFFF), esOscuro = true,
-        paletaBloques = listOf(0xFF172B37 to 0xFF78B8D5, 0xFF192E2B to 0xFF7CB6A5, 0xFF2A2236 to 0xFFB39ACF, 0xFF332A20 to 0xFFD2B080),
-    ),
-    AZUL_NOCHE(
-        id = "azulNoche", nombre = "Noche",
-        fondo = Color(0xFF02050E), superficie = Color(0xFF080F20), linea = Color(0xFF20365B),
-        acento = Color(0xFF5AA9FF), texto = Color(0xFFE8EEFF), esOscuro = true,
-        paletaBloques = listOf(0xFF0B1732 to 0xFF83B8F0, 0xFF17383F to 0xFF78BCB6, 0xFF302A49 to 0xFFB7A1D8, 0xFF202E43 to 0xFF9AAEC9),
-    ),
-    BOSQUE(
-        id = "bosque", nombre = "Bosque",
-        fondo = Color(0xFF0F1F17), superficie = Color(0xFF183327), linea = Color(0xFF2F6B4A),
-        acento = Color(0xFF5FD38D), texto = Color(0xFFE6F4EA), esOscuro = true,
-        paletaBloques = listOf(0xFF193B2D to 0xFF7AC79D, 0xFF303B25 to 0xFFA9BE79, 0xFF3B3322 to 0xFFD3B67C, 0xFF1B3538 to 0xFF80B6B8),
-    ),
-    ATARDECER(
-        id = "atardecer", nombre = "Atardecer",
-        fondo = Color(0xFF493518), superficie = Color(0xFF594321), linea = Color(0xFF8A6A32),
-        acento = Color(0xFFF5C66C), texto = Color(0xFFFFF1D5), esOscuro = true,
-        paletaBloques = listOf(0xFF5E4527 to 0xFFF9D58A, 0xFF544138 to 0xFFF4BAA5, 0xFF594C30 to 0xFFF6DCA3, 0xFF45483A to 0xFFD2D7A3),
-    ),
-    COSMICO(
-        id = "cosmico", nombre = "Cósmico",
-        fondo = Color(0xFF0A0618), superficie = Color(0xFF1A0F33), linea = Color(0xFF5B2FB8),
-        acento = Color(0xFFC77DFF), texto = Color(0xFFF1E9FF), esOscuro = true,
-        paletaBloques = listOf(0xFF281944 to 0xFFC2A0E6, 0xFF1C2B43 to 0xFF8FAED8, 0xFF3A2440 to 0xFFD5A0C3, 0xFF19343E to 0xFF82BDC7),
-    ),
-    OCEANO(
-        id = "oceano", nombre = "Océano",
-        fondo = Color(0xFF06202B), superficie = Color(0xFF0C3445), linea = Color(0xFF1E6A80),
-        acento = Color(0xFF2DD4BF), texto = Color(0xFFE0F7FA), esOscuro = true,
-        paletaBloques = listOf(0xFF103B4A to 0xFF81C3D5, 0xFF123D37 to 0xFF84C6AF, 0xFF203451 to 0xFF9BAFDC, 0xFF3A382B to 0xFFD1C18E),
+    TITANIO(
+        id = "titanio", nombre = "Titanio",
+        fondo = Color(0xFFD1DAE5), superficie = Color(0xFFE5EBF3), linea = Color(0xFF929FB2),
+        acento = Color(0xFF3E506B), texto = Color(0xFF101722), esOscuro = false,
+        paletaBloques = listOf(0xFFEAF0F5 to 0xFF3A4D67, 0xFFE2E8E5 to 0xFF315752, 0xFFE7E0E7 to 0xFF643F60, 0xFFEEE7E0 to 0xFF694D38),
     ),
     ARENA(
         id = "arena", nombre = "Arena",
@@ -97,18 +68,6 @@ enum class TemaApp(
         acento = Color(0xFF77488F), texto = Color(0xFF33243F), esOscuro = false,
         paletaBloques = listOf(0xFFE5D5F1 to 0xFF6E4183, 0xFFF0E0EB to 0xFF874765, 0xFFEAE2F5 to 0xFF5E518E, 0xFFE5E9F5 to 0xFF485D80),
     ),
-    AURORA(
-        id = "aurora", nombre = "Aurora",
-        fondo = Color(0xFF211D38), superficie = Color(0xFF312A49), linea = Color(0xFF56466F),
-        acento = Color(0xFFA9DFC3), texto = Color(0xFFF3EEFC), esOscuro = true,
-        paletaBloques = listOf(0xFF332C50 to 0xFFC7B5F6, 0xFF263C3D to 0xFF9AD8BE, 0xFF453146 to 0xFFE1B0D7, 0xFF303A51 to 0xFFA7C5F2),
-    ),
-    ECLIPSE(
-        id = "eclipse", nombre = "Eclipse",
-        fondo = Color(0xFF221819), superficie = Color(0xFF352728), linea = Color(0xFF684741),
-        acento = Color(0xFFEAAE83), texto = Color(0xFFFCEDE3), esOscuro = true,
-        paletaBloques = listOf(0xFF402E2B to 0xFFE9AF8D, 0xFF3A2839 to 0xFFDCA7C9, 0xFF423627 to 0xFFE0C488, 0xFF2B3539 to 0xFF9BC2CA),
-    ),
     SAKURA(
         id = "sakura", nombre = "Sakura",
         fondo = Color(0xFFFBF0F3), superficie = Color(0xFFFFFFFF), linea = Color(0xFFF0CCD7),
@@ -121,11 +80,71 @@ enum class TemaApp(
         acento = Color(0xFF1FA37A), texto = Color(0xFF12261E), esOscuro = false,
         paletaBloques = listOf(0xFFDCF2E8 to 0xFF256B53, 0xFFE3F1F2 to 0xFF276775, 0xFFEDF0E0 to 0xFF58652F, 0xFFE6F0F7 to 0xFF3C6180),
     ),
-    GRAFITO(
-        id = "grafito", nombre = "Grafito",
-        fondo = Color(0xFF424247), superficie = Color(0xFF505057), linea = Color(0xFF73737A),
-        acento = Color(0xFFFFB020), texto = Color(0xFFF2F2F4), esOscuro = true,
-        paletaBloques = listOf(0xFF51483C to 0xFFF9D193, 0xFF454E58 to 0xFFBBD5ED, 0xFF524A59 to 0xFFDBC8EA, 0xFF45534E to 0xFFB8DECB),
+    OSCURO(
+        id = "oscuro", nombre = "Oscuro",
+        fondo = Color(0xFF000000), superficie = Color(0xFF1C1C1E), linea = Color(0xFF3A3A3C),
+        acento = Color(0xFF32ADE6), texto = Color(0xFFFFFFFF), esOscuro = true,
+        paletaBloques = listOf(0xFF172B37 to 0xFF78B8D5, 0xFF192E2B to 0xFF7CB6A5, 0xFF2A2236 to 0xFFB39ACF, 0xFF332A20 to 0xFFD2B080),
+    ),
+    CARBON(
+        id = "grafito", nombre = "Carbón",
+        fondo = Color(0xFF2B2F35), superficie = Color(0xFF383D45), linea = Color(0xFF4C525B),
+        acento = Color(0xFFF3C16F), texto = Color(0xFFF2F4F7), esOscuro = true,
+        paletaBloques = listOf(0xFF3A3124 to 0xFFF3C16F, 0xFF303841 to 0xFFB2CBE3, 0xFF37313C to 0xFFD4C1DF, 0xFF2C3934 to 0xFFB8D8C9),
+    ),
+    AZUL_NOCHE(
+        id = "azulNoche", nombre = "Noche",
+        fondo = Color(0xFF02050E), superficie = Color(0xFF080F20), linea = Color(0xFF20365B),
+        acento = Color(0xFF5AA9FF), texto = Color(0xFFE8EEFF), esOscuro = true,
+        paletaBloques = listOf(0xFF0B1732 to 0xFF83B8F0, 0xFF17383F to 0xFF78BCB6, 0xFF302A49 to 0xFFB7A1D8, 0xFF202E43 to 0xFF9AAEC9),
+    ),
+    OCEANO(
+        id = "oceano", nombre = "Océano",
+        fondo = Color(0xFF06202B), superficie = Color(0xFF0C3445), linea = Color(0xFF1E6A80),
+        acento = Color(0xFF2DD4BF), texto = Color(0xFFE0F7FA), esOscuro = true,
+        paletaBloques = listOf(0xFF103B4A to 0xFF81C3D5, 0xFF123D37 to 0xFF84C6AF, 0xFF203451 to 0xFF9BAFDC, 0xFF3A382B to 0xFFD1C18E),
+    ),
+    BOSQUE(
+        id = "bosque", nombre = "Bosque",
+        fondo = Color(0xFF0F1F17), superficie = Color(0xFF183327), linea = Color(0xFF2F6B4A),
+        acento = Color(0xFF5FD38D), texto = Color(0xFFE6F4EA), esOscuro = true,
+        paletaBloques = listOf(0xFF193B2D to 0xFF7AC79D, 0xFF303B25 to 0xFFA9BE79, 0xFF3B3322 to 0xFFD3B67C, 0xFF1B3538 to 0xFF80B6B8),
+    ),
+    NEON(
+        id = "neon", nombre = "Neón",
+        fondo = Color(0xFF151B09), superficie = Color(0xFF222C11), linea = Color(0xFF4D5D25),
+        acento = Color(0xFFCEFA52), texto = Color(0xFFF2F7DD), esOscuro = true,
+        paletaBloques = listOf(0xFF303C16 to 0xFFDCFF73, 0xFF263B24 to 0xFFB4F39D, 0xFF3C391C to 0xFFFFE08C, 0xFF243B32 to 0xFFA2EAD3),
+    ),
+    COSMICO(
+        id = "cosmico", nombre = "Cósmico",
+        fondo = Color(0xFF0A0618), superficie = Color(0xFF1A0F33), linea = Color(0xFF5B2FB8),
+        acento = Color(0xFFC77DFF), texto = Color(0xFFF1E9FF), esOscuro = true,
+        paletaBloques = listOf(0xFF281944 to 0xFFC2A0E6, 0xFF1C2B43 to 0xFF8FAED8, 0xFF3A2440 to 0xFFD5A0C3, 0xFF19343E to 0xFF82BDC7),
+    ),
+    AURORA(
+        id = "aurora", nombre = "Aurora",
+        fondo = Color(0xFF211D38), superficie = Color(0xFF312A49), linea = Color(0xFF56466F),
+        acento = Color(0xFFA9DFC3), texto = Color(0xFFF3EEFC), esOscuro = true,
+        paletaBloques = listOf(0xFF332C50 to 0xFFC7B5F6, 0xFF263C3D to 0xFF9AD8BE, 0xFF453146 to 0xFFE1B0D7, 0xFF303A51 to 0xFFA7C5F2),
+    ),
+    CEREZA(
+        id = "cereza", nombre = "Cereza",
+        fondo = Color(0xFF250D1A), superficie = Color(0xFF3B1728), linea = Color(0xFF6C2D4C),
+        acento = Color(0xFFFF79AC), texto = Color(0xFFFFEAF2), esOscuro = true,
+        paletaBloques = listOf(0xFF4A1C34 to 0xFFFF92BC, 0xFF42213E to 0xFFE7A8EA, 0xFF46282F to 0xFFF6AF9E, 0xFF342844 to 0xFFCFBDFB),
+    ),
+    ECLIPSE(
+        id = "eclipse", nombre = "Eclipse",
+        fondo = Color(0xFF221819), superficie = Color(0xFF352728), linea = Color(0xFF684741),
+        acento = Color(0xFFEAAE83), texto = Color(0xFFFCEDE3), esOscuro = true,
+        paletaBloques = listOf(0xFF402E2B to 0xFFE9AF8D, 0xFF3A2839 to 0xFFDCA7C9, 0xFF423627 to 0xFFE0C488, 0xFF2B3539 to 0xFF9BC2CA),
+    ),
+    ATARDECER(
+        id = "atardecer", nombre = "Atardecer",
+        fondo = Color(0xFF493518), superficie = Color(0xFF594321), linea = Color(0xFF8A6A32),
+        acento = Color(0xFFF5C66C), texto = Color(0xFFFFF1D5), esOscuro = true,
+        paletaBloques = listOf(0xFF5E4527 to 0xFFF9D58A, 0xFF544138 to 0xFFF4BAA5, 0xFF594C30 to 0xFFF6DCA3, 0xFF45483A to 0xFFD2D7A3),
     ),
     VOLCAN(
         id = "volcan", nombre = "Volcán",
@@ -133,6 +152,10 @@ enum class TemaApp(
         acento = Color(0xFFFF5A36), texto = Color(0xFFFFE8E2), esOscuro = true,
         paletaBloques = listOf(0xFF431C18 to 0xFFFFA086, 0xFF3B231C to 0xFFE9AE82, 0xFF40232E to 0xFFE9A1B6, 0xFF3B2B20 to 0xFFF4C48B),
     );
+
+    /** Colores usados por la miniatura del selector (Carbón conserva la miniatura anterior). */
+    val fondoMiniatura: Color get() = if (this == CARBON) Color(0xFF1E2125) else fondo
+    val superficieMiniatura: Color get() = if (this == CARBON) Color(0xFF2C3036) else superficie
 
     fun estilo(rol: BloqueTema): EstiloBloqueTema {
         val (sup, acc) = paletaBloques[rol.index]
@@ -147,7 +170,7 @@ enum class TemaApp(
 
 /**
  * Paleta visual efectiva resuelta para toda la interfaz.
- * - En Modo Normal: deriva de cualquiera de los 16 temas de [TemaApp].
+ * - En Modo Normal: deriva de cualquiera de los 19 temas de [TemaApp].
  * - En Modo Retro: usa EXCLUSIVAMENTE las 2 paletas curadas Neo-Brutalistas (Claro papel crema y Oscuro negro mate).
  */
 @Immutable

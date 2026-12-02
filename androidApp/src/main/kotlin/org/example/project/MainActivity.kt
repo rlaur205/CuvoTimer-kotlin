@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import org.example.project.platform.AndroidPlatformContext
+import org.example.project.platform.rememberGuardarTextoExportable
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,7 +16,7 @@ class MainActivity : ComponentActivity() {
         AndroidPlatformContext.init(applicationContext)
 
         setContent {
-            App()
+            App(guardarArchivo = rememberGuardarTextoExportable())
         }
     }
 }

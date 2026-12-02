@@ -1,0 +1,184 @@
+package org.example.project.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.example.project.model.OrdenLista
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.icons.AppIcons
+
+/**
+ * Botón de orden compartido: ancla un [DropdownMenu] al propio botón y mantiene
+ * el menú abierto después de elegir un criterio para poder cambiar la dirección.
+ */
+@Composable
+fun <C : Any> MenuOrden(
+    criterios: List<C>,
+    ordenActual: OrdenLista<C>,
+    tituloCriterio: (C) -> String,
+    onCambiarOrden: (C) -> Unit,
+    modifier: Modifier = Modifier,
+    descripcionBoton: String = "Ordenar",
+    retroContainerColor: Color = LocalTemaApp.current.retroLila,
+    tint: Color = LocalTemaApp.current.texto,
+) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    val monoFont = LocalMonoFont.current
+    var expandido by remember { mutableStateOf(false) }
+
+    val criterioActivo = tituloCriterio(ordenActual.criterio)
+    val direccion = if (ordenActual.ascendente) "ascendente" else "descendente"
+    val descripcionAccesible = "$descripcionBoton: $criterioActivo, $direccion. Toca para elegir otro criterio."
+
+    Box(modifier = modifier) {
+        AdaptiveIconButton(
+            icon = AppIcons.SortArrows,
+            contentDescription = descripcionAccesible,
+            onClick = { expandido = true },
+            retroContainerColor = retroContainerColor,
+            tint = tint,
+        )
+
+        DropdownMenu(
+            expanded = expandido,
+            onDismissRequest = { expandido = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = tema.superficie,
+            tonalElevation = 0.dp,
+            shadowElevation = if (retro) 0.dp else 8.dp,
+            border = if (retro) BorderStroke(1.5.dp, tema.bordeBrutal) else null,
+        ) {
+            criterios.forEach { criterio ->
+                val activo = criterio == ordenActual.criterio
+                val textoCriterio = tituloCriterio(criterio)
+                val textoVisible = if (retro) textoCriterio.uppercase() else textoCriterio
+                val colorTexto = when {
+                    activo && retro -> tema.textoInvertido
+                    activo -> tema.acento
+                    else -> tema.texto
+                }
+                val formaFila = RoundedCornerShape(8.dp)
+                val fondoFila = when {
+                    activo && retro -> tema.rellenoInvertido
+                    activo -> tema.acento.copy(alpha = 0.14f)
+                    else -> Color.Transparent
+                }
+
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(formaFila)
+                                .background(fondoFila)
+                                .then(
+                                    if (activo && retro) {
+                                        Modifier.border(1.dp, tema.bordeBrutal, formaFila)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = if (activo) {
+                                        "$textoCriterio, orden $direccion"
+                                    } else {
+                                        textoCriterio
+                                    }
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = textoVisible,
+                                color = colorTexto,
+                                fontFamily = if (retro) monoFont else FontFamily.Default,
+                                fontSize = 14.sp,
+                                fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                            if (activo) {
+                                Icon(
+                                    imageVector = if (ordenActual.ascendente) FlechaArribaOrden else FlechaAbajoOrden,
+                                    contentDescription = null,
+                                    tint = colorTexto,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
+                    // No se cierra aquí: permite alternar la dirección sin reabrir el menú.
+                    onClick = { onCambiarOrden(criterio) },
+                )
+            }
+        }
+    }
+}
+
+private val FlechaArribaOrden: ImageVector by lazy { flechaOrden("FlechaArribaOrden", haciaArriba = true) }
+private val FlechaAbajoOrden: ImageVector by lazy { flechaOrden("FlechaAbajoOrden", haciaArriba = false) }
+
+private fun flechaOrden(nombre: String, haciaArriba: Boolean): ImageVector =
+    ImageVector.Builder(
+        name = nombre,
+        defaultWidth = 18.dp,
+        defaultHeight = 18.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            if (haciaArriba) {
+                moveTo(12f, 19.5f)
+                lineTo(12f, 4.5f)
+                moveTo(6f, 10.5f)
+                lineTo(12f, 4.5f)
+                lineTo(18f, 10.5f)
+            } else {
+                moveTo(12f, 4.5f)
+                lineTo(12f, 19.5f)
+                moveTo(6f, 13.5f)
+                lineTo(12f, 19.5f)
+                lineTo(18f, 13.5f)
+            }
+        }
+    }.build()

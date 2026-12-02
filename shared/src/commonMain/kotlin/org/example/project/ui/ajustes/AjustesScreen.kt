@@ -1,16 +1,13 @@
 package org.example.project.ui.ajustes
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,6 +68,9 @@ import org.example.project.model.ColorListoAjuste
 import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.IdiomaAjuste
+import org.example.project.model.Sesion
+import org.example.project.platform.GuardarTextoExportable
+import androidx.compose.ui.text.intl.Locale
 import org.example.project.model.PrecisionAjuste
 import org.example.project.model.TamanoScramble
 import org.example.project.model.TemaRetro
@@ -93,8 +93,6 @@ import org.example.project.ui.components.rememberBrutalPressOffset
 import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 import kotlin.math.roundToInt
-
-private data class AvisoFuturo(val titulo: String, val mensaje: String)
 
 @Composable
 fun AjustesScreen(
@@ -121,6 +119,9 @@ fun AjustesScreen(
     modifier: Modifier = Modifier,
     idsSesionesExistentes: Set<String> = emptySet(),
     onImportarSesiones: (List<SesionImportada>) -> Int = { 0 },
+    onAvisosInspeccion: (Boolean) -> Unit = {},
+    sesionesExportables: List<Sesion> = emptyList(),
+    guardarArchivo: GuardarTextoExportable? = null,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -132,12 +133,19 @@ fun AjustesScreen(
     var mostrarImportarTiempos by remember { mutableStateOf(false) }
     var mostrarLicencias by remember { mutableStateOf(false) }
     var confirmarRestablecer by remember { mutableStateOf(false) }
-    var avisoFuturo by remember { mutableStateOf<AvisoFuturo?>(null) }
+    var mostrarExportarTiempos by remember { mutableStateOf(false) }
 
-    val seguirSistemaActivo = if (ajustes.modoRetro) {
-        ajustes.temaRetro == TemaRetro.SISTEMA
+    val enIngles = ajustes.idioma == IdiomaAjuste.ENGLISH ||
+        (ajustes.idioma == IdiomaAjuste.SISTEMA && Locale.current.language == "en")
+    val tituloTema = if (enIngles) "App Theme" else "Tema de la app"
+    val temaSeleccionado = if (retro) {
+        when (ajustes.temaRetro) {
+            TemaRetro.SISTEMA -> null
+            TemaRetro.CLARO -> TemaApp.CLARO
+            TemaRetro.OSCURO -> TemaApp.OSCURO
+        }
     } else {
-        ajustes.temaDelSistema
+        ajustes.temaElegido.takeUnless { ajustes.temaDelSistema }
     }
 
     Column(
@@ -187,24 +195,6 @@ fun AjustesScreen(
                             )
                             if (!retro) DivisorAdaptive()
 
-                            // 2. Tema del sistema
-                            FilaToggleAdaptive(
-                                titulo = "Tema del sistema",
-                                subtitulo = null,
-                                checked = seguirSistemaActivo,
-                                onCheckedChange = { activo ->
-                                    if (ajustes.modoRetro) {
-                                        onTemaRetro(
-                                            if (activo) TemaRetro.SISTEMA
-                                            else if (tema.esOscuro) TemaRetro.OSCURO else TemaRetro.CLARO,
-                                        )
-                                    } else {
-                                        onTemaDelSistema(activo)
-                                    }
-                                },
-                            )
-                            if (!retro) DivisorAdaptive()
-
                             // 3. Diseño de la app (Clásico vs Retro con tarjetas visuales)
                             Column(
                                 modifier = Modifier
@@ -240,75 +230,12 @@ fun AjustesScreen(
                             }
                             if (!retro) DivisorAdaptive()
 
-                            // 4. Tema de la app (bloqueado en Retro o cuando sigue tema del sistema)
-                            val temaBloqueado = ajustes.modoRetro || ajustes.temaDelSistema
-                            if (retro) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .alpha(0.42f)
-                                        .padding(vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(
-                                        text = "Tema de la app",
-                                        color = tema.texto,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Icon(
-                                        imageVector = AppIcons.Lock,
-                                        contentDescription = "Bloqueado en Modo Retro",
-                                        tint = tema.texto,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else {
-                                FilaValorAdaptive(
-                                    titulo = "Tema de la app",
-                                    valor = if (ajustes.temaDelSistema) "Sistema" else ajustes.temaElegido.nombre,
-                                    bloqueada = temaBloqueado,
-                                    chevron = !temaBloqueado,
-                                    onClick = { if (!temaBloqueado) mostrarSelectorTema = true },
-                                )
-                            }
-
-                            // 5. Apariencia Retro (Claro / Oscuro)
-                            AnimatedVisibility(
-                                visible = ajustes.modoRetro,
-                                enter = fadeIn(tween(200)) + expandVertically(MotionSpecs.smoothSpring()),
-                                exit = fadeOut(tween(150)) + shrinkVertically(MotionSpecs.smoothSpring()),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Text(
-                                        text = "Apariencia Retro",
-                                        color = tema.texto,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        BrutalOptionChip(
-                                            label = "Claro",
-                                            activo = !tema.esOscuro,
-                                            onClick = { onTemaRetro(TemaRetro.CLARO) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        BrutalOptionChip(
-                                            label = "Oscuro",
-                                            activo = tema.esOscuro,
-                                            onClick = { onTemaRetro(TemaRetro.OSCURO) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
-                            }
+                            FilaValorAdaptive(
+                                titulo = tituloTema,
+                                valor = nombreTema(temaSeleccionado, enIngles),
+                                chevron = true,
+                                onClick = { mostrarSelectorTema = true },
+                            )
                         }
                     }
                 }
@@ -500,6 +427,15 @@ fun AjustesScreen(
                                 checked = ajustes.inspeccion15s,
                                 onCheckedChange = onInspeccion15s,
                             )
+                            if (ajustes.inspeccion15s) {
+                                if (!retro) DivisorAdaptive()
+                                FilaToggleAdaptive(
+                                    titulo = "Avisos visuales a los 8 y 12 s",
+                                    subtitulo = null,
+                                    checked = ajustes.avisosInspeccion,
+                                    onCheckedChange = onAvisosInspeccion,
+                                )
+                            }
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
                                 titulo = "Ocultar tiempo al correr",
@@ -682,18 +618,15 @@ fun AjustesScreen(
                                 .then(if (retro) Modifier.padding(16.dp) else Modifier),
                             verticalArrangement = Arrangement.spacedBy(if (retro) 14.dp else 0.dp),
                         ) {
-                            FilaValorAdaptive(
-                                titulo = "Exportar tiempos",
-                                valor = "JSON",
-                                chevron = true,
-                                onClick = {
-                                    avisoFuturo = AvisoFuturo(
-                                        titulo = "Función disponible próximamente",
-                                        mensaje = "Exportar tiempos estará disponible en una próxima versión. Por ahora no se genera ningún archivo ni se modifican tus datos.",
-                                    )
-                                },
-                            )
-                            if (!retro) DivisorAdaptive()
+                            if (guardarArchivo != null) {
+                                FilaValorAdaptive(
+                                    titulo = "Exportar tiempos",
+                                    valor = "JSON, CSV",
+                                    chevron = true,
+                                    onClick = { mostrarExportarTiempos = true },
+                                )
+                                if (!retro) DivisorAdaptive()
+                            }
                             FilaValorAdaptive(
                                 titulo = "Importar tiempos",
                                 valor = "",
@@ -769,11 +702,23 @@ fun AjustesScreen(
         }
     }
 
-    if (mostrarSelectorTema && !ajustes.modoRetro) {
+    if (mostrarSelectorTema) {
         TemaSelectorSheet(
-            temaElegido = ajustes.temaElegido,
-            onSelect = onTemaElegido,
+            temaElegido = temaSeleccionado,
+            onSelect = { opcion ->
+                if (retro) {
+                    onTemaRetro(when (opcion) {
+                        null -> TemaRetro.SISTEMA
+                        TemaApp.OSCURO -> TemaRetro.OSCURO
+                        else -> TemaRetro.CLARO
+                    })
+                } else {
+                    opcion?.let(onTemaElegido)
+                    onTemaDelSistema(opcion == null)
+                }
+            },
             onDismiss = { mostrarSelectorTema = false },
+            enIngles = enIngles,
         )
     }
     if (mostrarSelectorIdioma) {
@@ -796,21 +741,8 @@ fun AjustesScreen(
         )
     }
 
-    val aviso = avisoFuturo
-    if (aviso != null) {
-        AlertDialog(
-            onDismissRequest = { avisoFuturo = null },
-            containerColor = tema.superficie,
-            titleContentColor = tema.texto,
-            textContentColor = tema.textoSecundario,
-            title = { Text(aviso.titulo, fontWeight = FontWeight.Bold) },
-            text = { Text(aviso.mensaje) },
-            confirmButton = {
-                TextButton(onClick = { avisoFuturo = null }) {
-                    Text("Entendido", color = if (retro) tema.texto else tema.acento, fontWeight = FontWeight.SemiBold)
-                }
-            },
-        )
+    if (mostrarExportarTiempos && guardarArchivo != null) {
+        ExportarTiemposSheet(sesionesExportables, guardarArchivo) { mostrarExportarTiempos = false }
     }
 
     if (confirmarRestablecer) {

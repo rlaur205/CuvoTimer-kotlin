@@ -1,6 +1,9 @@
 package org.example.project.domain
 
-import org.example.project.model.Orden
+import org.example.project.model.CriterioSesiones
+import org.example.project.model.CriterioTiempos
+import org.example.project.model.OrdenLista
+import org.example.project.model.Sesion
 import org.example.project.model.Tiempo
 import kotlin.math.floor
 import kotlin.math.nextUp
@@ -42,11 +45,20 @@ fun formatoDosDecimales(valor: Double): String {
     return "$entero.$frac"
 }
 
-fun ordenarLista(lista: List<Tiempo>): List<Tiempo> =
-    lista.sortedBy { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+fun tiemposOrdenados(tiempos: List<Tiempo>, orden: OrdenLista<CriterioTiempos>): List<Tiempo> {
+    val ordenados = when (orden.criterio) {
+        CriterioTiempos.FECHA -> tiempos.sortedBy { it.fechaEpochMillis }
+        CriterioTiempos.TIEMPO -> tiempos.sortedBy { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+    }
+    return if (orden.ascendente) ordenados else ordenados.asReversed()
+}
 
-fun tiemposOrdenados(tiempos: List<Tiempo>, orden: Orden): List<Tiempo> = when (orden) {
-    Orden.FECHA -> tiempos.reversed()
-    Orden.ASCENDENTE -> ordenarLista(tiempos)
-    Orden.DESCENDENTE -> ordenarLista(tiempos).reversed()
+fun sesionesOrdenadas(sesiones: List<Sesion>, orden: OrdenLista<CriterioSesiones>): List<Sesion> {
+    val ordenadas = when (orden.criterio) {
+        // Las sesiones antiguas no tienen fecha. Entre ellas se usa el orden de registro.
+        CriterioSesiones.FECHA -> sesiones.sortedBy { it.fechaCreacionEpochMillis ?: Long.MIN_VALUE }
+        CriterioSesiones.CATEGORIA -> sesiones.sortedBy { it.categoria.lowercase() }
+        CriterioSesiones.CANTIDAD -> sesiones.sortedBy { it.tiempos.size }
+    }
+    return if (orden.ascendente) ordenadas else ordenadas.asReversed()
 }

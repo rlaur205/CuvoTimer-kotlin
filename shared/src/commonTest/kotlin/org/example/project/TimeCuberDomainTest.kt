@@ -19,7 +19,7 @@ import org.example.project.domain.mejorTiempo
 import org.example.project.domain.mo3
 import org.example.project.domain.pbAvg
 import org.example.project.domain.peorTiempo
-import org.example.project.model.Orden
+import org.example.project.model.CriterioTiempos
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PuzzleCatalog
 import org.example.project.model.Tiempo
@@ -197,7 +197,7 @@ class TimeCuberDomainTest {
         assertEquals(3, vm.uiState.value.sesionActual.tiempos.size)
 
         // Orden ascendente se mantiene correctamente
-        vm.cambiarOrden(Orden.ASCENDENTE)
+        vm.cambiarOrden(CriterioTiempos.TIEMPO)
         assertEquals("11.20", vm.uiState.value.tiemposRecorrer.first().texto(largo = false))
 
         // Penalización +2

@@ -57,12 +57,23 @@ data class Sesion(
     val tiempos: List<Tiempo> = emptyList(),
     val nombre: String,
     val categoria: String,
+    val fechaCreacionEpochMillis: Long? = null,
 )
 
-enum class Orden(val titulo: String) {
+enum class CriterioTiempos(val titulo: String) {
     FECHA("Fecha"),
-    ASCENDENTE("Ascendente"),
-    DESCENDENTE("Descendente"),
+    TIEMPO("Tiempo"),
+}
+
+enum class CriterioSesiones(val titulo: String) {
+    FECHA("Fecha"),
+    CATEGORIA("Categoría"),
+    CANTIDAD("Cantidad"),
+}
+
+data class OrdenLista<C>(val criterio: C, val ascendente: Boolean) {
+    fun seleccionar(nuevo: C): OrdenLista<C> =
+        OrdenLista(nuevo, if (nuevo == criterio) !ascendente else true)
 }
 
 data class TimerState(

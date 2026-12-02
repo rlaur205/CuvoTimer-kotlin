@@ -93,6 +93,7 @@ fun CronometroScreen(
     onNuevoScramble: () -> Unit,
     modifier: Modifier = Modifier,
     dockBottomPadding: Dp = 0.dp,
+    onCompetencia: () -> Unit = {},
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -133,6 +134,7 @@ fun CronometroScreen(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
+            avisosInspeccion = ajustes.avisosInspeccion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
@@ -176,11 +178,16 @@ fun CronometroScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
+                        BrutalIconButton(
+                            icon = AppIcons.Trophy, contentDescription = "Competencia",
+                            onClick = onCompetencia, containerColor = tema.retroCoral,
+                            tint = tema.retroTintaOscura, enabled = !enCurso,
+                        )
                         BrutalStampBadge(
                             texto = "${sesion.categoria} · ${sesion.nombre}",
                             backgroundColor = tema.retroNaranja,
                             textColor = tema.retroTintaOscura,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -335,14 +342,18 @@ fun CronometroScreen(
                         subtitle = sesion.categoria,
                         leading = {
                             AdaptiveIconButton(
-                                icon = AppIcons.Trash,
-                                contentDescription = "Eliminar último tiempo",
-                                onClick = onBorrarUltimo,
+                                icon = AppIcons.Trophy,
+                                contentDescription = "Competencia",
+                                onClick = onCompetencia,
                                 tint = tema.colorPeligro,
-                                enabled = sesion.tiempos.isNotEmpty(),
                             )
                         },
                         trailing = {
+                            AdaptiveIconButton(
+                                icon = AppIcons.Trash, contentDescription = "Eliminar último tiempo",
+                                onClick = onBorrarUltimo, tint = tema.colorPeligro,
+                                enabled = sesion.tiempos.isNotEmpty(),
+                            )
                             AdaptiveIconButton(
                                 icon = AppIcons.Refresh,
                                 contentDescription = "Nuevo scramble",

@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.model.CriterioSesiones
+import org.example.project.model.OrdenLista
 import org.example.project.model.Sesion
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
@@ -58,6 +60,7 @@ import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.components.BrutalPillTag
+import org.example.project.ui.components.MenuOrden
 import org.example.project.ui.components.MinimalCard
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
@@ -75,6 +78,8 @@ fun SesionesScreen(
     onCrear: (String, String) -> Boolean,
     onEliminar: (Sesion) -> Unit,
     modifier: Modifier = Modifier,
+    ordenActual: OrdenLista<CriterioSesiones> = OrdenLista(CriterioSesiones.FECHA, true),
+    onCambiarOrden: (CriterioSesiones) -> Unit = {},
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -114,19 +119,35 @@ fun SesionesScreen(
                         shadowY = 2.5.dp,
                     )
                 }
-                BrutalIconButton(
-                    icon = AppIcons.Plus,
-                    contentDescription = "Nueva sesión",
-                    onClick = { mostrarCrear = true },
-                    containerColor = tema.retroLima,
-                    tint = tema.retroTintaOscura,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { it.titulo },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = "Ordenar sesiones",
+                    )
+                    BrutalIconButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = "Nueva sesión",
+                        onClick = { mostrarCrear = true },
+                        containerColor = tema.retroLima,
+                        tint = tema.retroTintaOscura,
+                    )
+                }
             }
         } else {
             AdaptiveTopBar(
                 title = "Sesiones",
                 subtitle = "${sesiones.size} sesiones · Mantén pulsado para eliminar",
                 trailing = {
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { it.titulo },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = "Ordenar sesiones",
+                    )
                     AdaptiveIconButton(
                         icon = AppIcons.Plus,
                         contentDescription = "Nueva sesión",
