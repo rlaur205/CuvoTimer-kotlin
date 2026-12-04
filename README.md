@@ -1,24 +1,38 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# CuvoTimer para Android
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+CuvoTimer es un cronómetro de práctica para cubos y otros rompecabezas. Permite organizar resoluciones por sesiones, consultar estadísticas y simular competencias con metas por ronda. La aplicación Android utiliza código e interfaz compartidos mediante Kotlin Multiplatform y Compose Multiplatform.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+## Funciones
 
-### Running the apps
+- Cronómetro táctil con inspección opcional, mezclas y penalizaciones +2 y DNF.
+- Sesiones por categoría, ordenables por fecha, categoría o cantidad, con lista de tiempos, estadísticas y gráfico de progreso.
+- Simulador de competencias con una a cuatro rondas, metas, inspección obligatoria con avisos visuales a los 8 y 12 segundos e historial independiente.
+- Importación de csTimer, CubeTime y Twisty Timer. Exportación a csTimer, CSV y Twisty Timer.
+- Ajustes de apariencia Clásico o Retro y del temporizador. Los datos se guardan localmente.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+## Tecnologías y estructura
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3, corrutinas y serialización JSON. El proyecto usa Gradle 9.5.1 y Android Gradle Plugin 9.1.1.
 
----
+- [`androidApp/`](androidApp/) contiene la aplicación y el punto de entrada Android.
+- [`shared/`](shared/) contiene la interfaz Compose, modelos, lógica, persistencia y adaptadores de plataforma.
+- [`iosApp/`](iosApp/) contiene el target técnico iOS de este proyecto multiplataforma.
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Compilación y pruebas
+
+Se requiere Android SDK con plataforma 37 y JDK 21 para Gradle. El wrapper configura Gradle 9.5.1 y el proyecto compila a JVM 11. Configura el SDK en Android Studio o mediante `ANDROID_HOME`. La aplicación admite Android 7.0 (API 24) y posteriores.
+
+Ejecuta estos comandos desde la raíz del repositorio.
+
+```sh
+./gradlew :androidApp:assembleDebug
+./gradlew :shared:testAndroidHostTest
+```
+
+El APK de depuración se genera en `androidApp/build/outputs/apk/debug/`. También se puede abrir el proyecto en Android Studio y ejecutar `androidApp` en un dispositivo o emulador.
+
+## Uso
+
+Selecciona o crea una sesión y su categoría. Mantén pulsada el área del cronómetro hasta que esté lista, suelta para iniciar y toca para detener. Desde las pantallas de tiempos y estadísticas puedes consultar el historial. En ajustes encontrarás las opciones de importación y exportación. El simulador permite configurar metas por ronda y consultar sus resultados por separado.
+
+Consulta el [informe técnico](informe.md) para conocer el funcionamiento y las limitaciones.
