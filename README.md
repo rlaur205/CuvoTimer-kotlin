@@ -10,6 +10,40 @@ CuvoTimer es un cronómetro de práctica para cubos y otros rompecabezas. Permit
 - Importación de csTimer, CubeTime y Twisty Timer. Exportación a csTimer, CSV y Twisty Timer.
 - Ajustes de apariencia Clásico o Retro y del temporizador. Los datos se guardan localmente.
 
+## Capturas de Android
+
+Capturas de la compilación local de desarrollo con datos ficticios. El diseño de ciertas pantallas está pendiente de publicación.
+
+<p>
+<img src="docs/capturas/android/cronometro-retro.png" alt="Cronómetro Retro" width="200">
+<img src="docs/capturas/android/cronometro-clasico.png" alt="Cronómetro Clásico" width="200">
+</p>
+
+<p>
+<img src="docs/capturas/android/tiempos.png" alt="Tiempos Retro" width="200">
+<img src="docs/capturas/android/tiempos-clasico.png" alt="Tiempos Clásico" width="200">
+</p>
+
+<p>
+<img src="docs/capturas/android/estadisticas.png" alt="Estadísticas Retro" width="200">
+<img src="docs/capturas/android/estadisticas-clasico.png" alt="Estadísticas Clásico" width="200">
+</p>
+
+<p>
+<img src="docs/capturas/android/sesiones.png" alt="Sesiones Retro" width="200">
+<img src="docs/capturas/android/sesiones-clasico.png" alt="Sesiones Clásico" width="200">
+</p>
+
+<p>
+<img src="docs/capturas/android/ajustes.png" alt="Ajustes y estilos" width="200">
+<img src="docs/capturas/android/diagrama.png" alt="Diagrama de mezcla" width="200">
+</p>
+
+<p>
+<img src="docs/capturas/android/competencia-configuracion.png" alt="Configuración de competencia" width="200">
+<img src="docs/capturas/android/competencia-cronometro.png" alt="Cronómetro de competencia" width="200">
+</p>
+
 ## Tecnologías y estructura
 
 Kotlin 2.4.21, Compose Multiplatform 1.12.2, Material 3, corrutinas y serialización JSON. El proyecto usa Gradle 9.5.1 y Android Gradle Plugin 9.1.1.
