@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,7 +70,6 @@ import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
-import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BrutalCard
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.components.BrutalPillTag
@@ -337,18 +337,34 @@ fun CronometroScreen(
                         .fillMaxWidth()
                         .clickable(interactionSource = topBlocker, indication = null, onClick = {}),
                 ) {
-                    AdaptiveTopBar(
-                        title = sesion.nombre,
-                        subtitle = sesion.categoria,
-                        leading = {
-                            AdaptiveIconButton(
-                                icon = AppIcons.Trophy,
-                                contentDescription = "Competencia",
-                                onClick = onCompetencia,
-                                tint = tema.colorPeligro,
-                            )
-                        },
-                        trailing = {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Reserva el mismo espacio a ambos lados para centrar el nombre en pantalla.
+                        Text(
+                            text = sesion.nombre,
+                            color = tema.texto,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 128.dp),
+                        )
+                        AdaptiveIconButton(
+                            icon = AppIcons.Trophy,
+                            contentDescription = "Competencia",
+                            onClick = onCompetencia,
+                            tint = tema.acento,
+                            modifier = Modifier.align(Alignment.CenterStart),
+                        )
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             AdaptiveIconButton(
                                 icon = AppIcons.Trash, contentDescription = "Eliminar último tiempo",
                                 onClick = onBorrarUltimo, tint = tema.colorPeligro,
@@ -370,8 +386,8 @@ fun CronometroScreen(
                                 onClick = { if (state.scrambleActual.isNotEmpty()) mostrarDiagrama = true },
                                 tint = tema.acento,
                             )
-                        },
-                    )
+                        }
+                    }
 
                     Box(
                         modifier = Modifier

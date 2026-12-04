@@ -160,10 +160,27 @@ fun ListaTiemposScreen(
                 }
             }
         } else {
-            AdaptiveTopBar(
-                title = "Tiempos",
-                subtitle = if (tiempos.isEmpty()) null else "${tiempos.size} resoluciones · ${ordenActual.criterio.titulo}",
-                trailing = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Tiempos",
+                    modifier = Modifier.weight(1f),
+                    color = tema.texto,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.6).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     AdaptiveIconButton(
                         icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
                         contentDescription = if (vistaCuadricula) "Vista de lista" else "Vista de cuadrícula",
@@ -185,8 +202,8 @@ fun ListaTiemposScreen(
                         tint = tema.colorPeligro,
                         enabled = tiempos.isNotEmpty(),
                     )
-                },
-            )
+                }
+            }
         }
 
         AnimatedContent(
@@ -575,13 +592,20 @@ internal fun TiempoRowNormalCard(
             ) {
                 Text(
                     text = tiempo.texto(largo = true),
-                    style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
+                    modifier = Modifier.weight(1f),
+                    style = TextStyle(fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
                     color = valorColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = formatDateDdMmYyHhMm(tiempo.fechaEpochMillis),
-                    style = TextStyle(fontSize = 12.sp, fontFeatureSettings = "tnum"),
+                    modifier = Modifier.weight(1f),
+                    style = TextStyle(fontSize = 14.sp, fontFeatureSettings = "tnum"),
                     color = tema.textoSecundario,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
                 )
             }
             if (tiempo.scramble.isNotEmpty()) {

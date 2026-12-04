@@ -57,16 +57,13 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveIconButton
-import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.MenuOrden
-import org.example.project.ui.components.MinimalCard
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.rememberBrutalPressOffset
-import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.IconoPuzzle
 
@@ -137,33 +134,41 @@ fun SesionesScreen(
                 }
             }
         } else {
-            AdaptiveTopBar(
-                title = "Sesiones",
-                subtitle = "${sesiones.size} sesiones · Mantén pulsado para eliminar",
-                trailing = {
-                    MenuOrden(
-                        criterios = CriterioSesiones.entries,
-                        ordenActual = ordenActual,
-                        tituloCriterio = { it.titulo },
-                        onCambiarOrden = onCambiarOrden,
-                        descripcionBoton = "Ordenar sesiones",
-                    )
-                    AdaptiveIconButton(
-                        icon = AppIcons.Plus,
-                        contentDescription = "Nueva sesión",
-                        onClick = { mostrarCrear = true },
-                        tint = tema.acento,
-                    )
-                },
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Sesiones",
+                    modifier = Modifier.weight(1f),
+                    color = tema.texto,
+                    fontSize = 33.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.8).sp,
+                )
+                MenuOrden(
+                    criterios = CriterioSesiones.entries,
+                    ordenActual = ordenActual,
+                    tituloCriterio = { it.titulo },
+                    onCambiarOrden = onCambiarOrden,
+                    descripcionBoton = "Ordenar sesiones",
+                )
+                AdaptiveIconButton(
+                    icon = AppIcons.Plus,
+                    contentDescription = "Nueva sesión",
+                    onClick = { mostrarCrear = true },
+                    tint = tema.acento,
+                )
+            }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (retro) 12.dp else 0.dp),
         ) {
-            itemsIndexed(sesiones, key = { _, s -> s.id }) { _, sesion ->
+            itemsIndexed(sesiones, key = { _, s -> s.id }) { index, sesion ->
                 val seleccionada = sesion.id == idSesionActual
                 val itemAnim = Modifier.animateItem(
                     fadeInSpec = tween(220),
@@ -185,6 +190,8 @@ fun SesionesScreen(
                         onClick = { onSeleccionar(sesion) },
                         onLongClick = { sesionAEliminar = sesion },
                         modifier = itemAnim,
+                        primera = index == 0,
+                        ultima = index == sesiones.lastIndex,
                     )
                 }
             }
@@ -356,56 +363,71 @@ private fun SesionRowNormalCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    primera: Boolean,
+    ultima: Boolean,
 ) {
     val tema = LocalTemaApp.current
     val interactionSource = remember { MutableInteractionSource() }
-    val borderColor by animateColorAsState(
-        targetValue = if (seleccionada) tema.acento.copy(alpha = 0.65f) else tema.linea.copy(alpha = 0.55f),
-        animationSpec = MotionSpecs.colorTween(),
-    )
     val iconTint by animateColorAsState(
         targetValue = if (seleccionada) tema.acento else tema.texto.copy(alpha = 0.85f),
         animationSpec = MotionSpecs.colorTween(),
     )
+    val shape = RoundedCornerShape(
+        topStart = if (primera) 22.dp else 0.dp,
+        topEnd = if (primera) 22.dp else 0.dp,
+        bottomStart = if (ultima) 22.dp else 0.dp,
+        bottomEnd = if (ultima) 22.dp else 0.dp,
+    )
 
-    MinimalCard(
-        radius = 16.dp,
-        borderColor = borderColor,
-        modifier = modifier
-            .tactilePressScale(0.975f, interactionSource)
+    Row(
+        modifier = modifier.fillMaxWidth()
+            .clip(shape)
+            .background(tema.superficie)
+            .drawBehind {
+                if (!ultima) {
+                    drawLine(
+                        color = tema.linea,
+                        start = Offset(64.dp.toPx(), size.height - 0.5.dp.toPx()),
+                        end = Offset(size.width - 16.dp.toPx(), size.height - 0.5.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+            }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
                 onLongClick = onLongClick,
-            ),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IconoPuzzle(
-                categoria = sesion.categoria,
-                size = 34.dp,
-                tint = iconTint,
-                multiplicadorTrazo = 1.35f,
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(sesion.nombre, color = tema.texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("${sesion.categoria} · ${sesion.tiempos.size} solves", color = tema.textoSecundario, fontSize = 13.sp)
-            }
-            AnimatedVisibility(
-                visible = seleccionada,
-                enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(150)),
-                exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconoPuzzle(
+            categoria = sesion.categoria,
+            size = 34.dp,
+            tint = iconTint,
+            multiplicadorTrazo = 1.35f,
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(sesion.nombre, color = tema.texto, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            val cantidad = sesion.tiempos.size
+            Text(
+                "${sesion.categoria} · $cantidad ${if (cantidad == 1) "resolución" else "resoluciones"}",
+                color = tema.textoSecundario,
+                fontSize = 16.sp,
+            )
+        }
+        AnimatedVisibility(
+            visible = seleccionada,
+            enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(150)),
+            exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+        ) {
+            Box(
+                modifier = Modifier.size(24.dp).clip(CircleShape).background(tema.acento),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.size(24.dp).clip(CircleShape).background(tema.acento),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(AppIcons.Check, "Sesión actual", tint = tema.textoSobreAcento, modifier = Modifier.size(14.dp))
-                }
+                Icon(AppIcons.Check, "Sesión actual", tint = tema.textoSobreAcento, modifier = Modifier.size(14.dp))
             }
         }
     }

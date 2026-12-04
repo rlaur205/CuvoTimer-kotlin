@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.project.model.AjustesConfig
 import org.example.project.model.TemaRetro
@@ -39,6 +42,8 @@ import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.ajustes.AjustesScreen
 import org.example.project.ui.components.AdaptiveBottomBar
+import org.example.project.ui.components.AdaptiveActionButton
+import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AppTab
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
@@ -198,27 +203,44 @@ fun App(
         }
         if (preguntarCompetencia) {
             val activa = competenciaState.activa != null
-            AlertDialog(
-                onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() },
-                title = { Text(if (activa) "¿Qué hacemos con la competencia en curso?" else "¿Quieres iniciar una competencia simulada?") },
-                confirmButton = {
-                    TextButton(onClick = { preguntarCompetencia = false; mostrarCompetencia = true }) {
-                        Text(if (activa) "Reanudar" else "Configurar competencia", color = temaAnimado.texto)
+            Dialog(onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) {
+                AdaptiveCard(radius = 18.dp, containerColor = temaAnimado.superficie) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            if (activa) "¿Qué hacemos con la competencia en curso?" else "¿Quieres iniciar una competencia simulada?",
+                            color = temaAnimado.texto,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        competenciaState.aviso?.let { aviso ->
+                            Text(aviso, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { preguntarCompetencia = false; mostrarCompetencia = true },
+                        ) {
+                            Text(if (activa) "Reanudar" else "Configurar competencia", color = temaAnimado.texto)
+                        }
+                        if (activa) AdaptiveActionButton(
+                            texto = "Empezar de cero",
+                            containerColor = androidx.compose.ui.graphics.Color(0xFFE45B52),
+                            textColor = temaAnimado.textoSobre(androidx.compose.ui.graphics.Color(0xFFE45B52)),
+                            onClick = {
+                                if (competenciaVm.descartarActiva()) {
+                                    preguntarCompetencia = false
+                                    mostrarCompetencia = true
+                                }
+                            },
+                        )
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { preguntarCompetencia = false; competenciaVm.limpiarAviso() },
+                        ) { Text("Cancelar", color = temaAnimado.texto) }
                     }
-                },
-                dismissButton = {
-                    androidx.compose.foundation.layout.Column {
-                        if (activa) TextButton(onClick = {
-                            if (competenciaVm.descartarActiva()) {
-                                preguntarCompetencia = false
-                                mostrarCompetencia = true
-                            }
-                        }) { Text("Empezar de cero", color = MaterialTheme.colorScheme.error) }
-                        TextButton(onClick = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) { Text("Cancelar", color = temaAnimado.texto) }
-                    }
-                },
-                text = competenciaState.aviso?.let { aviso -> { Text(aviso) } },
-            )
+                }
+            }
 
         }
     }

@@ -85,7 +85,6 @@ import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveSectionHeader
 import org.example.project.ui.components.AdaptiveSegmentedControl
 import org.example.project.ui.components.AdaptiveSwitch
-import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BrutalCard
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.TimeCuberTheme
@@ -166,7 +165,18 @@ fun AjustesScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         } else {
-            AdaptiveTopBar(title = "Ajustes")
+            Text(
+                text = "Ajustes",
+                color = tema.texto,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp,
+                maxLines = 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
 
         LazyColumn(

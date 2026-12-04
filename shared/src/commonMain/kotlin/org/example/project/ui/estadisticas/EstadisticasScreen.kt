@@ -67,7 +67,6 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveEmptyState
-import org.example.project.ui.components.AdaptiveTopBar
 import org.example.project.ui.components.BloqueEstadisticoCard
 import org.example.project.ui.components.BrutalCard
 import org.example.project.ui.components.BrutalPillTag
@@ -223,9 +222,18 @@ fun EstadisticasScreen(
                 }
             }
         } else {
-            AdaptiveTopBar(
-                title = "Estadísticas",
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().height(52.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Estadísticas",
+                    color = tema.texto,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
         }
 
         if (tiempos.isEmpty()) {
@@ -628,11 +636,12 @@ private fun EstadisticasBodyNormal(
 @Composable
 private fun GridNormalDosColumnas(items: List<MetricaItem>) {
     val tema = LocalTemaApp.current
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         items.chunked(2).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { item ->
                     val interactionSource = remember { MutableInteractionSource() }
+                    val sinValor = item.valor == "—"
                     val clickMod = if (item.disponible && item.onClick != null) {
                         Modifier
                             .tactilePressScale(0.95f, interactionSource)
@@ -648,11 +657,17 @@ private fun GridNormalDosColumnas(items: List<MetricaItem>) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(item.titulo, color = tema.textoSecundario, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(
+                                item.titulo,
+                                color = if (sinValor) tema.textoSecundario.copy(alpha = 0.55f) else tema.textoSecundario,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
                             Text(
                                 text = item.valor,
-                                style = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
-                                color = item.valueColor ?: tema.texto,
+                                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
+                                color = if (sinValor) tema.textoSecundario.copy(alpha = 0.55f) else item.valueColor ?: tema.texto,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

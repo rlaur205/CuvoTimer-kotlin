@@ -12,7 +12,7 @@ CuvoTimer es un cronómetro de práctica para cubos y otros rompecabezas. Permit
 
 ## Capturas de Android
 
-Capturas de la compilación local de desarrollo con datos ficticios. El diseño de ciertas pantallas está pendiente de publicación.
+Capturas de CuvoTimer para Android con datos ficticios.
 
 <p>
 <img src="docs/capturas/android/cronometro-retro.png" alt="Cronómetro Retro" width="200">

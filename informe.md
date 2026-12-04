@@ -10,7 +10,7 @@ El catálogo de versiones configura Kotlin 2.4.21, Compose Multiplatform 1.12.2 
 
 La interfaz ofrece cronómetro, tiempos, sesiones, estadísticas y ajustes. El cronómetro admite mantener pulsado para iniciar, inspección opcional, visualización de mezcla y diagrama, y preferencias de apariencia Clásico o Retro. Los tiempos registran duración, fecha, mezcla y categoría. Pueden tener penalización +2 o DNF. El catálogo incluye cubos de 2×2 a 7×7, variantes a ciegas y una mano, Pyraminx, Megaminx, Skewb y Square-1.
 
-Capturas de la compilación local de desarrollo con datos ficticios. El diseño de ciertas pantallas está pendiente de publicación.
+Capturas de CuvoTimer para Android con datos ficticios.
 
 <p>
 <img src="docs/capturas/android/cronometro-retro.png" alt="Cronómetro Retro" width="200">

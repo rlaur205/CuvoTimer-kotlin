@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.domain.avg
@@ -162,55 +165,31 @@ fun UltimosTiemposBurbujaSuperior(
                 modifier = modifier,
             )
         }
-    } else {
+    } else if (ultimos.isNotEmpty()) {
         BloqueEstadisticoCard(
             estilo = tema.estilo(BloqueTema.RESUMEN),
             radius = 20.dp,
             modifier = modifier,
         ) {
-            if (ultimos.isEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    IconoPuzzle(categoria = categoria, size = 20.dp, tint = tema.textoSecundario)
-                    Text(
-                        text = "  Últimos 5 tiempos · $categoria",
-                        color = tema.textoSecundario,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ultimos.asReversed().forEach { tiempo ->
+                    val color by animateColorAsState(
+                        targetValue = when (tiempo.id) {
+                            peorId -> tema.colorPeligro
+                            mejorId -> tema.colorMejor
+                            else -> tema.texto
+                        },
+                        animationSpec = MotionSpecs.colorTween(),
                     )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ultimos.asReversed().forEach { tiempo ->
-                        val color by animateColorAsState(
-                            targetValue = when (tiempo.id) {
-                                peorId -> tema.colorPeligro
-                                mejorId -> tema.colorMejor
-                                else -> tema.texto
-                            },
-                            animationSpec = MotionSpecs.colorTween(),
-                        )
-                        Text(
-                            text = tiempo.texto(largo = false),
-                            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                            color = color,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    TextoAjustado(
+                        text = tiempo.texto(largo = false), color = color,
+                        fontSize = 17.25f, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -430,13 +409,9 @@ private fun EstadisticasCronometroNormal(
                         },
                         animationSpec = MotionSpecs.colorTween(),
                     )
-                    Text(
-                        text = tiempo.texto(largo = false),
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                        color = color,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
+                    TextoAjustado(
+                        text = tiempo.texto(largo = false), color = color,
+                        fontSize = 17.25f, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -491,16 +466,43 @@ private fun FilaMetricasNormal(metricas: List<Pair<String, String>>) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(titulo, color = tema.textoSecundario, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(
-                    text = valor,
-                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                    color = valorColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                TextoAjustado(titulo, tema.textoSecundario, 13.8f, FontWeight.SemiBold)
+                TextoAjustado(valor, valorColor, 18.4f, FontWeight.Bold)
             }
         }
+    }
+}
+
+/** Mantiene cada valor completo dentro de su columna incluso con fuentes ampliadas. */
+@Composable
+internal fun TextoAjustado(
+    text: String,
+    color: Color,
+    fontSize: Float,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val maxWidthPx = with(density) { maxWidth.toPx() }
+        var size = fontSize
+        while (size > 1f && measurer.measure(
+                text = text,
+                style = TextStyle(fontSize = size.sp, fontWeight = fontWeight, fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                softWrap = false,
+            ).size.width > maxWidthPx) {
+            size = (size - 0.5f).coerceAtLeast(1f)
+        }
+        Text(
+            text = text,
+            style = TextStyle(fontSize = size.sp, fontWeight = fontWeight, fontFeatureSettings = "tnum"),
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

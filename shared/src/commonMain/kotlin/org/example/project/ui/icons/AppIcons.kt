@@ -36,6 +36,24 @@ object AppIcons {
         )
     }.build()
 
+    val Play: ImageVector by lazy {
+        strokeIcon("Play", strokeWidth = 2f) {
+            moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close()
+        }
+    }
+
+    val ClockHistory: ImageVector by lazy {
+        strokeIcon("ClockHistory") {
+            moveTo(4.5f, 10f)
+            curveTo(5.4f, 6.5f, 8.4f, 4f, 12f, 4f)
+            curveTo(16.4f, 4f, 20f, 7.6f, 20f, 12f)
+            curveTo(20f, 16.4f, 16.4f, 20f, 12f, 20f)
+            curveTo(8.5f, 20f, 5.6f, 17.9f, 4.5f, 14.8f)
+            moveTo(4.5f, 5.8f); lineTo(4.5f, 10f); lineTo(8.7f, 10f)
+            moveTo(12f, 7.5f); lineTo(12f, 12f); lineTo(15f, 14f)
+        }
+    }
+
     val Stopwatch: ImageVector by lazy {
         strokeIcon("Stopwatch") {
             // Top stem & button
