@@ -1,0 +1,691 @@
+package org.example.project.ui.sesiones
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.example.project.model.PuzzleCatalog
+import org.example.project.model.PuzzleOption
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.TemaApp
+import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.AdaptiveActionButton
+import org.example.project.ui.components.AdaptiveSectionHeader
+import org.example.project.ui.components.BrutalCard
+import org.example.project.ui.components.BrutalIconButton
+import org.example.project.ui.components.BrutalPillTag
+import org.example.project.ui.components.MotionSpecs
+import org.example.project.ui.components.TimeCuberTheme
+import org.example.project.ui.components.brutalShadow
+import org.example.project.ui.components.rememberBrutalPressOffset
+import org.example.project.ui.components.tactilePressScale
+import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.icons.IconoPuzzle
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CrearSesionSheet(
+    onCrear: (nombre: String, categoria: String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = if (retro) tema.fondo else tema.superficie,
+        contentColor = tema.texto,
+    ) {
+        CrearSesionContent(onCrear = onCrear, onDismiss = onDismiss)
+    }
+}
+
+@Composable
+fun CrearSesionContent(
+    onCrear: (nombre: String, categoria: String) -> Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    var nombre by remember { mutableStateOf("") }
+    var puzzleIdx by remember { mutableIntStateOf(1) }
+    var eventoId by remember { mutableStateOf("3x3") }
+    var mostrarAlertaInvalido by remember { mutableStateOf(false) }
+
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+
+    if (retro) {
+        val puedeCrear = nombre.trim().isNotEmpty()
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .animateContentSize(MotionSpecs.smoothSpring())
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Nueva sesión",
+                    color = tema.texto,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.7).sp,
+                )
+                BrutalIconButton(
+                    icon = AppIcons.Close,
+                    contentDescription = "Cerrar",
+                    onClick = onDismiss,
+                    containerColor = tema.retroAmarillo,
+                    tint = tema.retroTintaOscura,
+                    size = 44.dp,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrutalPillTag("NOMBRE", containerColor = tema.retroAmarillo, textColor = tema.retroTintaOscura)
+                BrutalCard(radius = 20.dp, containerColor = tema.superficie) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val inputShape = RoundedCornerShape(14.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(inputShape)
+                                .background(tema.superficie)
+                                .border(1.6.dp, tema.bordeBrutal, inputShape)
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                        ) {
+                            if (nombre.isEmpty()) {
+                                Text(
+                                    "Nombre de la sesión",
+                                    fontFamily = LocalMonoFont.current,
+                                    color = tema.textoTerciario,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            BasicTextField(
+                                value = nombre,
+                                onValueChange = { nuevo -> nombre = if (nuevo.length > 10) nuevo.take(10) else nuevo },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontFamily = LocalMonoFont.current,
+                                    color = tema.texto,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                cursorBrush = SolidColor(tema.retroLima),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Text(
+                            text = "${nombre.length}/10",
+                            fontFamily = LocalMonoFont.current,
+                            color = if (nombre.length >= 10) tema.retroCoral else tema.textoSecundario,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.End),
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrutalPillTag("PUZZLE", containerColor = tema.retroLila, textColor = tema.retroTintaOscura)
+                BrutalCard(radius = 20.dp, containerColor = tema.superficie) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PuzzleCatalog.puzzles.chunked(4).forEachIndexed { rowIndex, fila ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    fila.forEachIndexed { colIndex, puzzle ->
+                                        val idx = rowIndex * 4 + colIndex
+                                        PuzzleGridCellRetro(
+                                            puzzle = puzzle,
+                                            selected = idx == puzzleIdx,
+                                            onClick = {
+                                                if (puzzleIdx != idx) {
+                                                    puzzleIdx = idx
+                                                    eventoId = puzzle.eventos.first().id
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = puzzleActual.eventos.size > 1,
+                            enter = fadeIn(tween(200)) + expandVertically(MotionSpecs.smoothSpring()),
+                            exit = fadeOut(tween(150)) + shrinkVertically(MotionSpecs.smoothSpring()),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                puzzleActual.eventos.forEach { ev ->
+                                    val activo = ev.id == eventoId
+                                    val evShape = RoundedCornerShape(14.dp)
+                                    val bg by animateColorAsState(
+                                        targetValue = if (activo) tema.retroMenta else tema.superficie,
+                                        animationSpec = MotionSpecs.colorTween(),
+                                    )
+                                    val fg = if (activo) tema.retroTintaOscura else tema.texto
+                                    val src = remember { MutableInteractionSource() }
+                                    val (px, py) = rememberBrutalPressOffset(src, 1.5.dp, 2.5.dp)
+
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(end = 1.5.dp, bottom = 2.5.dp)
+                                            .drawBehind {
+                                                val r = 14.dp.toPx()
+                                                drawRoundRect(
+                                                    color = tema.sombraBrutal,
+                                                    topLeft = Offset(1.5.dp.toPx(), 2.5.dp.toPx()),
+                                                    size = size,
+                                                    cornerRadius = CornerRadius(r, r),
+                                                )
+                                            },
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .offset(x = px, y = py)
+                                                .clip(evShape)
+                                                .background(bg)
+                                                .border(1.6.dp, tema.bordeBrutal, evShape)
+                                                .clickable(interactionSource = src, indication = null) { eventoId = ev.id }
+                                                .padding(horizontal = 14.dp, vertical = 13.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                text = ev.nombre,
+                                                fontFamily = LocalMonoFont.current,
+                                                color = fg,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                            )
+                                            if (activo) {
+                                                Icon(AppIcons.Check, null, tint = fg, modifier = Modifier.size(18.dp))
+                                            } else if (ev.badge.isNotEmpty()) {
+                                                Text(
+                                                    text = ev.badge,
+                                                    fontFamily = LocalMonoFont.current,
+                                                    color = fg,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Botón Crear sesión
+            val btnShape = RoundedCornerShape(14.dp)
+            val btnSrc = remember { MutableInteractionSource() }
+            val (bx, by) = rememberBrutalPressOffset(btnSrc, 2.dp, 3.dp, enabled = puedeCrear)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 2.dp, bottom = 3.dp)
+                    .drawBehind {
+                        val r = 14.dp.toPx()
+                        drawRoundRect(
+                            color = if (puedeCrear) tema.sombraBrutal else tema.sombraBrutal.copy(alpha = 0.45f),
+                            topLeft = Offset(2.dp.toPx(), 3.dp.toPx()),
+                            size = size,
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                    },
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset(x = bx, y = by)
+                        .height(52.dp)
+                        .clip(btnShape)
+                        .background(if (puedeCrear) tema.retroLima else tema.retroLima.copy(alpha = 0.45f))
+                        .border(1.7.dp, if (puedeCrear) tema.bordeBrutal else tema.bordeBrutal.copy(alpha = 0.45f), btnShape)
+                        .clickable(interactionSource = btnSrc, indication = null) {
+                            if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Crear sesión",
+                        fontFamily = LocalMonoFont.current,
+                        color = if (puedeCrear) tema.retroTintaOscura else tema.retroTintaOscura.copy(alpha = 0.6f),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .animateContentSize(MotionSpecs.smoothSpring())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = "Nueva sesión",
+                color = tema.texto,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+
+            // Nombre
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AdaptiveSectionHeader("Nombre")
+                    Text(
+                        text = "${nombre.length}/10",
+                        color = if (nombre.length >= 10) tema.colorPeligro else tema.textoSecundario,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                val inputShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(inputShape)
+                        .background(tema.fondo.copy(alpha = 0.6f))
+                        .border(1.dp, tema.linea, inputShape)
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                ) {
+                    if (nombre.isEmpty()) {
+                        Text("Nombre de la sesión", color = tema.textoTerciario, fontSize = 15.sp)
+                    }
+                    BasicTextField(
+                        value = nombre,
+                        onValueChange = { nuevo -> nombre = if (nuevo.length > 10) nuevo.take(10) else nuevo },
+                        singleLine = true,
+                        textStyle = TextStyle(color = tema.texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                        cursorBrush = SolidColor(tema.acento),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            // Puzzles
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AdaptiveSectionHeader("Puzzle")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PuzzleCatalog.puzzles.chunked(4).forEachIndexed { rowIndex, fila ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            fila.forEachIndexed { colIndex, puzzle ->
+                                val idx = rowIndex * 4 + colIndex
+                                PuzzleGridCellAdaptive(
+                                    puzzle = puzzle,
+                                    selected = idx == puzzleIdx,
+                                    eventoSeleccionado = eventoId,
+                                    onClick = {
+                                        if (puzzleIdx != idx) {
+                                            puzzleIdx = idx
+                                            eventoId = puzzle.eventos.first().id
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = puzzleActual.eventos.size > 1,
+                enter = fadeIn(tween(200)) + expandVertically(MotionSpecs.smoothSpring()),
+                exit = fadeOut(tween(150)) + shrinkVertically(MotionSpecs.smoothSpring()),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AdaptiveSectionHeader("Evento · ${puzzleActual.display}")
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        puzzleActual.eventos.forEach { ev ->
+                            val activo = ev.id == eventoId
+                            val evShape = RoundedCornerShape(12.dp)
+                            val bg by animateColorAsState(
+                                targetValue = if (activo) tema.acento.copy(alpha = 0.16f) else tema.fondo.copy(alpha = 0.55f),
+                                animationSpec = MotionSpecs.colorTween(),
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (activo) tema.acento else tema.texto,
+                                animationSpec = MotionSpecs.colorTween(),
+                            )
+                            val interactionSource = remember { MutableInteractionSource() }
+
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tactilePressScale(0.95f, interactionSource)
+                                    .clip(evShape)
+                                    .background(bg)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (activo) tema.acento else tema.linea.copy(alpha = 0.7f),
+                                        shape = evShape,
+                                    )
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                    ) { eventoId = ev.id }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = if (ev.badge.isEmpty()) ev.nombre else "${ev.nombre} (${ev.badge})",
+                                    color = fg,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (activo) {
+                                    Icon(AppIcons.Check, null, tint = fg, modifier = Modifier.padding(start = 4.dp).size(12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            AdaptiveActionButton(
+                texto = "Crear sesión",
+                containerColor = tema.acento,
+                textColor = tema.textoSobreAcento,
+                onClick = {
+                    if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+                },
+            )
+        }
+    }
+
+    if (mostrarAlertaInvalido) {
+        AlertDialog(
+            onDismissRequest = { mostrarAlertaInvalido = false },
+            containerColor = tema.superficie,
+            titleContentColor = tema.texto,
+            textContentColor = tema.textoSecundario,
+            title = { Text("Nombre inválido", fontWeight = FontWeight.Bold) },
+            text = { Text("El nombre no puede estar vacío y tiene un máximo de 10 caracteres.") },
+            confirmButton = {
+                TextButton(onClick = { mostrarAlertaInvalido = false }) {
+                    Text("Aceptar", color = tema.acento, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PuzzleGridCellRetro(
+    puzzle: PuzzleOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) tema.retroLima else tema.superficie,
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) tema.retroTintaOscura else tema.texto,
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val shape = RoundedCornerShape(14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val (px, py) = rememberBrutalPressOffset(interactionSource, 1.5.dp, 2.dp)
+
+    Box(
+        modifier = modifier
+            .padding(end = 1.5.dp, bottom = 2.dp)
+            .drawBehind {
+                val r = 14.dp.toPx()
+                drawRoundRect(
+                    color = tema.sombraBrutal,
+                    topLeft = Offset(1.5.dp.toPx(), 2.dp.toPx()),
+                    size = size,
+                    cornerRadius = CornerRadius(r, r),
+                )
+            },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = px, y = py)
+                .height(72.dp)
+                .clip(shape)
+                .background(bg)
+                .border(1.6.dp, tema.bordeBrutal, shape)
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+        ) {
+            IconoPuzzle(categoria = puzzle.id, size = 26.dp, tint = fg)
+            Text(
+                text = if (puzzle.display.firstOrNull()?.isDigit() == true) {
+                    puzzle.display.replace("x", "×")
+                } else {
+                    puzzle.display
+                },
+                color = fg,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PuzzleGridCellAdaptive(
+    puzzle: PuzzleOption,
+    selected: Boolean,
+    eventoSeleccionado: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    val bg by animateColorAsState(
+        targetValue = when {
+            selected && retro -> tema.rellenoInvertido
+            selected -> tema.acento
+            retro -> tema.superficie
+            else -> tema.fondo.copy(alpha = 0.55f)
+        },
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val fg by animateColorAsState(
+        targetValue = when {
+            selected && retro -> tema.textoInvertido
+            selected -> tema.textoSobreAcento
+            else -> tema.texto
+        },
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val iconCat = if (selected) eventoSeleccionado else puzzle.id
+    val label = if (selected) {
+        val ev = puzzle.eventos.firstOrNull { it.id == eventoSeleccionado } ?: puzzle.eventos.first()
+        if (ev.badge.isEmpty()) puzzle.display else "${puzzle.display} ${ev.badge}"
+    } else puzzle.display
+
+    val shape = RoundedCornerShape(if (retro) 11.dp else 14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 2.dp, 2.5.dp, enabled = retro)
+
+    Box(
+        modifier = modifier
+            .then(
+                if (retro) {
+                    Modifier
+                        .padding(end = 2.dp, bottom = 2.5.dp)
+                        .drawBehind {
+                            val r = 11.dp.toPx()
+                            drawRoundRect(
+                                color = tema.sombraBrutal,
+                                topLeft = Offset(2.dp.toPx(), 2.5.dp.toPx()),
+                                size = size,
+                                cornerRadius = CornerRadius(r, r),
+                            )
+                        }
+                } else {
+                    Modifier.tactilePressScale(0.93f, interactionSource)
+                },
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = pressX, y = pressY)
+                .height(64.dp)
+                .clip(shape)
+                .background(bg)
+                .then(
+                    if (retro) Modifier.border(1.6.dp, tema.bordeBrutal, shape)
+                    else if (!selected) Modifier.border(1.dp, tema.linea.copy(alpha = 0.7f), shape)
+                    else Modifier,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            ) {
+                IconoPuzzle(categoria = iconCat, size = 24.dp, tint = fg)
+                Text(
+                    text = label,
+                    color = fg,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected || retro) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (puzzle.eventos.size > 1 && !selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp)
+                        .size(5.5.dp)
+                        .clip(CircleShape)
+                        .background(tema.acento),
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CrearSesionRetroPreview() {
+    TimeCuberTheme(TemaVisual.RetroClaro) {
+        Column(modifier = Modifier.background(TemaVisual.RetroClaro.fondo).padding(top = 16.dp)) {
+            CrearSesionContent({ _, _ -> true }, {})
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CrearSesionNormalPreview() {
+    TimeCuberTheme(TemaApp.AZUL_NOCHE) {
+        Column(modifier = Modifier.background(TemaApp.AZUL_NOCHE.superficie).padding(top = 16.dp)) {
+            CrearSesionContent({ _, _ -> true }, {})
+        }
+    }
+}

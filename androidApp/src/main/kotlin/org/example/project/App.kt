@@ -1,0 +1,538 @@
+package org.example.project
+
+import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.example.project.cuenta.CuentaHttpApi
+import org.example.project.cuenta.CuentaKeystoreSessionStore
+import org.example.project.cuenta.CuentaViewModel
+import org.example.project.cuenta.diagnosticarCuenta
+import org.example.project.cuenta.limpiarCredencialGoogle
+import org.example.project.cuenta.obtenerTokenGoogle
+import org.example.project.model.AjustesConfig
+import org.example.project.model.TemaRetro
+import org.example.project.platform.GuardarTextoExportable
+import org.example.project.platform.KeepScreenOnEffect
+import org.example.project.salas.SalasHttpApi
+import org.example.project.salas.SalasViewModel
+import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.TemaApp
+import org.example.project.theme.TemaVisual
+import org.example.project.ui.ajustes.AjustesScreen
+import org.example.project.ui.ajustes.CuentaAjustesCard
+import org.example.project.ui.ajustes.CuentaScreen
+import org.example.project.ui.components.AdaptiveBottomBar
+import org.example.project.ui.components.AdaptiveActionButton
+import org.example.project.ui.components.AdaptiveCard
+import org.example.project.ui.components.AppTab
+import org.example.project.ui.components.MotionSpecs
+import org.example.project.ui.components.PreviewSampleData
+import org.example.project.ui.components.TimeCuberTheme
+import org.example.project.ui.cronometro.CronometroScreen
+import org.example.project.ui.competencia.CompetenciaScreen
+import org.example.project.viewmodel.CompetenciaViewModel
+import org.example.project.ui.estadisticas.EstadisticasScreen
+import org.example.project.ui.salas.CompetirScreen
+import org.example.project.ui.salas.EstadisticasSalaScreen
+import org.example.project.ui.salas.RondaSalaScreen
+import org.example.project.ui.salas.SalasScreen
+import org.example.project.ui.salas.AjustesSalaScreen
+import org.example.project.ui.salas.NavegacionSala
+import org.example.project.ui.salas.PestanaSala
+import org.example.project.ui.salas.TemaSala
+import org.example.project.ui.sesiones.SesionesScreen
+import org.example.project.ui.tiempos.ListaTiemposScreen
+import org.example.project.viewmodel.RubikUiState
+import org.example.project.viewmodel.RubikViewModel
+
+@Composable
+fun App(
+    vm: RubikViewModel = viewModel { RubikViewModel() },
+    guardarArchivo: GuardarTextoExportable? = null,
+) {
+    val state by vm.uiState.collectAsState()
+    val competenciaVm: CompetenciaViewModel = viewModel { CompetenciaViewModel() }
+    val competenciaState by competenciaVm.uiState.collectAsState()
+    val contexto = LocalContext.current
+    val actividad = LocalActivity.current
+    val vistaPrevia = LocalInspectionMode.current
+    val salasVm: SalasViewModel = viewModel {
+        val url = BuildConfig.ROOMS_BASE_URL.trim()
+        val api = if (vistaPrevia || url.isEmpty()) null else try {
+            SalasHttpApi(url)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        SalasViewModel(api)
+    }
+    val sala by salasVm.uiState.collectAsStateWithLifecycle()
+    val cuentaVm: CuentaViewModel = viewModel {
+        val url = BuildConfig.ACCOUNTS_BASE_URL.trim().trimEnd('/')
+        val api = if (vistaPrevia || url.isEmpty() || BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
+            null
+        } else {
+            try {
+                CuentaHttpApi(url)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+        val sesiones = api?.let { CuentaKeystoreSessionStore(contexto.applicationContext, "${BuildConfig.BUILD_TYPE}\n$url") }
+        val contextoApp = contexto.applicationContext
+        CuentaViewModel(
+            api, sesiones,
+            diagnostico = ::diagnosticarCuenta,
+            limpiarCredencial = { limpiarCredencialGoogle(contextoApp) },
+        )
+    }
+    var mostrarCompetencia by rememberSaveable { mutableStateOf(false) }
+    var mostrarCuenta by rememberSaveable { mutableStateOf(false) }
+    var mostrarMenuCompetir by rememberSaveable { mutableStateOf(false) }
+    var mostrarSalas by rememberSaveable { mutableStateOf(false) }
+    var pestanaSala by rememberSaveable { mutableStateOf(PestanaSala.CRONOMETRO) }
+    var salirAlFormularioSala by rememberSaveable { mutableStateOf(false) }
+    var confirmarSalidaSala by rememberSaveable { mutableStateOf(false) }
+    var preguntarCompetencia by rememberSaveable { mutableStateOf(false) }
+    val sistemaOscuro = isSystemInDarkTheme()
+    val ajustes = state.ajustes
+
+    val temaEfectivo: TemaVisual = if (ajustes.modoRetro) {
+        when (ajustes.temaRetro) {
+            TemaRetro.CLARO -> TemaVisual.RetroClaro
+            TemaRetro.OSCURO -> TemaVisual.RetroOscuro
+            TemaRetro.SISTEMA -> if (sistemaOscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
+        }
+    } else {
+        val temaNormal = if (ajustes.temaDelSistema) {
+            if (sistemaOscuro) TemaApp.OSCURO else TemaApp.CLARO
+        } else {
+            ajustes.temaElegido
+        }
+        TemaVisual.fromNormal(temaNormal)
+    }
+
+    var tabActual by rememberSaveable { mutableStateOf(AppTab.CRONOMETRO) }
+
+    var temaSala by rememberSaveable(sala.codigo) { mutableStateOf(TemaSala.CRONOMETRO) }
+    var temaPersonalizadoSala by rememberSaveable(sala.codigo) { mutableStateOf(TemaApp.CLARO) }
+    var mostrarScrambleSala by rememberSaveable(sala.codigo) { mutableStateOf(ajustes.mostrarScramble) }
+    val temaActivo = if (mostrarSalas && sala.codigo != null && temaSala != TemaSala.CRONOMETRO) {
+        val oscuro = when (temaSala) {
+            TemaSala.OSCURO -> true
+            TemaSala.SISTEMA -> sistemaOscuro
+            else -> false
+        }
+        if (ajustes.modoRetro) {
+            if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
+        } else {
+            TemaVisual.fromNormal(if (temaSala == TemaSala.PERSONALIZADO) temaPersonalizadoSala else if (oscuro) TemaApp.OSCURO else TemaApp.CLARO)
+        }
+    } else temaEfectivo
+
+    TimeCuberTheme(tema = temaActivo, modoRetro = ajustes.modoRetro) {
+        val cerrarSala = {
+            salasVm.salir()
+            if (!salirAlFormularioSala) mostrarSalas = false
+            pestanaSala = PestanaSala.CRONOMETRO
+            salirAlFormularioSala = false
+            confirmarSalidaSala = false
+        }
+        val volverDeSalas = {
+            salirAlFormularioSala = false
+            if (sala.codigo != null) confirmarSalidaSala = true else cerrarSala()
+        }
+        val volverDeEstadisticasSala = {
+            if (sala.detalle != null) salasVm.cerrarDetalle() else pestanaSala = PestanaSala.CRONOMETRO
+        }
+        val compartirCodigoSala: (String) -> Unit = { codigo ->
+            val mensaje = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "Únete a mi sala de CuvoTimer con el código $codigo")
+            }
+            contexto.startActivity(Intent.createChooser(mensaje, "Compartir código de sala"))
+        }
+        BackHandler(enabled = mostrarCuenta || mostrarMenuCompetir || mostrarSalas) {
+            when {
+                mostrarCuenta -> mostrarCuenta = false
+                mostrarSalas && pestanaSala == PestanaSala.ESTADISTICAS && sala.ronda != null -> volverDeEstadisticasSala()
+                mostrarSalas && pestanaSala == PestanaSala.AJUSTES && sala.ronda != null -> pestanaSala = PestanaSala.CRONOMETRO
+                mostrarSalas -> volverDeSalas()
+                else -> mostrarMenuCompetir = false
+            }
+        }
+        val temaAnimado = LocalTemaApp.current
+        val dockReservation = 72.dp
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(temaAnimado.fondo),
+        ) {
+            if (mostrarCuenta) {
+                val cuenta by cuentaVm.uiState.collectAsStateWithLifecycle()
+                val autenticarGoogle: suspend (String) -> String? = { nonce ->
+                    actividad?.let { obtenerTokenGoogle(it, BuildConfig.GOOGLE_WEB_CLIENT_ID, nonce) }
+                }
+                CuentaScreen(
+                    state = cuenta,
+                    onVolver = { mostrarCuenta = false },
+                    onGoogle = {
+                        if (actividad != null) cuentaVm.iniciarGoogle(autenticarGoogle)
+                    },
+                    onVincularGoogle = {
+                        if (actividad != null) cuentaVm.vincularGoogle(autenticarGoogle)
+                    },
+                    onRetry = cuentaVm::reintentarRestauracion,
+                    onGuardarNombre = cuentaVm::guardarNombre,
+                    onCerrarSesion = cuentaVm::cerrarSesion,
+                )
+            } else if (mostrarCompetencia) {
+                CompetenciaScreen(competenciaVm, ajustes, onCerrar = { mostrarCompetencia = false })
+            } else if (mostrarSalas && sala.ronda != null) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) {
+                        when (pestanaSala) {
+                            PestanaSala.AJUSTES -> {
+                                KeepScreenOnEffect(enabled = sala.timerState.enCurso)
+                                AjustesSalaScreen(
+                                    seleccionTema = temaSala,
+                                    temaPersonalizado = temaPersonalizadoSala,
+                                    onSeleccionTema = { temaSala = it },
+                                    onTemaPersonalizado = { temaPersonalizadoSala = it; temaSala = TemaSala.PERSONALIZADO },
+                                    mostrarScramble = mostrarScrambleSala,
+                                    onMostrarScramble = { mostrarScrambleSala = it },
+                                    codigo = sala.codigo.orEmpty(),
+                                    categoria = sala.categoria,
+                                    inspeccionSiguiente = if (sala.esAnfitrion) sala.inspeccionSiguiente ?: sala.ronda?.inspeccion ?: false else sala.ronda?.inspeccion ?: false,
+                                    puedeCambiarInspeccion = sala.esAnfitrion && !sala.iniciandoRonda && !sala.inspeccionBloqueada,
+                                    onInspeccionSiguiente = salasVm::configurarInspeccionSiguiente,
+                                    onCopiar = {
+                                        val clipboard = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        clipboard.setPrimaryClip(ClipData.newPlainText("Código de sala", sala.codigo.orEmpty()))
+                                        Toast.makeText(contexto, "Código copiado", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onCompartir = { compartirCodigoSala(sala.codigo.orEmpty()) },
+                                    onSalir = volverDeSalas,
+                                )
+                            }
+                            PestanaSala.ESTADISTICAS -> {
+                                KeepScreenOnEffect(enabled = sala.timerState.enCurso)
+                                EstadisticasSalaScreen(
+                                    state = sala,
+                                    onAbrirDetalle = salasVm::abrirDetalle,
+                                    onCerrarDetalle = salasVm::cerrarDetalle,
+                                    onReintentarHistorial = salasVm::reintentarHistorial,
+                                    onVolver = volverDeEstadisticasSala,
+                                )
+                            }
+                            PestanaSala.CRONOMETRO -> RondaSalaScreen(
+                                state = sala,
+                                ajustes = ajustes,
+                                mostrarScramble = mostrarScrambleSala,
+                                onIniciarInspeccion = salasVm::iniciarInspeccion,
+                                onIniciar = salasVm::iniciarCronometro,
+                                onInspeccionDnf = salasVm::registrarDnfPorInspeccion,
+                                onDetener = salasVm::detenerYRegistrarTiempo,
+                                onReintentar = salasVm::reintentarResultado,
+                                onReconectar = salasVm::reintentar,
+                                onSalir = volverDeSalas,
+                                onSiguienteRonda = salasVm::solicitarSiguienteRonda,
+                                onConfirmarSiguienteRonda = salasVm::confirmarSiguienteRonda,
+                                onCancelarSiguienteRonda = salasVm::cancelarSiguienteRonda,
+                            )
+                        }
+                    }
+                    Box(Modifier.navigationBarsPadding()) {
+                        NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
+                            if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
+                            pestanaSala = seleccion
+                        })
+                    }
+                }
+            } else if (mostrarSalas) {
+                val cuenta by cuentaVm.uiState.collectAsStateWithLifecycle()
+                SalasScreen(
+                    state = sala,
+                    nombreSugerido = cuenta.usuario?.username.orEmpty(),
+                    onCrear = salasVm::crearSala,
+                    onUnirse = salasVm::unirse,
+                    onReconectar = salasVm::reintentar,
+                    onSalir = {
+                        salirAlFormularioSala = true
+                        confirmarSalidaSala = true
+                    },
+                    onIniciarRonda = salasVm::iniciarRonda,
+                    onCompartir = compartirCodigoSala,
+                    onVolver = volverDeSalas,
+                )
+            } else if (mostrarMenuCompetir) {
+                CompetirScreen(
+                    torneoActivo = competenciaState.activa != null,
+                    onAmigos = { mostrarSalas = true },
+                    onTorneo = { preguntarCompetencia = true },
+                    onVolver = { mostrarMenuCompetir = false },
+                )
+            } else {
+            // Transición direccional suave al cambiar de pestaña sin redimensionar el cronómetro
+            AnimatedContent(
+                targetState = tabActual,
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    val enter = slideInHorizontally(MotionSpecs.smoothSpring()) { full ->
+                        if (forward) full / 7 else -full / 7
+                    } + fadeIn(tween(200))
+                    val exit = slideOutHorizontally(MotionSpecs.smoothSpring()) { full ->
+                        if (forward) -full / 9 else full / 9
+                    } + fadeOut(tween(150))
+                    enter togetherWith exit
+                },
+                label = "tab-transition",
+                modifier = Modifier.fillMaxSize(),
+            ) { tab ->
+                when (tab) {
+                    AppTab.CRONOMETRO -> CronometroScreen(
+                        state = state,
+                        onIniciarInspeccion = vm::iniciarInspeccion,
+                        onIniciar = vm::iniciarCronometro,
+                        onInspeccionDnf = vm::registrarDnfPorInspeccion,
+                        onDetener = vm::detenerYRegistrarTiempo,
+                        onBorrarUltimo = vm::borrarUltimoTiempo,
+                        onNuevoScramble = vm::nuevoScramble,
+                        dockBottomPadding = dockReservation,
+                        onCompetencia = { mostrarMenuCompetir = true },
+                    )
+
+                    AppTab.TIEMPOS -> ListaTiemposScreen(
+                        tiempos = state.tiemposRecorrer,
+                        categoriaSesion = state.sesionActual.categoria,
+                        ordenActual = state.ordenActual,
+                        onCambiarOrden = vm::cambiarOrden,
+                        onPenalizar = vm::establecerPenalizacion,
+                        onEliminarUno = vm::eliminarTiempoSeleccionado,
+                        onEliminarTodos = vm::eliminarTodosTiempos,
+                        nombreSesion = state.sesionActual.nombre,
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                    )
+
+                    AppTab.ESTADISTICAS -> EstadisticasScreen(
+                        tiempos = state.sesionActual.tiempos,
+                        nombreSesion = state.sesionActual.nombre,
+                        categoriaSesion = state.sesionActual.categoria,
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                    )
+
+                    AppTab.SESIONES -> SesionesScreen(
+                        sesiones = state.sesionesRecorrer,
+                        ordenActual = state.ordenSesiones,
+                        onCambiarOrden = vm::cambiarOrdenSesiones,
+                        idSesionActual = state.sesionActual.id,
+                        onSeleccionar = vm::seleccionarSesion,
+                        onCrear = vm::crearSesion,
+                        onEliminar = vm::borrarSesion,
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                    )
+
+                    AppTab.AJUSTES -> AjustesScreen(
+                        ajustes = ajustes,
+                        onModoRetro = vm::setModoRetro,
+                        onTemaRetro = vm::setTemaRetro,
+                        onTemaDelSistema = vm::setTemaDelSistema,
+                        onTemaElegido = vm::setTemaElegido,
+                        onMostrarScramble = vm::setMostrarScramble,
+                        onTamanoScramble = vm::setTamanoScramble,
+                        onFuenteScramble = vm::setFuenteScramble,
+                        onTamanoTimer = vm::setTamanoTimer,
+                        onFuenteTimer = vm::setFuenteTimer,
+                        onMantenerParaIniciar = vm::setMantenerParaIniciar,
+                        onTiempoEspera = vm::setTiempoEspera,
+                        onColorListo = vm::setColorListo,
+                        onIdioma = vm::setIdioma,
+                        onInspeccion15s = vm::setInspeccion15s,
+                        onAvisosInspeccion = vm::setAvisosInspeccion,
+                        onOcultarTiempoCorriendo = vm::setOcultarTiempoCorriendo,
+                        onPrecision = vm::setPrecision,
+                        onVibracion = vm::setVibracion,
+                        onSincronizarNube = vm::setSincronizarNube,
+                        onRestablecer = vm::restablecerAjustes,
+                        idsSesionesExistentes = state.sesiones.map { it.id }.toSet(),
+                        onImportarSesiones = vm::importarSesiones,
+                        sesionesExportables = state.sesiones,
+                        guardarArchivo = guardarArchivo,
+                        cuenta = {
+                            val cuenta by cuentaVm.uiState.collectAsStateWithLifecycle()
+                            CuentaAjustesCard(
+                                state = cuenta,
+                                onAbrir = { mostrarCuenta = true },
+                            )
+                        },
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = !state.timerState.enCurso && !mostrarCompetencia,
+                enter = fadeIn(tween(220)) + slideInVertically(MotionSpecs.smoothSpring()) { it },
+                exit = fadeOut(tween(140)) + slideOutVertically(MotionSpecs.snappySpring()) { it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                AdaptiveBottomBar(
+                    selectedTab = tabActual,
+                    onSelect = { tabActual = it },
+                )
+            }
+            }
+        }
+        if (confirmarSalidaSala) {
+            AlertDialog(
+                onDismissRequest = { confirmarSalidaSala = false },
+                title = { Text("¿Salir de la sala?") },
+                text = { Text(if (sala.resultadoPendiente) "Si sales ahora, se descartará el resultado pendiente de envío." else "Saldrás de esta sala.") },
+                confirmButton = { TextButton(onClick = cerrarSala) { Text("Salir") } },
+                dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text("Quedarme") } },
+            )
+        }
+        if (preguntarCompetencia) {
+            val activa = competenciaState.activa != null
+            Dialog(onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) {
+                AdaptiveCard(radius = 18.dp, containerColor = temaAnimado.superficie) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            if (activa) "¿Qué hacemos con la competencia en curso?" else "¿Quieres iniciar una competencia simulada?",
+                            color = temaAnimado.texto,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        competenciaState.aviso?.let { aviso ->
+                            Text(aviso, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                preguntarCompetencia = false
+                                mostrarMenuCompetir = false
+                                mostrarCompetencia = true
+                            },
+                        ) {
+                            Text(if (activa) "Reanudar" else "Configurar competencia", color = temaAnimado.texto)
+                        }
+                        if (activa) AdaptiveActionButton(
+                            texto = "Empezar de cero",
+                            containerColor = androidx.compose.ui.graphics.Color(0xFFE45B52),
+                            textColor = temaAnimado.textoSobre(androidx.compose.ui.graphics.Color(0xFFE45B52)),
+                            onClick = {
+                                if (competenciaVm.descartarActiva()) {
+                                    preguntarCompetencia = false
+                                    mostrarMenuCompetir = false
+                                    mostrarCompetencia = true
+                                }
+                            },
+                        )
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { preguntarCompetencia = false; competenciaVm.limpiarAviso() },
+                        ) { Text("Cancelar", color = temaAnimado.texto) }
+                    }
+                }
+            }
+
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 820)
+@Composable
+fun AppRetroClaroPreview() {
+    val sampleState = RubikUiState(
+        sesiones = PreviewSampleData.sesionesDemo,
+        idSesionActual = PreviewSampleData.sesionesDemo.first().id,
+        scrambleActual = "R U2 F' D L2 B R' U D2 F2 L' B2 U R2 D'",
+        idTiempoMostrado = PreviewSampleData.tiemposDemo.last().id,
+        ajustes = AjustesConfig(modoRetro = true, temaRetro = TemaRetro.CLARO),
+    )
+    TimeCuberTheme(TemaVisual.RetroClaro) {
+        Box(modifier = Modifier.fillMaxSize().background(TemaVisual.RetroClaro.fondo)) {
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 820)
+@Composable
+fun AppRetroOscuroPreview() {
+    val sampleState = RubikUiState(
+        sesiones = PreviewSampleData.sesionesDemo,
+        idSesionActual = PreviewSampleData.sesionesDemo.first().id,
+        scrambleActual = "F2 D' L2 U R2 F2 U2 L2 D' B' L D R' U' F",
+        idTiempoMostrado = PreviewSampleData.tiemposDemo.last().id,
+        ajustes = AjustesConfig(modoRetro = true, temaRetro = TemaRetro.OSCURO),
+    )
+    TimeCuberTheme(TemaVisual.RetroOscuro) {
+        Box(modifier = Modifier.fillMaxSize().background(TemaVisual.RetroOscuro.fondo)) {
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 820)
+@Composable
+fun AppNormalNochePreview() {
+    val sampleState = RubikUiState(
+        sesiones = PreviewSampleData.sesionesDemo,
+        idSesionActual = PreviewSampleData.sesionesDemo.first().id,
+        scrambleActual = "R U2 F' D L2 B R' U D2 F2 L' B2 U R2 D'",
+        idTiempoMostrado = PreviewSampleData.tiemposDemo.last().id,
+        ajustes = AjustesConfig(modoRetro = false, temaDelSistema = false, temaElegido = TemaApp.AZUL_NOCHE),
+    )
+    TimeCuberTheme(TemaApp.AZUL_NOCHE) {
+        Box(modifier = Modifier.fillMaxSize().background(TemaApp.AZUL_NOCHE.fondo)) {
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}

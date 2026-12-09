@@ -1,0 +1,238 @@
+package org.example.project.ui.salas
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.example.project.domain.formatoTiempo
+import org.example.project.domain.formatoPromedio
+import org.example.project.salas.DetalleJugadorSala
+import org.example.project.salas.JugadorRondaSala
+import org.example.project.salas.SalasUiState
+import org.example.project.salas.jugadoresPorMedia
+import org.example.project.salas.jugadoresPorPuntos
+import org.example.project.salas.calcularPromediosSala
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.components.AdaptiveCard
+import org.example.project.ui.components.AdaptiveIconButton
+import org.example.project.ui.icons.AppIcons
+
+@Composable
+internal fun EstadisticasSalaScreen(
+    state: SalasUiState,
+    onAbrirDetalle: (String) -> Unit,
+    onCerrarDetalle: () -> Unit,
+    onReintentarHistorial: () -> Unit,
+    onVolver: () -> Unit,
+) {
+    val tema = LocalTemaApp.current
+    val detalle = state.detalle
+    var porPuntos by rememberSaveable { mutableStateOf(true) }
+    val listaEstado = rememberLazyListState()
+    val jugadores = state.ronda?.let { if (porPuntos) it.jugadoresPorPuntos() else it.jugadoresPorMedia() }.orEmpty()
+
+    Column(Modifier.fillMaxSize().background(tema.fondo).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (detalle != null) {
+                AdaptiveIconButton(AppIcons.Back, "Volver a estadísticas", onCerrarDetalle, retroContainerColor = tema.retroAmarillo)
+                Text("Jugador", color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            } else {
+                Text("Estadísticas", color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                AdaptiveIconButton(AppIcons.Close, "Volver al cronómetro", onVolver, retroContainerColor = tema.retroAmarillo)
+            }
+        }
+        if (detalle == null) {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = listaEstado,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Clasificación", color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = { porPuntos = !porPuntos }) { Text(if (porPuntos) "Orden: Puntos" else "Orden: Media") }
+                    }
+                }
+                if (jugadores.isEmpty()) item { Text("Aún no hay jugadores en esta ronda.", color = tema.textoSecundario) }
+                itemsIndexed(jugadores, key = { _, jugador -> jugador.id }) { indice, jugador ->
+                    TarjetaJugadorSala(jugador, indice + 1, state.jugadorLocalId == jugador.id, state.ronda?.categoria ?: "3x3", onClick = { onAbrirDetalle(jugador.id) })
+                }
+            }
+        } else {
+            DetalleSala(
+                detalle,
+                puedeReintentar = state.ronda != null && state.participantes.any { it.id == detalle.jugador.id },
+                onReintentar = onReintentarHistorial,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: Boolean, categoria: String, onClick: () -> Unit) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    val recientes = jugador.recentResults.filter { (it.category ?: "3x3") == categoria }.take(5).reversed()
+    val fichas = if (recientes.isNotEmpty()) {
+        recientes.map { it.milliseconds?.let(::formatoSala) ?: "DNF" }
+    } else if (jugador.recentResults.isEmpty() && (jugador.lastIsDnf || jugador.lastMilliseconds != null)) {
+        listOf(if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds))
+    } else emptyList()
+    AdaptiveCard(radius = 16.dp, onClick = onClick) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val fondoPuesto = if (retro) { if (puesto == 1) tema.retroAmarillo else tema.retroMenta } else tema.acento.copy(alpha = .12f)
+                Box(
+                    Modifier.padding(end = 12.dp).size(40.dp).background(fondoPuesto, RoundedCornerShape(10.dp))
+                        .then(if (retro) Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(10.dp)) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("$puesto", color = if (retro) tema.textoSobre(fondoPuesto) else tema.acento, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(jugador.nombre + if (esLocal) " · Tú" else "", color = tema.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${jugador.solveCount} solves · ${jugador.points} puntos", color = tema.textoSecundario, fontSize = 12.sp)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Media", color = tema.textoSecundario, fontSize = 12.sp)
+                    Text(formatoSala(jugador.averageMilliseconds), color = if (retro) tema.texto else tema.acento, fontWeight = FontWeight.Bold)
+                }
+                Icon(AppIcons.ChevronRight, contentDescription = null, tint = tema.textoSecundario)
+            }
+            Text("Últimos tiempos", color = tema.textoSecundario, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            if (fichas.isEmpty()) Text("—", color = tema.textoSecundario)
+            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                fichas.forEachIndexed { indice, resultado ->
+                    val destacado = indice == fichas.lastIndex
+                    val colorFondo = if (retro) {
+                        if (destacado) tema.retroLima else tema.superficie
+                    } else tema.acento.copy(alpha = if (destacado) .22f else .08f)
+                    Box(
+                        modifier = Modifier.weight(1f).background(colorFondo, RoundedCornerShape(8.dp))
+                            .then(if (retro) Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(8.dp)) else Modifier)
+                            .padding(horizontal = 2.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(resultado, color = if (retro && destacado) tema.textoSobre(tema.retroLima) else tema.texto, fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, onReintentar: () -> Unit) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    val jugador = detalle.jugador
+    val promedios = androidx.compose.runtime.remember(detalle.resultados, detalle.categoria, detalle.completo) {
+        calcularPromediosSala(detalle)
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            AdaptiveCard(radius = 16.dp) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val fondoIcono = if (retro) tema.retroLila else tema.acento.copy(alpha = .12f)
+                    Box(Modifier.size(48.dp).background(fondoIcono, RoundedCornerShape(12.dp))
+                        .then(if (retro) Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(12.dp)) else Modifier), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.User, contentDescription = null, tint = if (retro) tema.textoSobre(fondoIcono) else tema.acento)
+                    }
+                    Column {
+                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("${jugador.solveCount} solves · ${jugador.points} puntos", color = tema.textoSecundario)
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DatoSala("Media", formatoSala(jugador.averageMilliseconds), if (retro) tema.retroLima else tema.superficie)
+                DatoSala("Mejor", if (detalle.completo) formatoSala(detalle.mejorMilliseconds) else "—", if (retro) tema.retroMenta else tema.superficie)
+                DatoSala("Peor", if (detalle.completo) formatoSala(detalle.peorMilliseconds) else "—", if (retro) tema.retroAmarillo else tema.superficie)
+                DatoSala("Último", if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds), if (retro) tema.retroLila else tema.superficie)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DatoSala("Mo3", formatoPromedio(promedios.mo3), if (retro) tema.retroMenta else tema.superficie, Modifier.weight(1f))
+                DatoSala("Ao5", formatoPromedio(promedios.ao5), if (retro) tema.retroLila else tema.superficie, Modifier.weight(1f))
+            }
+        }
+        item { Text("Historial", color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        if (detalle.cargando) item { CircularProgressIndicator() }
+        detalle.aviso?.let { aviso ->
+            item {
+                Column {
+                    Text(aviso, color = tema.colorPeligro)
+                    if (puedeReintentar) TextButton(onClick = onReintentar) { Text("Reintentar") }
+                }
+            }
+        }
+        itemsIndexed(detalle.resultados, key = { _, resultado -> resultado.numeroRonda }) { _, resultado ->
+            AdaptiveCard(radius = 12.dp) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Solve ${resultado.numeroRonda}", color = tema.texto, fontWeight = FontWeight.SemiBold)
+                        Text(resultado.categoria ?: "3x3", color = tema.textoSecundario, fontSize = 12.sp)
+                    }
+                    Text(resultado.milisegundos?.let { formatoSala(it) } ?: "DNF", color = tema.texto, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (detalle.completo && detalle.resultados.isEmpty()) item { Text("Aún no hay resultados.", color = tema.textoSecundario) }
+    }
+}
+
+@Composable
+private fun DatoSala(titulo: String, valor: String, fondo: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val tema = LocalTemaApp.current
+    Column(
+        modifier.background(fondo, RoundedCornerShape(10.dp))
+            .then(if (LocalModoRetro.current) Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(10.dp)) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(titulo, color = tema.textoSobre(fondo), fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(valor, color = tema.textoSobre(fondo), fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun formatoSala(valor: Long?): String = valor?.let { formatoTiempo(it / 1000.0).dropLast(1) } ?: "—"

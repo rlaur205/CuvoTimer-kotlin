@@ -1,0 +1,350 @@
+package org.example.project.ui.ajustes
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.example.project.cuenta.CuentaUiState
+import org.example.project.R
+import org.example.project.theme.LocalModoRetro
+import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.components.AdaptiveCard
+import org.example.project.ui.components.AdaptiveSectionHeader
+import org.example.project.ui.components.AdaptiveIconButton
+import org.example.project.ui.icons.AppIcons
+
+@Composable
+internal fun CuentaAjustesCard(state: CuentaUiState, onAbrir: () -> Unit) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AdaptiveSectionHeader("CUENTA", retroContainerColor = tema.retroLila)
+        AdaptiveCard(radius = if (retro) 24.dp else 18.dp, onClick = onAbrir) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Cuenta", color = tema.texto, fontWeight = FontWeight.Bold)
+                    Text(state.usuario?.username?.takeIf { it.isNotBlank() } ?: "Iniciar sesión", color = tema.textoSecundario)
+                }
+                androidx.compose.material3.Icon(AppIcons.ChevronRight, contentDescription = null, tint = tema.textoSecundario)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CuentaScreen(
+    state: CuentaUiState,
+    onVolver: () -> Unit,
+    onGoogle: () -> Unit,
+    onVincularGoogle: () -> Unit,
+    onRetry: () -> Unit,
+    onGuardarNombre: (String) -> Unit,
+    onCerrarSesion: () -> Unit,
+) {
+    val tema = LocalTemaApp.current
+    val retro = LocalModoRetro.current
+    var nombre by rememberSaveable(state.usuario?.id) { mutableStateOf("") }
+    var editandoNombre by rememberSaveable(state.usuario?.id) { mutableStateOf(false) }
+    var versionObservada by rememberSaveable(state.usuario?.id) { mutableLongStateOf(state.nombreGuardadoVersion) }
+    val usuario = state.usuario
+    LaunchedEffect(state.nombreGuardadoVersion, usuario?.id) {
+        if (state.nombreGuardadoVersion != versionObservada) {
+            editandoNombre = false
+            versionObservada = state.nombreGuardadoVersion
+        }
+    }
+    val nombreLimpio = nombre.trim()
+    val nombreDemasiadoLargo = nombreLimpio.codePointCount(0, nombreLimpio.length) > 30
+    val nombreConControles = nombreLimpio.any { it <= '\u001f' || it == '\u007f' }
+    val nombreValido = nombreLimpio.isNotEmpty() && !nombreDemasiadoLargo && !nombreConControles
+
+    Column(modifier = Modifier.fillMaxSize().background(tema.fondo).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "Cuenta",
+                color = tema.texto,
+                fontSize = if (retro) 30.sp else 22.sp,
+                fontWeight = if (retro) FontWeight.Black else FontWeight.Bold,
+                modifier = Modifier.align(if (retro) Alignment.CenterStart else Alignment.Center),
+            )
+            if (retro) {
+                AdaptiveIconButton(
+                    AppIcons.Close,
+                    "Cerrar",
+                    onVolver,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    retroContainerColor = tema.colorAmarilloBrutal,
+                )
+            } else {
+                TextButton(onClick = onVolver, modifier = Modifier.align(Alignment.CenterStart)) {
+                    Text("Cerrar", color = tema.texto)
+                }
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
+        ) {
+            AdaptiveCard(radius = 18.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (usuario == null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (retro) tema.retroLila else tema.acento.copy(alpha = 0.13f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.User,
+                                    contentDescription = null,
+                                    tint = if (retro) tema.textoSobre(tema.retroLila) else tema.acento,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(
+                            text = if (usuario == null) "Iniciar sesión" else "Tu cuenta",
+                            color = tema.texto,
+                            fontSize = 18.sp,
+                            fontWeight = if (retro) FontWeight.Black else FontWeight.Bold,
+                        )
+                    }
+                    if (usuario == null) {
+                        Text("Usa tu cuenta de Google para entrar o crear tu cuenta.", color = tema.textoSecundario)
+                        Button(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                disabledContainerColor = Color.Black,
+                                disabledContentColor = Color.White,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    painter = painterResource(R.drawable.apple_sign_in_logo),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                )
+                                Text("Continuar con Apple", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Text("Apple estará disponible próximamente.", color = tema.textoSecundario, fontSize = 12.sp)
+                        BotonGoogle(
+                            texto = "Continuar con Google",
+                            enabled = state.configurada && !state.ocupada && !state.permiteReintentar,
+                            onClick = onGoogle,
+                        )
+                    } else if (usuario.username.isNullOrBlank() || editandoNombre) {
+                        Text(
+                            if (editandoNombre) "Editar nombre público" else "Elige un nombre público para tu cuenta.",
+                            color = tema.textoSecundario,
+                        )
+                        OutlinedTextField(
+                            value = nombre,
+                            onValueChange = { nombre = it },
+                            label = { Text("Nombre público") },
+                            supportingText = {
+                                Text(when {
+                                    nombreConControles -> "El nombre no puede contener caracteres de control."
+                                    nombreDemasiadoLargo -> "El nombre puede tener hasta 30 caracteres."
+                                    else -> "Hasta 30 caracteres."
+                                })
+                            },
+                            isError = nombreConControles || nombreDemasiadoLargo,
+                            singleLine = true,
+                            enabled = !state.ocupada,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Button(
+                            onClick = { onGuardarNombre(nombreLimpio) },
+                            enabled = nombreValido && nombreLimpio != usuario.username && !state.ocupada,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Guardar nombre") }
+                        if (editandoNombre) {
+                            OutlinedButton(
+                                onClick = { editandoNombre = false; nombre = usuario.username.orEmpty() },
+                                enabled = !state.ocupada,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(if (retro) 8.dp else 50.dp),
+                                border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else tema.textoSecundario),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = tema.texto),
+                            ) { Text("Cancelar") }
+                        }
+                    } else {
+                        val inicial = usuario.username.trim().split(Regex("\\s+"))
+                            .filter { it.isNotEmpty() }.take(2)
+                            .joinToString("") { String(Character.toChars(it.codePointAt(0))) }.uppercase()
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .then(if (retro) Modifier.drawBehind {
+                                        drawRoundRect(tema.sombraBrutal, topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
+                                    } else Modifier)
+                                    .clip(if (retro) RoundedCornerShape(12.dp) else CircleShape)
+                                    .background(if (retro) tema.retroNaranja else tema.acento.copy(alpha = 0.13f))
+                                    .then(if (retro) Modifier.border(1.8.dp, tema.bordeBrutal, RoundedCornerShape(12.dp)) else Modifier)
+                                    .clearAndSetSemantics {},
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    inicial,
+                                    color = if (retro) tema.textoSobre(tema.retroNaranja) else tema.acento,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
+                            Text(usuario.username, color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            OutlinedButton(
+                                onClick = { nombre = usuario.username; editandoNombre = true },
+                                enabled = !state.ocupada,
+                                shape = RoundedCornerShape(if (retro) 8.dp else 12.dp),
+                                border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else tema.acento),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = if (retro) tema.texto else tema.acento),
+                            ) { Text("Editar nombre") }
+                        }
+                        HorizontalDivider(color = tema.texto.copy(alpha = if (retro) 0.7f else 0.15f))
+                        val correo = usuario.email?.trim()?.takeIf {
+                            it.isNotEmpty() && !it.endsWith("@identity.invalid", ignoreCase = true)
+                        }
+                        if (correo != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Correo electrónico", color = tema.textoSecundario, fontSize = 12.sp)
+                                Text(correo, color = tema.texto, fontSize = 14.sp)
+                            }
+                        }
+                        Text("Vincular otra cuenta", color = tema.texto, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        BotonGoogle(
+                            texto = "Vincular con Google",
+                            enabled = !state.ocupada,
+                            onClick = onVincularGoogle,
+                        )
+                    }
+
+                    if (usuario != null && !editandoNombre) {
+                        OutlinedButton(
+                            onClick = onCerrarSesion,
+                            enabled = !state.ocupada,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(if (retro) 8.dp else 12.dp),
+                            border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else tema.textoSecundario),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = tema.texto),
+                        ) { Text("Cerrar sesión") }
+                    }
+
+                    if (state.ocupada) {
+                        CircularProgressIndicator()
+                    }
+                    val aviso = state.aviso ?: if (!state.configurada) "El acceso con Google aún no está configurado." else null
+                    if (aviso != null) {
+                        Text(aviso, color = tema.textoSecundario)
+                    }
+                    if (state.permiteReintentar) {
+                        OutlinedButton(onClick = onRetry, enabled = !state.ocupada) {
+                            Text("Reintentar")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotonGoogle(texto: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color.White,
+            contentColor = Color(0xFF1F1F1F),
+            disabledContainerColor = Color.White,
+            disabledContentColor = Color(0xFF747775),
+        ),
+        border = BorderStroke(1.dp, Color(0xFF747775)),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(R.drawable.google_g),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                texto,
+                fontFamily = FontFamily(Font(R.font.google_sans_medium, FontWeight.Medium)),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
