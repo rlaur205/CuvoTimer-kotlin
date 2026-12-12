@@ -58,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.CriterioSesiones
@@ -94,6 +95,7 @@ fun SesionesScreen(
     modifier: Modifier = Modifier,
     ordenActual: OrdenLista<CriterioSesiones> = OrdenLista(CriterioSesiones.FECHA, true),
     onCambiarOrden: (CriterioSesiones) -> Unit = {},
+    dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -208,7 +210,7 @@ fun SesionesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding),
             verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else 0.dp),
         ) {
             itemsIndexed(sesiones, key = { _, s -> s.id }) { index, sesion ->

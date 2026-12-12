@@ -980,7 +980,7 @@ fun AdaptiveBottomBar(
                 start = if (retro) 16.dp else 18.dp,
                 end = if (retro) 16.dp else 18.dp,
                 top = 4.dp,
-                bottom = if (tema.esPlumon || tema.esHorizonte) 6.dp else 10.dp,
+                bottom = if (tema.esPlumon) 6.dp else 10.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -994,12 +994,36 @@ fun AdaptiveBottomBar(
                 .background(tema.fondo, dockShape)
                 .marcoPlumon(tema.texto, 3.7.dp, dockRadius)
         } else if (tema.esHorizonte) {
-            val cristal = if (tema.esOscuro) Color(0xFF221D4A) else Color(0xFFFAEFFF)
+            val oscuro = tema.esOscuro
+            val cristal = if (oscuro) Color(0xFF221D4A) else Color(0xFFFAEFFF)
+            val sombra = if (oscuro) Color(0xFF050318) else Color(0xFF422857)
             Modifier
                 .fillMaxWidth()
+                .shadow(
+                    elevation = 14.dp,
+                    shape = dockShape,
+                    ambientColor = sombra.copy(alpha = if (oscuro) .55f else .28f),
+                    spotColor = sombra.copy(alpha = if (oscuro) .66f else .37f),
+                )
                 .clip(dockShape)
-                .background(cristal.copy(alpha = if (tema.esOscuro) .82f else .72f))
-                .border(1.dp, Color.White.copy(alpha = if (tema.esOscuro) .19f else .46f), dockShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            cristal.copy(alpha = if (oscuro) .93f else .89f),
+                            cristal.copy(alpha = if (oscuro) .83f else .76f),
+                        ),
+                    ),
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (oscuro) .30f else .70f),
+                            Color.White.copy(alpha = if (oscuro) .14f else .32f),
+                        ),
+                    ),
+                    dockShape,
+                )
         } else if (retro) {
             Modifier
                 .fillMaxWidth()
@@ -1022,7 +1046,14 @@ fun AdaptiveBottomBar(
                     spotColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.55f else 0.16f),
                 )
                 .clip(dockShape)
-                .background(tema.superficie.copy(alpha = if (tema.esOscuro) .93f else .94f))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            tema.superficie.copy(alpha = if (tema.esOscuro) .94f else .95f),
+                            tema.superficie.copy(alpha = if (tema.esOscuro) .83f else .85f),
+                        ),
+                    ),
+                )
                 .border(1.dp, tema.linea.copy(alpha = if (tema.esOscuro) 0.5f else 0.65f), dockShape)
         }
 

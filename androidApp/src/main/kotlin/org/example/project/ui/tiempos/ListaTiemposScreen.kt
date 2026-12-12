@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.domain.mejorTiempo
@@ -116,6 +117,7 @@ fun ListaTiemposScreen(
     onCambiarVista: (Boolean) -> Unit = {},
     tiemposSesion: List<Tiempo> = tiempos,
     fuenteTimer: FuenteTimerAjuste = FuenteTimerAjuste.PREDETERMINADO,
+    dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -256,7 +258,7 @@ fun ListaTiemposScreen(
                     icon = AppIcons.Stopwatch,
                     titulo = textoApp(R.string.practica_aun_no_hay_tiempos_007c6, "Aún no hay tiempos"),
                     descripcion = textoApp(R.string.practica_tus_tiempos_apareceran_aqui_despues_de_tu_primera__4b286, "Tus tiempos aparecerán aquí después de tu primera resolución."),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(bottom = dockContentPadding),
                 )
             } else if (vistaCuadricula) {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -266,7 +268,7 @@ fun ListaTiemposScreen(
                     val filas = remember(tiempos, columnas) { tiempos.chunked(columnas) }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp + dockContentPadding),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         itemsIndexed(filas, key = { idx, fila -> "${idx}_${fila.first().id}" }) { _, fila ->
@@ -297,7 +299,7 @@ fun ListaTiemposScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding),
                     verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else 0.dp),
                 ) {
                     itemsIndexed(tiempos, key = { _, t -> t.id }) { index, tiempo ->

@@ -61,6 +61,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
@@ -139,6 +140,7 @@ fun EstadisticasScreen(
     modifier: Modifier = Modifier,
     categoriaSesion: String = "3x3",
     fuenteTimer: FuenteTimerAjuste = FuenteTimerAjuste.PREDETERMINADO,
+    dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -293,7 +295,7 @@ fun EstadisticasScreen(
                 icon = AppIcons.LineChart,
                 titulo = textoApp(R.string.practica_aun_no_hay_estadisticas_dbe13, "Aún no hay estadísticas"),
                 descripcion = textoApp(R.string.practica_registra_tu_primer_tiempo_en_el_cronometro_para_ve_d725d, "Registra tu primer tiempo en el cronómetro para ver tu progreso."),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(bottom = dockContentPadding),
             )
         } else if (retro) {
             EstadisticasBodyRetro(
@@ -314,6 +316,7 @@ fun EstadisticasScreen(
                 promediosActuales = promediosActuales,
                 recordsMetricas = recordsMetricas,
                 modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
             )
         }
     }
@@ -636,6 +639,7 @@ private fun EstadisticasBodyNormal(
     promediosActuales: List<MetricaItem>,
     recordsMetricas: List<MetricaItem>,
     modifier: Modifier = Modifier,
+    dockContentPadding: Dp,
 ) {
     val tema = LocalTemaApp.current
     val estiloResumen = tema.estilo(BloqueTema.RESUMEN)
@@ -654,7 +658,7 @@ private fun EstadisticasBodyNormal(
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding),
         verticalArrangement = Arrangement.spacedBy(if (tema.esHorizonte) 16.dp else 20.dp),
     ) {
         item(key = "resumen") {

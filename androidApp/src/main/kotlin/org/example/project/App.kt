@@ -22,9 +22,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -224,7 +230,16 @@ fun App(
             }
         }
         val temaAnimado = LocalTemaApp.current
-        val dockReservation = 74.dp
+        val dockReservation = if (temaAnimado.esHorizonte) 78.dp else 74.dp
+        val dockSobreContenido = !temaAnimado.esRetro && !temaAnimado.esPlumon
+        val dockContentPadding = if (dockSobreContenido) {
+            dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        } else 0.dp
+        val tabModifier = if (dockSobreContenido) {
+            Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+        } else {
+            Modifier.navigationBarsPadding().padding(bottom = dockReservation)
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -385,7 +400,8 @@ fun App(
                         vistaCuadricula = state.ajustes.mostrarTiemposEnCuadricula,
                         onCambiarVista = vm::setMostrarTiemposEnCuadricula,
                         nombreSesion = state.sesionActual.nombre,
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                        modifier = tabModifier,
+                        dockContentPadding = dockContentPadding,
                     )
 
                     AppTab.ESTADISTICAS -> EstadisticasScreen(
@@ -393,7 +409,8 @@ fun App(
                         nombreSesion = state.sesionActual.nombre,
                         categoriaSesion = state.sesionActual.categoria,
                         fuenteTimer = state.ajustes.fuenteTimer,
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                        modifier = tabModifier,
+                        dockContentPadding = dockContentPadding,
                     )
 
                     AppTab.SESIONES -> SesionesScreen(
@@ -404,7 +421,8 @@ fun App(
                         onSeleccionar = vm::seleccionarSesion,
                         onCrear = vm::crearSesion,
                         onEliminar = vm::borrarSesion,
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                        modifier = tabModifier,
+                        dockContentPadding = dockContentPadding,
                     )
 
                     AppTab.AJUSTES -> AjustesScreen(
@@ -449,7 +467,8 @@ fun App(
                                 onAbrir = { mostrarCuenta = true },
                             )
                         },
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
+                        modifier = tabModifier,
+                        dockContentPadding = dockContentPadding,
                     )
                 }
             }

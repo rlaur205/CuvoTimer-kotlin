@@ -76,6 +76,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.domain.formatoUnDecimal
@@ -150,6 +151,7 @@ fun AjustesScreen(
     onTemaPlumon: (TemaRetro) -> Unit = {},
     onModoHorizonte: () -> Unit = {},
     onTemaHorizonte: (TemaRetro) -> Unit = {},
+    dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -219,7 +221,7 @@ fun AjustesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp + dockContentPadding),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (cuenta != null) {
