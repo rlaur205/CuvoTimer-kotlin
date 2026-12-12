@@ -4,6 +4,8 @@ import org.example.project.ui.plumon.marcoPlumon
 
 import org.example.project.R
 import org.example.project.platform.textoApp
+import org.example.project.ui.components.EncabezadoClasico
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.tituloCriterio
 import androidx.compose.ui.res.pluralStringResource
 
@@ -176,45 +178,31 @@ fun SesionesScreen(
                     else Modifier.clip(RoundedCornerShape(10.dp)).background(tema.acento))
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 14.dp),
-            ) {
+            EncabezadoClasico(textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(tema.superficie.copy(alpha = 0.65f))
+                        .border(1.dp, tema.linea.copy(alpha = 0.7f), RoundedCornerShape(24.dp)),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(tema.superficie.copy(alpha = 0.65f))
-                            .border(1.dp, tema.linea.copy(alpha = 0.7f), RoundedCornerShape(24.dp)),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MenuOrden(
-                            criterios = CriterioSesiones.entries,
-                            ordenActual = ordenActual,
-                            tituloCriterio = { tituloCriterio(it) },
-                            onCambiarOrden = onCambiarOrden,
-                            descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
-                            tint = tema.acento,
-                        )
-                        AdaptiveIconButton(
-                            icon = AppIcons.Plus,
-                            contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
-                            onClick = { mostrarCrear = true },
-                            tint = tema.acento,
-                        )
-                    }
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
+                        tint = tema.acento,
+                        escala = tema.escalaBotonSuperior,
+                    )
+                    AdaptiveIconButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                        onClick = { mostrarCrear = true },
+                        tint = tema.acento,
+                        escala = tema.escalaBotonSuperior,
+                    )
                 }
-                Text(
-                    text = textoApp(R.string.practica_sesiones_c2c4a, "Sesiones"),
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
-                    color = tema.texto,
-                    fontSize = tema.tamanoTituloPantalla,
-                    fontFamily = tema.familiaTitulos,
-                    fontWeight = tema.pesoTituloPantalla,
-                    letterSpacing = (-0.8).sp,
-                )
             }
         }
 

@@ -94,6 +94,7 @@ import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.compartir.compartirImagenPromedio
 import org.example.project.ui.compartir.compartirTextoPromedio
+import org.example.project.ui.components.EncabezadoClasico
 import org.example.project.ui.components.AdaptiveEmptyState
 import org.example.project.ui.components.BloqueEstadisticoCard
 import org.example.project.ui.components.BrutalCard
@@ -284,17 +285,7 @@ fun EstadisticasScreen(
                         .padding(horizontal = 10.dp, vertical = 6.dp))
             }
         } else {
-            Text(
-                text = textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"),
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 14.dp),
-                color = tema.texto,
-                fontSize = tema.tamanoTituloPantalla,
-                fontWeight = tema.pesoTituloPantalla,
-                fontFamily = tema.familiaTitulos,
-                letterSpacing = (-0.8).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            EncabezadoClasico(textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"))
         }
 
         if (tiempos.isEmpty()) {

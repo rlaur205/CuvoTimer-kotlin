@@ -26,6 +26,8 @@ import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.colorMasDos
 import org.example.project.theme.familiaTitulos
 import org.example.project.ui.plumon.marcoPlumon
+import org.example.project.ui.components.BotonTextoSuperior
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.BrutalBox
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.cronometro.TimerArea
@@ -70,7 +72,12 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                     Text(textoApp(R.string.competir_81673611fc, "Competencia"), color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
                     Box(Modifier.align(Alignment.CenterStart)) {
                         if (tema.esRetro) BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_92eb39a140, "Cerrar"), tema.retroAmarillo, onClick = ::salir)
-                        else TextButton(onClick = ::salir, modifier = Modifier.background(tema.superficie.copy(alpha = 0.75f), RoundedCornerShape(50)).border(0.5.dp, tema.linea, RoundedCornerShape(50))) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.texto) }
+                        else BotonTextoSuperior(
+                            textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                            onClick = ::salir,
+                            modifier = Modifier.background(tema.superficie.copy(alpha = 0.75f), RoundedCornerShape(50))
+                                .border(0.5.dp, tema.linea, RoundedCornerShape(50)),
+                        )
                     }
                     Box(Modifier.align(Alignment.CenterEnd)) {
                         BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
@@ -241,9 +248,9 @@ private fun BotonIconoCompetencia(icono: ImageVector, descripcion: String, modif
     else if (tema.esPlumon) tema.texto else tema.acento
     IconButton(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.size(44.dp).background(tema.superficie.copy(alpha = .88f), forma)
+        modifier = modifier.size(44.dp * tema.escalaBotonSuperior).background(tema.superficie.copy(alpha = .88f), forma)
             .then(if (tema.esPlumon) Modifier.marcoPlumon(color, 2.8.dp, 12.dp) else Modifier.border(.8.dp, tema.linea, forma)),
     ) {
-        Icon(icono, descripcion, tint = if (enabled) color else tema.textoTerciario, modifier = Modifier.size(21.dp))
+        Icon(icono, descripcion, tint = if (enabled) color else tema.textoTerciario, modifier = Modifier.size(21.dp * tema.escalaBotonSuperior))
     }
 }

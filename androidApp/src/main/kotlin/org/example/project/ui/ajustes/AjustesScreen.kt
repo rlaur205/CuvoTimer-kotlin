@@ -100,6 +100,7 @@ import org.example.project.theme.tamanoTituloPantalla
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.EncabezadoClasico
 import org.example.project.ui.components.AdaptiveActionButton
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveSectionHeader
@@ -190,7 +191,7 @@ fun AjustesScreen(
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             )
-        } else {
+        } else if (tema.esPlumon || tema.esHorizonte) {
             Text(
                 text = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
                 color = tema.texto,
@@ -202,7 +203,7 @@ fun AjustesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = if (tema.esPlumon || tema.esHorizonte) 16.dp else 48.dp, bottom = 10.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)
                     .then(if (tema.esPlumon) Modifier.drawBehind {
                         drawLine(
                             color = if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1B5FD9),
@@ -212,6 +213,8 @@ fun AjustesScreen(
                         )
                     }.padding(start = 12.dp) else Modifier),
             )
+        } else {
+            EncabezadoClasico(textoApp(R.string.base_9b8c5566f1, "Ajustes"))
         }
 
         LazyColumn(

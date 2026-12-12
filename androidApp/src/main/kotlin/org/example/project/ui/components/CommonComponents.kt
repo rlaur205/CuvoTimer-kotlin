@@ -692,6 +692,7 @@ fun AdaptiveIconButton(
     tint: Color = LocalTemaApp.current.texto,
     enabled: Boolean = true,
     iconRotation: Float = 0f,
+    escala: Float = 1f,
 ) {
     if (LocalModoRetro.current) {
         BrutalIconButton(
@@ -710,13 +711,13 @@ fun AdaptiveIconButton(
             onClick = onClick,
             enabled = enabled,
             interactionSource = interactionSource,
-            modifier = modifier.size(40.dp).tactilePressScale(0.88f, interactionSource),
+            modifier = modifier.size(40.dp * escala).tactilePressScale(0.88f, interactionSource),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (enabled) tint else tint.copy(alpha = 0.35f),
-                modifier = Modifier.size(23.dp).graphicsLayer { rotationZ = iconRotation },
+                modifier = Modifier.size(23.dp * escala).graphicsLayer { rotationZ = iconRotation },
             )
         }
     }

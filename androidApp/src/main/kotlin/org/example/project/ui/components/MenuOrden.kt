@@ -56,6 +56,7 @@ fun <C : Any> MenuOrden(
     descripcionBoton: String = textoApp(R.string.practica_ordenar_c8e6e, "Ordenar"),
     retroContainerColor: Color = LocalTemaApp.current.retroLila,
     tint: Color = LocalTemaApp.current.texto,
+    escala: Float = 1f,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -73,6 +74,7 @@ fun <C : Any> MenuOrden(
             onClick = { expandido = true },
             retroContainerColor = retroContainerColor,
             tint = tint,
+            escala = escala,
         )
 
         DropdownMenu(

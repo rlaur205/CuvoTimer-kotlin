@@ -72,6 +72,7 @@ import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.BrutalCard
@@ -407,6 +408,7 @@ fun CronometroScreen(
                             onClick = onCompetencia,
                             enabled = !enCurso,
                             tint = tema.acento,
+                            escala = tema.escalaBotonSuperior,
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(tema.superficie.copy(alpha = 0.65f))
@@ -443,6 +445,7 @@ fun CronometroScreen(
                                 icon = AppIcons.Trash, contentDescription = textoApp(R.string.practica_eliminar_ultimo_tiempo_fcddd, "Eliminar último tiempo"),
                                 onClick = { borrarId = sesion.tiempos.lastOrNull()?.id }, tint = tema.acento,
                                 enabled = sesion.tiempos.isNotEmpty(),
+                                escala = tema.escalaBotonSuperior,
                             )
                             DiagramaAnclado(state, scrambleListo, onNuevoScramble) { abrir ->
                                 AdaptiveIconButton(
@@ -451,6 +454,7 @@ fun CronometroScreen(
                                     onClick = abrir,
                                     enabled = scrambleListo,
                                     tint = tema.acento,
+                                    escala = tema.escalaBotonSuperior,
                                 )
                             }
                         }

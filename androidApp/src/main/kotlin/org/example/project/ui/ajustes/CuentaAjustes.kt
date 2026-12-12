@@ -58,6 +58,7 @@ import org.example.project.cuenta.CuentaUiState
 import org.example.project.R
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.components.BotonTextoSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalCard
 import org.example.project.theme.LocalMonoFont
@@ -158,9 +159,11 @@ internal fun CuentaScreen(
                     retroContainerColor = tema.colorAmarilloBrutal,
                 )
             } else {
-                TextButton(onClick = onVolver, modifier = Modifier.align(Alignment.CenterStart)) {
-                    Text(textoApp(R.string.base_92eb39a140, "Cerrar"), color = tema.texto)
-                }
+                BotonTextoSuperior(
+                    textoApp(R.string.base_92eb39a140, "Cerrar"),
+                    onClick = onVolver,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
             }
         }
         Column(

@@ -52,6 +52,7 @@ import org.example.project.salas.jugadoresPorPuntos
 import org.example.project.salas.calcularPromediosSala
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.icons.AppIcons
@@ -79,11 +80,11 @@ internal fun EstadisticasSalaScreen(
     Column(Modifier.fillMaxSize().fondoHorizonte(tema).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (detalle != null) {
-                AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"), onCerrarDetalle, retroContainerColor = tema.retroAmarillo)
+                AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"), onCerrarDetalle, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
                 Text(textoApp(R.string.competir_0a1cad2b10, "Jugador"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
             } else {
                 Text(textoApp(R.string.competir_f66aff29ba, "Estadísticas"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                AdaptiveIconButton(AppIcons.Close, textoApp(R.string.competir_452813eac0, "Volver al cronómetro"), onVolver, retroContainerColor = tema.retroAmarillo)
+                AdaptiveIconButton(AppIcons.Close, textoApp(R.string.competir_452813eac0, "Volver al cronómetro"), onVolver, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
             }
         }
         if (detalle == null) {

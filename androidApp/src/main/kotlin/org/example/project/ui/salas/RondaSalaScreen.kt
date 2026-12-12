@@ -55,6 +55,7 @@ import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.trazoPlumon
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.cronometro.TimerArea
@@ -116,6 +117,7 @@ internal fun RondaSalaScreen(
                 }
                 AdaptiveIconButton(AppIcons.Close, textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala"), onSalir,
                     retroContainerColor = tema.retroAmarillo,
+                    escala = tema.escalaBotonSuperior,
                     modifier = if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 2.7.dp, 10.dp) else Modifier)
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,

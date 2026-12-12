@@ -50,6 +50,8 @@ import org.example.project.salas.codigoSalaValido
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.components.BotonTextoSuperior
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.icons.AppIcons
@@ -263,15 +265,17 @@ private fun PantallaSala(titulo: String, onVolver: () -> Unit, entrada: Boolean 
     Column(Modifier.fillMaxSize().fondoHorizonte(tema).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
             if (entrada) {
-                TextButton(onClick = onVolver, modifier = Modifier.align(Alignment.CenterStart)
-                    .background(tema.superficie, RoundedCornerShape(50))
-                    .border(1.dp, tema.linea.copy(alpha = .55f), RoundedCornerShape(50))) {
-                    Text(textoApp(R.string.base_92eb39a140, "Cerrar"), color = tema.texto)
-                }
+                BotonTextoSuperior(
+                    textoApp(R.string.base_92eb39a140, "Cerrar"),
+                    onClick = onVolver,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                        .background(tema.superficie, RoundedCornerShape(50))
+                        .border(1.dp, tema.linea.copy(alpha = .55f), RoundedCornerShape(50)),
+                )
             } else {
                 val borde = if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 2.dp, 12.dp) else Modifier
                 AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), onVolver,
-                    modifier = Modifier.align(Alignment.CenterStart).then(borde), retroContainerColor = tema.retroNaranja)
+                    modifier = Modifier.align(Alignment.CenterStart).then(borde), retroContainerColor = tema.retroNaranja, escala = tema.escalaBotonSuperior)
             }
             Text(titulo, Modifier.padding(horizontal = 84.dp), color = tema.texto, fontFamily = tema.familiaTitulos,
                 fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)

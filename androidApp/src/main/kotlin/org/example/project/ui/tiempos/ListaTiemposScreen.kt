@@ -4,6 +4,8 @@ import org.example.project.ui.plumon.marcoPlumon
 
 import org.example.project.R
 import org.example.project.platform.textoApp
+import org.example.project.ui.components.EncabezadoClasico
+import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.tituloCriterio
 
 import androidx.compose.animation.AnimatedContent
@@ -206,55 +208,40 @@ fun ListaTiemposScreen(
                     modifier = if (tema.esPlumon) Modifier.size(45.dp).marcoPlumon(tema.colorPeligro, 2.8.dp, 12.dp) else Modifier.clip(RoundedCornerShape(10.dp)).background(tema.superficie).border(1.dp, tema.linea, RoundedCornerShape(10.dp)))
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 14.dp),
-            ) {
+            EncabezadoClasico(textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(tema.superficie.copy(alpha = 0.65f))
+                        .border(1.dp, tema.linea.copy(alpha = 0.7f), RoundedCornerShape(24.dp)),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(tema.superficie.copy(alpha = 0.65f))
-                            .border(1.dp, tema.linea.copy(alpha = 0.7f), RoundedCornerShape(24.dp)),
-                        horizontalArrangement = Arrangement.spacedBy(0.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AdaptiveIconButton(
-                            icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
-                            contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
-                            onClick = { onCambiarVista(!vistaCuadricula) },
-                            tint = tema.acento,
-                        )
-                        MenuOrden(
-                            criterios = CriterioTiempos.entries,
-                            ordenActual = ordenActual,
-                            tituloCriterio = { tituloCriterio(it) },
-                            onCambiarOrden = onCambiarOrden,
-                            descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
-                            tint = tema.acento,
-                        )
-                        AdaptiveIconButton(
-                            icon = AppIcons.Trash,
-                            contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
-                            onClick = { confirmarEliminarTodos = true },
-                            tint = tema.acento,
-                            enabled = tiempos.isNotEmpty(),
-                        )
-                    }
+                    AdaptiveIconButton(
+                        icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
+                        contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
+                        onClick = { onCambiarVista(!vistaCuadricula) },
+                        tint = tema.acento,
+                        escala = tema.escalaBotonSuperior,
+                    )
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
+                        tint = tema.acento,
+                        escala = tema.escalaBotonSuperior,
+                    )
+                    AdaptiveIconButton(
+                        icon = AppIcons.Trash,
+                        contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
+                        onClick = { confirmarEliminarTodos = true },
+                        tint = tema.acento,
+                        escala = tema.escalaBotonSuperior,
+                        enabled = tiempos.isNotEmpty(),
+                    )
                 }
-                Text(
-                    text = textoApp(R.string.practica_tiempos_ac0ac, "Tiempos"),
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
-                    color = tema.texto,
-                    fontSize = tema.tamanoTituloPantalla,
-                    fontFamily = tema.familiaTitulos,
-                    fontWeight = tema.pesoTituloPantalla,
-                    letterSpacing = (-0.6).sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
 
