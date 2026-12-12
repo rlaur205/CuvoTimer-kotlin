@@ -991,6 +991,13 @@ fun AdaptiveBottomBar(
         val dockModifier = if (tema.esPlumon) {
             Modifier
                 .fillMaxWidth()
+                .shadow(
+                    elevation = 9.dp,
+                    shape = dockShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = if (tema.esOscuro) .45f else .23f),
+                    spotColor = Color.Black.copy(alpha = if (tema.esOscuro) .56f else .28f),
+                )
                 .background(tema.fondo, dockShape)
                 .marcoPlumon(tema.texto, 3.7.dp, dockRadius)
         } else if (tema.esHorizonte) {

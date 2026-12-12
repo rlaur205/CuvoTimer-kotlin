@@ -306,6 +306,7 @@ fun EstadisticasScreen(
                 promediosActuales = promediosActuales,
                 recordsMetricas = recordsMetricas,
                 modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
             )
         } else {
             EstadisticasBodyNormal(
@@ -371,6 +372,7 @@ private fun EstadisticasBodyRetro(
     promediosActuales: List<MetricaItem>,
     recordsMetricas: List<MetricaItem>,
     modifier: Modifier = Modifier,
+    dockContentPadding: Dp,
 ) {
     val tema = LocalTemaApp.current
     val resumenTiles = remember(tiempos.size, mediaStr, mejorStr, peorStr) {
@@ -388,7 +390,7 @@ private fun EstadisticasBodyRetro(
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding),
         verticalArrangement = Arrangement.spacedBy(if (tema.esHorizonte) 16.dp else 20.dp),
     ) {
         item(key = "resumen") {

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import org.example.project.theme.FuenteRedondeada
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -156,13 +158,7 @@ fun UltimosTiemposBurbujaSuperior(
             )
         }
     } else if (ultimos.isNotEmpty()) {
-        BloqueEstadisticoCard(
-            estilo = tema.estilo(BloqueTema.RESUMEN),
-            radius = 20.dp,
-            modifier = modifier,
-        ) {
-            FilaRecientesClasico(ultimos, mejores, peores, Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
-        }
+        BurbujaRecientesClasico(ultimos, mejores, peores, modifier)
     }
 }
 
@@ -182,7 +178,7 @@ internal fun escalaMetricasCronometro(): Float {
 }
 
 @Composable
-private fun FilaRecientesClasico(
+private fun BurbujaRecientesClasico(
     ultimos: List<Tiempo>,
     mejores: Set<String>,
     peores: Set<String>,
@@ -190,30 +186,42 @@ private fun FilaRecientesClasico(
 ) {
     val tema = LocalTemaApp.current
     val desplazable = recientesDesplazables()
-    Row(
-        modifier = modifier.fillMaxWidth().then(
-            if (desplazable) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val tamanoTexto = 19f * 0.85f
+    val altoSeparador = with(LocalDensity.current) { (tamanoTexto * 1.12f).sp.toDp() }
+    BloqueEstadisticoCard(
+        estilo = tema.estilo(BloqueTema.RESUMEN),
+        radius = 20.dp,
+        modifier = modifier,
     ) {
-        ultimos.asReversed().forEach { tiempo ->
-            val color by animateColorAsState(
-                targetValue = when (tiempo.id) {
-                    in peores -> tema.colorPeligro
-                    in mejores -> tema.colorMejor
-                    else -> tema.texto
-                },
-                animationSpec = MotionSpecs.colorTween(),
-            )
-            TextoAjustado(
-                text = tiempoCompactoCronometro(tiempo.texto(largo = false)),
-                color = color,
-                fontSize = 19f,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FuenteRedondeada,
-                modifier = if (desplazable) Modifier.width(94.dp) else Modifier.weight(1f),
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp).then(
+                if (desplazable) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(3.5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ultimos.asReversed().forEachIndexed { indice, tiempo ->
+                if (indice > 0) {
+                    Box(Modifier.width(1.dp).height(altoSeparador).background(tema.texto.copy(alpha = .18f)))
+                }
+
+                val color by animateColorAsState(
+                    targetValue = when (tiempo.id) {
+                        in peores -> tema.colorPeligro
+                        in mejores -> tema.colorMejor
+                        else -> tema.texto
+                    },
+                    animationSpec = MotionSpecs.colorTween(),
+                )
+                TextoAjustado(
+                    text = tiempoCompactoCronometro(tiempo.texto(largo = false)),
+                    color = color,
+                    fontSize = tamanoTexto,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FuenteRedondeada,
+                    modifier = if (desplazable) Modifier.width(94.dp) else Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -415,10 +423,10 @@ private fun EstadisticasCronometroNormal(
     val estadoResumen = if (mostrarPromedios) textoApp(R.string.timer_a11y_expanded, "Expandido") else textoApp(R.string.timer_a11y_collapsed, "Contraído")
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.4.dp),
     ) {
         if (mostrarRecientes && ultimos.isNotEmpty()) {
-            FilaRecientesClasico(ultimos, mejores, peores, Modifier.padding(horizontal = 4.dp))
+            BurbujaRecientesClasico(ultimos, mejores, peores)
         }
 
         val normalCardSource = remember { MutableInteractionSource() }

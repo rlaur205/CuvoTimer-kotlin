@@ -183,12 +183,22 @@ private fun RecientesPlumon(state: RubikUiState, modifier: Modifier = Modifier) 
     val tema = LocalTemaApp.current
     val tiempos = state.sesionActual.tiempos.takeLast(5)
     val desplazable = recientesDesplazables()
+    val tamanoTexto = 21f
+    val altoSeparador = with(LocalDensity.current) { (tamanoTexto * 1.06f).sp.toDp() }
+    val colorSeparador = tema.linea.copy(alpha = tema.linea.alpha * 0.975f)
     val (mejor, peor) = remember(tiempos) { identificarMejorYPeorRecientes(tiempos) }
     Row(
         modifier.fillMaxWidth().then(if (desplazable) Modifier.horizontalScroll(rememberScrollState()) else Modifier).padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.spacedBy(.5.dp),
     ) {
-        tiempos.asReversed().forEach { tiempo ->
+        tiempos.asReversed().forEachIndexed { indice, tiempo ->
+            if (indice > 0) {
+                Box(
+                    Modifier.padding(top = 7.dp).width(3.dp).height(altoSeparador)
+                        .trazoPlumon(colorSeparador, 1.15.dp, vertical = true),
+                )
+            }
+
             val esMejor = tiempo.id in mejor
             val esPeor = tiempo.id in peor && tiempo.penalizacion != PenalizacionTiempo.MAS_DOS
             val color = when {
@@ -222,7 +232,7 @@ private fun RecientesPlumon(state: RubikUiState, modifier: Modifier = Modifier) 
                         .padding(horizontal = if (esMejor) 6.dp else 3.dp, vertical = 5.dp),
                     fontFamily = tema.familiaTitulos,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 21f,
+                    fontSize = tamanoTexto,
                     lineHeight = 23.sp,
                     ocupaAncho = false,
                     color = color,

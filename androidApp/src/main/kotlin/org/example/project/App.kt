@@ -230,16 +230,9 @@ fun App(
             }
         }
         val temaAnimado = LocalTemaApp.current
-        val dockReservation = if (temaAnimado.esHorizonte) 78.dp else 74.dp
-        val dockSobreContenido = !temaAnimado.esRetro && !temaAnimado.esPlumon
-        val dockContentPadding = if (dockSobreContenido) {
-            dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        } else 0.dp
-        val tabModifier = if (dockSobreContenido) {
-            Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-        } else {
-            Modifier.navigationBarsPadding().padding(bottom = dockReservation)
-        }
+        val dockReservation = if (temaAnimado.esHorizonte || temaAnimado.esRetro) 78.dp else 74.dp
+        val dockContentPadding = dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val tabModifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
         Box(
             modifier = Modifier
                 .fillMaxSize()
