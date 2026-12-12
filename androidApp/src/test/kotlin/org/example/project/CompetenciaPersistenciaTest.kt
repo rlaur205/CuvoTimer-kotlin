@@ -1,11 +1,20 @@
 package org.example.project
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import org.example.project.model.CompetenciaSimulada
 import org.example.project.model.ConfiguracionCompetencia
 import org.example.project.model.RondaCompetencia
+import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import org.example.project.platform.InMemoryStorage
 import org.example.project.platform.KeyValueStorage
@@ -16,6 +25,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class CompetenciaPersistenciaTest {
     @Test
@@ -59,6 +71,51 @@ class CompetenciaPersistenciaTest {
         assertEquals(activa, vm.uiState.value.activa)
         assertEquals(listOf(terminada), vm.uiState.value.historial)
         assertNotNull(vm.uiState.value.aviso)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun inspeccionYResolucionUsanElRelojDelModeloSinUnaPantalla() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val reloj = TestTimeSource()
+        val inicial = competencia("activa").copy(
+            rondas = listOf(RondaCompetencia(indice = 0)),
+            scramblePendiente = "R U",
+        )
+        val vm = CompetenciaViewModel(cargar(inicial, competencia("historial", confirmada = true)), { "R U" }, reloj, dispatcher)
+        try {
+            vm.iniciarInspeccion()
+            reloj += 14_999.milliseconds
+            vm.iniciarCronometro()
+            reloj += 2.seconds
+            vm.detenerYRegistrarTiempo()
+            assertEquals(PenalizacionTiempo.NINGUNA, vm.uiState.value.resultadoCronometro?.penalizacion)
+            assertEquals(2.0, vm.uiState.value.resultadoCronometro?.tiempo)
+
+            runCurrent()
+            assertTrue(vm.uiState.value.scrambleListo)
+            vm.iniciarInspeccion()
+            reloj += 15.seconds
+            vm.iniciarCronometro()
+            reloj += 2.seconds
+            vm.detenerYRegistrarTiempo()
+            assertEquals(PenalizacionTiempo.MAS_DOS, vm.uiState.value.resultadoCronometro?.penalizacion)
+
+            runCurrent()
+            assertTrue(vm.uiState.value.scrambleListo)
+            vm.iniciarInspeccion()
+            runCurrent()
+            reloj += 17.seconds
+            advanceTimeBy(17_000)
+            runCurrent()
+            assertFalse(vm.uiState.value.timerState.enCurso)
+            assertTrue(vm.uiState.value.resultadoCronometro?.esDnfDeInspeccion == true)
+            assertEquals(3, vm.uiState.value.activa?.rondaActual?.intentos?.size)
+        } finally {
+            vm.cancelarIntentoEnCurso()
+            Dispatchers.resetMain()
+        }
     }
 
     private fun cargar(activa: CompetenciaSimulada, terminada: CompetenciaSimulada): InMemoryStorage =

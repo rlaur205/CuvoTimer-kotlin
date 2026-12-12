@@ -1,6 +1,18 @@
 package org.example.project.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import android.os.SystemClock
+import kotlin.time.AbstractLongTimeSource
+import kotlin.time.DurationUnit
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +34,7 @@ import org.example.project.model.OrdenLista
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PrecisionAjuste
 import org.example.project.model.PuzzleCatalog
+import org.example.project.model.limitarNombreSesion
 import org.example.project.model.Sesion
 import org.example.project.model.TamanoScramble
 import org.example.project.model.TemaRetro
@@ -32,10 +45,19 @@ import org.example.project.platform.currentEpochMillis
 import org.example.project.platform.platformStorage
 import org.example.project.theme.TemaApp
 
+internal object RelojCronometro : AbstractLongTimeSource(DurationUnit.NANOSECONDS) {
+    override fun read(): Long = SystemClock.elapsedRealtimeNanos()
+}
+
+enum class EstadoScramble { PREPARANDO, LISTO, ERROR }
+
 data class RubikUiState(
     val sesiones: List<Sesion> = emptyList(),
     val idSesionActual: String = "",
     val scrambleActual: String = "",
+    val estadoScramble: EstadoScramble = EstadoScramble.LISTO,
+    val marcaInspeccion: TimeMark? = null,
+    val marcaResolucion: TimeMark? = null,
     val ordenActual: OrdenLista<CriterioTiempos> = OrdenLista(CriterioTiempos.FECHA, false),
     val ordenSesiones: OrdenLista<CriterioSesiones> = OrdenLista(CriterioSesiones.FECHA, true),
     val idTiempoMostrado: String? = null,
@@ -63,6 +85,8 @@ data class RubikUiState(
 class RubikViewModel(
     private val storage: KeyValueStorage = platformStorage(),
     private val scrambleService: ScrambleService = ScrambleService(),
+    private val scope: CoroutineScope? = null,
+    private val reloj: TimeSource = RelojCronometro,
 ) : ViewModel() {
 
     private val json = Json {
@@ -73,12 +97,49 @@ class RubikViewModel(
     private val _uiState = MutableStateFlow(cargarEstadoInicial())
     val uiState: StateFlow<RubikUiState> = _uiState.asStateFlow()
 
+    private val trabajo: CoroutineScope get() = scope ?: viewModelScope
+    private var solicitudScramble: Job? = null
+    private var vencimientoInspeccion: Job? = null
+    private var revisionScramble = 0L
+
     init {
-        val cat = _uiState.value.sesionActual.categoria
-        scrambleService.iniciar(cat)
-        if (_uiState.value.scrambleActual.isEmpty()) {
-            _uiState.update { it.copy(scrambleActual = scrambleService.siguiente(cat)) }
+        val categoria = _uiState.value.sesionActual.categoria
+        scrambleService.iniciar(categoria)
+        solicitarScramble()
+    }
+
+    @Synchronized
+    private fun solicitarScramble(reintentar: Boolean = false) {
+        val sesion = _uiState.value.sesionActual
+        val revision = ++revisionScramble
+        solicitudScramble?.cancel()
+        _uiState.update { it.copy(scrambleActual = "", estadoScramble = EstadoScramble.PREPARANDO) }
+        scrambleService.activar(sesion.categoria)
+        if (reintentar) scrambleService.reintentar(sesion.categoria)
+        solicitudScramble = trabajo.launch {
+            try {
+                val mezcla = scrambleService.siguiente(sesion.categoria)
+                synchronized(this@RubikViewModel) {
+                    if (revision == revisionScramble && _uiState.value.idSesionActual == sesion.id) {
+                        _uiState.update { it.copy(scrambleActual = mezcla, estadoScramble = EstadoScramble.LISTO) }
+                    }
+                }
+            } catch (cancelada: CancellationException) {
+                throw cancelada
+            } catch (_: Exception) {
+                synchronized(this@RubikViewModel) {
+                    if (revision == revisionScramble && _uiState.value.idSesionActual == sesion.id) {
+                        _uiState.update { it.copy(estadoScramble = EstadoScramble.ERROR) }
+                    }
+                }
+            }
         }
+    }
+
+    override fun onCleared() {
+        scope?.cancel()
+        scrambleService.cerrar()
+        super.onCleared()
     }
 
     private fun cargarEstadoInicial(): RubikUiState {
@@ -92,8 +153,12 @@ class RubikViewModel(
             ?: sesiones.first()
 
         val ajustes = AjustesConfig(
-            idioma = IdiomaAjuste.entries.firstOrNull { it.id == storage.getString(AjustesConfig.KEY_IDIOMA) } ?: IdiomaAjuste.SISTEMA,
-            modoRetro = storage.getBoolean(AjustesConfig.KEY_MODO_RETRO, true),
+            idioma = IdiomaAjuste.fromId(storage.getString(AjustesConfig.KEY_IDIOMA)),
+            modoRetro = storage.getBoolean(AjustesConfig.KEY_MODO_RETRO, false),
+            modoPlumon = storage.getBoolean(AjustesConfig.KEY_MODO_PLUMON, false),
+            temaPlumon = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_PLUMON)),
+            modoHorizonte = storage.getBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false),
+            temaHorizonte = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_HORIZONTE)),
             temaRetro = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_RETRO)),
             temaDelSistema = storage.getBoolean(AjustesConfig.KEY_TEMA_SISTEMA, true),
             temaElegido = TemaApp.fromId(storage.getString(AjustesConfig.KEY_TEMA_APP)),
@@ -105,15 +170,18 @@ class RubikViewModel(
             mantenerParaIniciar = storage.getBoolean(AjustesConfig.KEY_MANTENER, true),
             tiempoEspera = AjustesConfig.esperaValida(storage.getDouble(AjustesConfig.KEY_TIEMPO_ESPERA, 0.5)),
             colorListo = ColorListoAjuste.fromId(storage.getString(AjustesConfig.KEY_COLOR_LISTO)),
-            inspeccion15s = storage.getBoolean(AjustesConfig.KEY_INSPECCION_15S, true),
+            inspeccion15s = storage.getBoolean(AjustesConfig.KEY_INSPECCION_15S, false),
             avisosInspeccion = storage.getBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, false),
             ocultarTiempoCorriendo = storage.getBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, false),
+            precision = PrecisionAjuste.fromId(storage.getString(AjustesConfig.KEY_PRECISION)),
+            vibracion = storage.getBoolean(AjustesConfig.KEY_VIBRACION, true),
+            mostrarTiemposEnCuadricula = storage.getBoolean(AjustesConfig.KEY_TIEMPOS_CUADRICULA, false),
         )
 
         return RubikUiState(
             sesiones = sesiones,
             idSesionActual = sesionActiva.id,
-            scrambleActual = scrambleService.siguiente(sesionActiva.categoria),
+            estadoScramble = EstadoScramble.PREPARANDO,
             ajustes = ajustes,
         )
     }
@@ -150,36 +218,64 @@ class RubikViewModel(
 
     // MARK: - Cronómetro
 
+    @Synchronized
     fun iniciarInspeccion() {
+        val actual = _uiState.value
+        if (actual.estadoScramble != EstadoScramble.LISTO || actual.timerState.enCurso) return
+        val marca = reloj.markNow()
         _uiState.update { state ->
             state.copy(
                 idTiempoMostrado = null,
-                timerState = TimerState(
-                    estaCorriendo = false,
-                    tiempoTranscurrido = 0.0,
-                    enInspeccion = true,
-                    penalizacionInspeccion = PenalizacionTiempo.NINGUNA,
-                ),
+                marcaInspeccion = marca,
+                timerState = TimerState(enInspeccion = true),
             )
+        }
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = trabajo.launch {
+            var restante = 17_000L - marca.elapsedNow().inWholeMilliseconds
+            while (restante > 0) {
+                delay(restante)
+                restante = 17_000L - marca.elapsedNow().inWholeMilliseconds
+            }
+            synchronized(this@RubikViewModel) {
+                if (_uiState.value.marcaInspeccion == marca) registrarDnfPorInspeccion()
+            }
         }
     }
 
+    @Synchronized
     fun iniciarCronometro(penalizacionInspeccion: PenalizacionTiempo = PenalizacionTiempo.NINGUNA) {
+        val actual = _uiState.value
+        if (actual.estadoScramble != EstadoScramble.LISTO || actual.timerState.estaCorriendo) return
+        val marca = actual.marcaInspeccion
+        val transcurrido = marca?.elapsedNow()?.inWholeMilliseconds
+        if (actual.timerState.enInspeccion && transcurrido == null) return
+        if (transcurrido != null && transcurrido >= 17_000) {
+            registrarDnfPorInspeccion()
+            return
+        }
+        val penalizacion = if (transcurrido != null) {
+            if (transcurrido >= 15_000) PenalizacionTiempo.MAS_DOS else PenalizacionTiempo.NINGUNA
+        } else penalizacionInspeccion
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
         _uiState.update { state ->
             state.copy(
                 idTiempoMostrado = null,
-                timerState = TimerState(
-                    estaCorriendo = true,
-                    tiempoTranscurrido = 0.0,
-                    enInspeccion = false,
-                    penalizacionInspeccion = penalizacionInspeccion,
-                ),
+                marcaInspeccion = null,
+                marcaResolucion = reloj.markNow(),
+                timerState = TimerState(estaCorriendo = true, penalizacionInspeccion = penalizacion),
             )
         }
     }
 
+    @Synchronized
     fun registrarDnfPorInspeccion() {
         val current = _uiState.value
+        if (!current.timerState.enInspeccion || current.estadoScramble != EstadoScramble.LISTO) return
+        if ((current.marcaInspeccion?.elapsedNow()?.inWholeMilliseconds ?: 0) < 17_000) return
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
         val sesion = current.sesionActual
         val nuevoTiempo = Tiempo(
             tiempo = 0.0,
@@ -193,23 +289,34 @@ class RubikViewModel(
         }
         persistirSesiones(nuevasSesiones)
 
-        val siguienteScramble = scrambleService.siguiente(sesion.categoria)
         _uiState.update { state ->
             state.copy(
                 sesiones = nuevasSesiones,
                 idTiempoMostrado = nuevoTiempo.id,
+                marcaResolucion = null,
                 timerState = TimerState(estaCorriendo = false, tiempoTranscurrido = 0.0),
-                scrambleActual = siguienteScramble,
+                marcaInspeccion = null,
             )
         }
+        solicitarScramble()
     }
 
-    fun detenerYRegistrarTiempo(duracionSegundos: Double) {
+    @Synchronized
+    fun detenerYRegistrarTiempo() {
+        val marca = _uiState.value.marcaResolucion ?: return
+        detenerYRegistrarTiempo(marca.elapsedNow().inWholeNanoseconds / 1_000_000_000.0)
+    }
+
+    @Synchronized
+    internal fun detenerYRegistrarTiempo(duracionSegundos: Double) {
+        if (!_uiState.value.timerState.estaCorriendo || _uiState.value.estadoScramble != EstadoScramble.LISTO) return
+        if (!duracionSegundos.isFinite() || duracionSegundos < 0) return
         if (duracionSegundos < 0.01) {
             _uiState.update { state ->
                 state.copy(
                     idTiempoMostrado = null,
-                    timerState = TimerState(estaCorriendo = false, tiempoTranscurrido = 0.0),
+                    timerState = TimerState(tiempoTranscurrido = duracionSegundos),
+                    marcaResolucion = null,
                 )
             }
             return
@@ -230,41 +337,44 @@ class RubikViewModel(
         }
         persistirSesiones(nuevasSesiones)
 
-        val siguienteScramble = scrambleService.siguiente(sesion.categoria)
         _uiState.update { state ->
             state.copy(
                 sesiones = nuevasSesiones,
                 idTiempoMostrado = nuevoTiempo.id,
+                marcaResolucion = null,
                 timerState = TimerState(estaCorriendo = false, tiempoTranscurrido = duracionSegundos),
-                scrambleActual = siguienteScramble,
+                marcaInspeccion = null,
             )
         }
+        solicitarScramble()
     }
 
+    @Synchronized
     fun nuevoScramble() {
-        val cat = _uiState.value.sesionActual.categoria
-        _uiState.update { it.copy(scrambleActual = scrambleService.siguiente(cat)) }
+        if (_uiState.value.timerState.enCurso) return
+        solicitarScramble(reintentar = true)
     }
 
-    fun borrarUltimoTiempo() {
+    @Synchronized
+    fun borrarUltimoTiempo(id: String) {
         val current = _uiState.value
         val sesion = current.sesionActual
-        if (sesion.tiempos.isEmpty()) return
+        if (current.timerState.enCurso || sesion.tiempos.lastOrNull()?.id != id) return
 
         val nuevasSesiones = current.sesiones.map { s ->
             if (s.id == sesion.id) s.copy(tiempos = s.tiempos.dropLast(1)) else s
         }
         persistirSesiones(nuevasSesiones)
-        val siguienteScramble = scrambleService.siguiente(sesion.categoria)
 
         _uiState.update { state ->
             state.copy(
                 sesiones = nuevasSesiones,
                 idTiempoMostrado = null,
                 timerState = TimerState(estaCorriendo = false, tiempoTranscurrido = 0.0),
-                scrambleActual = siguienteScramble,
+                marcaInspeccion = null,
             )
         }
+        solicitarScramble()
     }
 
     // MARK: - Gestión de Tiempos
@@ -273,6 +383,7 @@ class RubikViewModel(
         val current = _uiState.value
         val sesion = current.sesionActual
         val objetivo = sesion.tiempos.firstOrNull { it.id == tiempoId } ?: return
+        if (objetivo.esDnfDeInspeccion) return
         val esUltimo = sesion.tiempos.lastOrNull()?.id == tiempoId
 
         val nuevoIdMostrado = if (esUltimo) tiempoId else current.idTiempoMostrado
@@ -303,9 +414,11 @@ class RubikViewModel(
         }
     }
 
+    @Synchronized
     fun eliminarTiempoSeleccionado(tiempoId: String) {
         val current = _uiState.value
         val sesion = current.sesionActual
+        if (sesion.tiempos.none { it.id == tiempoId }) return
         val nuevasSesiones = current.sesiones.map { s ->
             if (s.id == sesion.id) s.copy(tiempos = s.tiempos.filterNot { it.id == tiempoId }) else s
         }
@@ -314,11 +427,12 @@ class RubikViewModel(
             state.copy(
                 sesiones = nuevasSesiones,
                 idTiempoMostrado = if (state.idTiempoMostrado == tiempoId) null else state.idTiempoMostrado,
-                timerState = if (state.idTiempoMostrado == tiempoId) TimerState() else state.timerState,
+                timerState = if (!state.timerState.enCurso && state.idTiempoMostrado == tiempoId) TimerState() else state.timerState,
             )
         }
     }
 
+    @Synchronized
     fun eliminarTodosTiempos() {
         val current = _uiState.value
         val sesion = current.sesionActual
@@ -330,7 +444,7 @@ class RubikViewModel(
             state.copy(
                 sesiones = nuevasSesiones,
                 idTiempoMostrado = null,
-                timerState = TimerState(),
+                timerState = if (state.timerState.enCurso) state.timerState else TimerState(),
             )
         }
     }
@@ -345,24 +459,28 @@ class RubikViewModel(
 
     // MARK: - Sesiones
 
+    @Synchronized
     fun seleccionarSesion(sesion: Sesion) {
-        if (_uiState.value.idSesionActual == sesion.id) return
-        persistirSeleccion(sesion)
-        scrambleService.precargar(sesion.categoria)
-        val nuevoScramble = scrambleService.siguiente(sesion.categoria)
+        val actual = _uiState.value
+        if (actual.timerState.enCurso || actual.idSesionActual == sesion.id) return
+        val guardada = actual.sesiones.firstOrNull { it.id == sesion.id } ?: return
+        persistirSeleccion(guardada)
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
         _uiState.update { state ->
             state.copy(
                 idSesionActual = sesion.id,
                 idTiempoMostrado = null,
                 timerState = TimerState(),
-                scrambleActual = nuevoScramble,
+                marcaInspeccion = null,
             )
         }
+        solicitarScramble()
     }
 
     fun crearSesion(nombre: String, categoria: String): Boolean {
         val limpio = nombre.trim()
-        if (limpio.isEmpty() || limpio.length > 10) return false
+        if (limpio.isEmpty() || limpio != limitarNombreSesion(limpio)) return false
         val nueva = Sesion(nombre = limpio, categoria = categoria, fechaCreacionEpochMillis = currentEpochMillis())
         val nuevasSesiones = _uiState.value.sesiones + nueva
         persistirSesiones(nuevasSesiones)
@@ -399,16 +517,21 @@ class RubikViewModel(
         return nuevas.size
     }
 
+    @Synchronized
     fun borrarSesion(sesion: Sesion) {
         val current = _uiState.value
-        if (current.sesiones.size <= 1) return
+        if (current.timerState.enCurso || current.sesiones.size <= 1 || current.sesiones.none { it.id == sesion.id }) return
         val restantes = current.sesiones.filterNot { it.id == sesion.id }
         if (restantes.isEmpty()) return
 
         persistirSesiones(restantes)
         val eraActual = current.idSesionActual == sesion.id
         val nuevaActiva = if (eraActual) restantes.first() else current.sesionActual
-        if (eraActual) persistirSeleccion(nuevaActiva)
+        if (eraActual) {
+            persistirSeleccion(nuevaActiva)
+            vencimientoInspeccion?.cancel()
+            vencimientoInspeccion = null
+        }
 
         _uiState.update { state ->
             state.copy(
@@ -416,16 +539,43 @@ class RubikViewModel(
                 idSesionActual = nuevaActiva.id,
                 idTiempoMostrado = if (eraActual) null else state.idTiempoMostrado,
                 timerState = if (eraActual) TimerState() else state.timerState,
-                scrambleActual = if (eraActual) scrambleService.siguiente(nuevaActiva.categoria) else state.scrambleActual,
+                marcaInspeccion = if (eraActual) null else state.marcaInspeccion,
             )
         }
+        if (eraActual) solicitarScramble()
     }
 
     // MARK: - Ajustes
 
     fun setModoRetro(activo: Boolean) {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, activo)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo, modoHorizonte = false, modoPlumon = false)) }
+    }
+
+    fun setModoHorizonte() {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, true)
+        storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoHorizonte = true, modoRetro = false, modoPlumon = false)) }
+    }
+
+    fun setModoPlumon() {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, true)
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlumon = true, modoHorizonte = false, modoRetro = false)) }
+    }
+
+    fun setTemaPlumon(tema: TemaRetro) {
+        storage.putString(AjustesConfig.KEY_TEMA_PLUMON, tema.id)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(temaPlumon = tema)) }
+    }
+
+    fun setTemaHorizonte(tema: TemaRetro) {
+        storage.putString(AjustesConfig.KEY_TEMA_HORIZONTE, tema.id)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(temaHorizonte = tema)) }
     }
 
     fun setTemaRetro(tema: TemaRetro) {
@@ -446,6 +596,11 @@ class RubikViewModel(
     fun setMostrarScramble(mostrar: Boolean) {
         storage.putBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, mostrar)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(mostrarScramble = mostrar)) }
+    }
+
+    fun setMostrarTiemposEnCuadricula(mostrar: Boolean) {
+        storage.putBoolean(AjustesConfig.KEY_TIEMPOS_CUADRICULA, mostrar)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(mostrarTiemposEnCuadricula = mostrar)) }
     }
 
     fun setTamanoScramble(tamano: TamanoScramble) {
@@ -506,10 +661,12 @@ class RubikViewModel(
     }
 
     fun setPrecision(precision: PrecisionAjuste) {
+        storage.putString(AjustesConfig.KEY_PRECISION, precision.id)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(precision = precision)) }
     }
 
     fun setVibracion(activo: Boolean) {
+        storage.putBoolean(AjustesConfig.KEY_VIBRACION, activo)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(vibracion = activo)) }
     }
 
@@ -520,10 +677,16 @@ class RubikViewModel(
     fun restablecerAjustes() {
         val actual = _uiState.value.ajustes
         val defaults = AjustesConfig(
+            idioma = actual.idioma,
             modoRetro = actual.modoRetro,
+            modoPlumon = actual.modoPlumon,
+            temaPlumon = actual.temaPlumon,
+            modoHorizonte = actual.modoHorizonte,
+            temaHorizonte = actual.temaHorizonte,
             temaRetro = actual.temaRetro,
             temaDelSistema = actual.temaDelSistema,
             temaElegido = actual.temaElegido,
+            mostrarTiemposEnCuadricula = actual.mostrarTiemposEnCuadricula,
         )
         storage.putString(AjustesConfig.KEY_IDIOMA, defaults.idioma.id)
         storage.putBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, defaults.mostrarScramble)
@@ -537,6 +700,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_INSPECCION_15S, defaults.inspeccion15s)
         storage.putBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, defaults.avisosInspeccion)
         storage.putBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, defaults.ocultarTiempoCorriendo)
+        storage.putString(AjustesConfig.KEY_PRECISION, defaults.precision.id)
+        storage.putBoolean(AjustesConfig.KEY_VIBRACION, defaults.vibracion)
         _uiState.update { it.copy(ajustes = defaults) }
     }
 

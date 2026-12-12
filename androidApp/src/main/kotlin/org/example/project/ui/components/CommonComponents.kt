@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -47,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -55,6 +58,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -72,23 +77,28 @@ import org.example.project.theme.EstiloBloqueTema
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.FuenteMonoCuvo
+import org.example.project.theme.FuenteRedondeada
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.icons.AppIcons
-import androidx.compose.ui.text.font.Font
 import org.example.project.R
+import org.example.project.platform.textoApp
+import org.example.project.ui.plumon.marcoPlumon
+import org.example.project.ui.plumon.circuloPlumon
 
 enum class AppTab(
     val tituloNormal: String,
     val tituloRetro: String,
     val icono: ImageVector,
-    val iconoRetro: ImageVector = icono,
+    val iconoRetro: ImageVector,
+    val iconoRelleno: ImageVector,
 ) {
-    CRONOMETRO("Timer", "TIMER", AppIcons.Stopwatch, AppIcons.Stopwatch),
-    TIEMPOS("Tiempos", "TIEMPOS", AppIcons.ListTray, AppIcons.ListCard),
-    ESTADISTICAS("Stats", "STATS", AppIcons.ChartBar, AppIcons.ChartBar),
-    SESIONES("Sesiones", "SESIONES", AppIcons.Sessions, AppIcons.SessionsDeck),
-    AJUSTES("Ajustes", "AJUSTES", AppIcons.Settings, AppIcons.Settings),
+    CRONOMETRO("Timer", "TIMER", AppIcons.Stopwatch, AppIcons.Stopwatch, AppIcons.NavigationStopwatchFilled),
+    TIEMPOS("Tiempos", "TIEMPOS", AppIcons.NavigationTray, AppIcons.ListCard, AppIcons.NavigationTrayFilled),
+    ESTADISTICAS("Stats", "STATS", AppIcons.ChartBar, AppIcons.NavigationChartFilled, AppIcons.NavigationChartFilled),
+    SESIONES("Sesiones", "SESIONES", AppIcons.NavigationArchive, AppIcons.SessionsDeck, AppIcons.NavigationArchiveFilled),
+    AJUSTES("Ajustes", "AJUSTES", AppIcons.NavigationSettings, AppIcons.Settings, AppIcons.NavigationSettingsFilled),
 }
 
 @Composable
@@ -128,43 +138,32 @@ fun TimeCuberTheme(
         )
     }
 
-    val appMonoFont = FontFamily(
-        Font(R.font.jetbrains_mono_medium, FontWeight.Thin),
-        Font(R.font.jetbrains_mono_medium, FontWeight.ExtraLight),
-        Font(R.font.jetbrains_mono_medium, FontWeight.Light),
-        Font(R.font.jetbrains_mono_medium, FontWeight.SemiBold),
-        Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-        Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-        Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
-        Font(R.font.jetbrains_mono_extrabold, FontWeight.ExtraBold),
-        Font(R.font.jetbrains_mono_extrabold, FontWeight.Black),
-    )
-
     val baseTypography = MaterialTheme.typography
-    val chunkyTypography = remember(baseTypography) {
+    val chunkyTypography = remember(baseTypography, tema.esPlumon) {
+        val familia = if (tema.esPlumon) FuenteRedondeada else null
         Typography(
-            displayLarge = baseTypography.displayLarge.copy(fontWeight = FontWeight.Bold),
-            displayMedium = baseTypography.displayMedium.copy(fontWeight = FontWeight.Bold),
-            displaySmall = baseTypography.displaySmall.copy(fontWeight = FontWeight.Bold),
-            headlineLarge = baseTypography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-            headlineMedium = baseTypography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            headlineSmall = baseTypography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            titleLarge = baseTypography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            titleMedium = baseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            titleSmall = baseTypography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            bodyLarge = baseTypography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            bodyMedium = baseTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            bodySmall = baseTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            labelLarge = baseTypography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            labelMedium = baseTypography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            labelSmall = baseTypography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            displayLarge = baseTypography.displayLarge.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            displayMedium = baseTypography.displayMedium.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            displaySmall = baseTypography.displaySmall.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            headlineLarge = baseTypography.headlineLarge.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            headlineMedium = baseTypography.headlineMedium.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            headlineSmall = baseTypography.headlineSmall.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            titleLarge = baseTypography.titleLarge.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
+            titleMedium = baseTypography.titleMedium.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            titleSmall = baseTypography.titleSmall.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            bodyLarge = baseTypography.bodyLarge.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            bodyMedium = baseTypography.bodyMedium.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            bodySmall = baseTypography.bodySmall.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            labelLarge = baseTypography.labelLarge.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            labelMedium = baseTypography.labelMedium.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
+            labelSmall = baseTypography.labelSmall.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
         )
     }
 
     CompositionLocalProvider(
         LocalTemaApp provides animatedTema,
         LocalModoRetro provides modoRetro,
-        LocalMonoFont provides appMonoFont,
+        LocalMonoFont provides FuenteMonoCuvo,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -444,7 +443,7 @@ fun BrutalIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (enabled) tint else tint.copy(alpha = 0.4f),
-                modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = iconRotation },
+                modifier = Modifier.size(23.dp).graphicsLayer { rotationZ = iconRotation },
             )
         }
     }
@@ -505,15 +504,15 @@ fun MinimalCard(
 fun BloqueEstadisticoCard(
     estilo: EstiloBloqueTema,
     modifier: Modifier = Modifier,
-    radius: Dp = 20.dp,
+    radius: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(radius)
     val gradiente = remember(estilo) {
         Brush.linearGradient(
             0.0f to estilo.superficie,
-            0.70f to estilo.superficie,
-            1.0f to estilo.acento.copy(alpha = 0.08f),
+            0.72f to estilo.superficie,
+            1.0f to estilo.acento.copy(alpha = 0.055f),
         )
     }
     Column(
@@ -525,6 +524,23 @@ fun BloqueEstadisticoCard(
             .border(1.dp, estilo.borde, shape),
         content = content,
     )
+}
+
+@Composable
+internal fun EtiquetaHorizonte(titulo: String, color: Color) {
+    val tema = LocalTemaApp.current
+    val forma = RoundedCornerShape(6.dp)
+    Row(
+        Modifier.background(tema.superficie, forma)
+            .border(1.dp, color.copy(alpha = .38f), forma)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(5.dp).background(color, CircleShape))
+        Text(titulo.uppercase(), color = color, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+    }
 }
 
 @Composable
@@ -575,6 +591,7 @@ fun AdaptiveCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     if (retro) {
         BrutalCard(
@@ -591,12 +608,24 @@ fun AdaptiveCard(
                 .tactilePressScale(0.97f, interactionSource)
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
         } else Modifier
-        MinimalCard(
-            modifier = modifier.then(clickMod),
-            radius = radius,
-            containerColor = containerColor,
-            content = content,
-        )
+        if (tema.esPlumon) {
+            val shape = RoundedCornerShape(radius)
+            Column(
+                modifier.fillMaxWidth()
+                    .background(containerColor, shape)
+                    .marcoPlumon(tema.texto, 3.dp, radius)
+                    .clip(shape)
+                    .then(clickMod),
+                content = content,
+            )
+        } else {
+            MinimalCard(
+                modifier = modifier.then(clickMod),
+                radius = radius,
+                containerColor = containerColor,
+                content = content,
+            )
+        }
     }
 }
 
@@ -687,7 +716,7 @@ fun AdaptiveIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (enabled) tint else tint.copy(alpha = 0.35f),
-                modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = iconRotation },
+                modifier = Modifier.size(23.dp).graphicsLayer { rotationZ = iconRotation },
             )
         }
     }
@@ -726,15 +755,17 @@ fun AdaptiveActionButton(
     modifier: Modifier = Modifier,
     containerColor: Color = LocalTemaApp.current.acento,
     textColor: Color = LocalTemaApp.current.textoSobreAcento,
+    enabled: Boolean = true,
 ) {
     val tema = LocalTemaApp.current
     val interactionSource = remember { MutableInteractionSource() }
     if (LocalModoRetro.current) {
         val shape = RoundedCornerShape(14.dp)
-        val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 3.dp, 4.dp, true)
+        val (pressX, pressY) = rememberBrutalPressOffset(interactionSource, 3.dp, 4.dp, enabled)
         Box(
             modifier = modifier
                 .fillMaxWidth()
+                .alpha(if (enabled) 1f else .45f)
                 .padding(end = 3.dp, bottom = 4.dp)
                 .drawBehind {
                     val r = 14.dp.toPx()
@@ -754,7 +785,7 @@ fun AdaptiveActionButton(
                     .clip(shape)
                     .background(containerColor)
                     .border(1.8.dp, tema.bordeBrutal, shape)
-                    .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+                    .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -769,6 +800,7 @@ fun AdaptiveActionButton(
     } else {
         Button(
             onClick = onClick,
+            enabled = enabled,
             interactionSource = interactionSource,
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
@@ -947,15 +979,27 @@ fun AdaptiveBottomBar(
                 start = if (retro) 16.dp else 18.dp,
                 end = if (retro) 16.dp else 18.dp,
                 top = 4.dp,
-                bottom = 10.dp,
+                bottom = if (tema.esPlumon || tema.esHorizonte) 6.dp else 10.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val dockRadius = if (retro) 32.dp else 30.dp
+        val dockRadius = when { tema.esPlumon -> 29.dp; retro -> 29.dp; else -> 30.dp }
         val dockShape = RoundedCornerShape(dockRadius)
-        val innerPad = 5.dp
+        val innerPad = if (retro) 4.dp else 5.dp
 
-        val dockModifier = if (retro) {
+        val dockModifier = if (tema.esPlumon) {
+            Modifier
+                .fillMaxWidth()
+                .background(tema.fondo, dockShape)
+                .marcoPlumon(tema.texto, 3.7.dp, dockRadius)
+        } else if (tema.esHorizonte) {
+            val cristal = if (tema.esOscuro) Color(0xFF221D4A) else Color(0xFFFAEFFF)
+            Modifier
+                .fillMaxWidth()
+                .clip(dockShape)
+                .background(cristal.copy(alpha = if (tema.esOscuro) .82f else .72f))
+                .border(1.dp, Color.White.copy(alpha = if (tema.esOscuro) .19f else .46f), dockShape)
+        } else if (retro) {
             Modifier
                 .fillMaxWidth()
                 .brutalShadow(
@@ -977,7 +1021,7 @@ fun AdaptiveBottomBar(
                     spotColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.55f else 0.16f),
                 )
                 .clip(dockShape)
-                .background(tema.superficie)
+                .background(tema.superficie.copy(alpha = if (tema.esOscuro) .93f else .94f))
                 .border(1.dp, tema.linea.copy(alpha = if (tema.esOscuro) 0.5f else 0.65f), dockShape)
         }
 
@@ -985,7 +1029,7 @@ fun AdaptiveBottomBar(
         BoxWithConstraints(
             modifier = dockModifier
                 .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
-                .height(if (retro) 62.dp else 58.dp)
+                .height(if (retro || tema.esPlumon || tema.esHorizonte) 64.dp else 60.dp)
                 .padding(innerPad),
         ) {
             val slotWidth = maxWidth / tabs.size
@@ -995,14 +1039,29 @@ fun AdaptiveBottomBar(
             )
             val indicatorShape = CircleShape
 
-            // Indicador deslizante fluido (óvalo lima ácido sin borde en Modo Retro, píldora de acento en Normal)
+            val indicatorWidth = when {
+                tema.esPlumon -> 44.dp
+                else -> slotWidth
+            }
             Box(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(slotWidth)
-                    .fillMaxHeight()
-                    .clip(indicatorShape)
-                    .background(if (retro) tema.retroLima else tema.acento),
+                    .offset(x = indicatorOffset + (slotWidth - indicatorWidth) / 2)
+                    .align(Alignment.CenterStart)
+                    .width(indicatorWidth)
+                    .height(if (tema.esPlumon) 36.dp else 48.dp)
+                    .then(
+                        if (tema.esPlumon) {
+                            Modifier.circuloPlumon(tema.acento, 2.3.dp)
+                        } else {
+                            Modifier.clip(indicatorShape).background(
+                                when {
+                                    retro -> tema.retroLima
+                                    tema.esHorizonte -> Color(0xFF8272A4).copy(alpha = if (tema.esOscuro) 0.3f else 0.16f)
+                                    else -> Color.Black.copy(alpha = if (tema.esOscuro) 0.28f else 0.06f)
+                                },
+                            )
+                        },
+                    ),
             )
 
             Row(
@@ -1017,8 +1076,8 @@ fun AdaptiveBottomBar(
                     val iconScale by animateFloatAsState(
                         targetValue = when {
                             pressed -> 0.86f
-                            active -> 1.16f
-                            else -> 0.96f
+                            active && retro -> 1.08f
+                            else -> 1f
                         },
                         animationSpec = MotionSpecs.bouncySpring(),
                     )
@@ -1026,9 +1085,11 @@ fun AdaptiveBottomBar(
                     val contentTint by animateColorAsState(
                         targetValue = when {
                             active && retro -> tema.retroTintaOscura
-                            active -> tema.textoSobreAcento
+                            active && tema.esPlumon -> tema.acento
+                            tema.esPlumon -> tema.texto.copy(alpha = .82f)
+                            active -> tema.acento
                             retro -> tema.texto
-                            else -> tema.textoSecundario
+                            else -> tema.texto
                         },
                         animationSpec = MotionSpecs.colorTween(),
                     )
@@ -1038,7 +1099,9 @@ fun AdaptiveBottomBar(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(indicatorShape)
-                            .clickable(
+                            .selectable(
+                                selected = active,
+                                role = Role.Tab,
                                 interactionSource = interactionSource,
                                 indication = null,
                                 onClick = { onSelect(tab) },
@@ -1046,11 +1109,23 @@ fun AdaptiveBottomBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = if (retro) tab.iconoRetro else tab.icono,
-                            contentDescription = if (retro) tab.tituloRetro else tab.tituloNormal,
+                            imageVector = when {
+                                retro -> tab.iconoRetro
+                                tema.esPlumon && tab == AppTab.ESTADISTICAS -> AppIcons.NavigationChart
+                                tema.esPlumon -> tab.icono
+                                else -> tab.iconoRelleno
+                            },
+                            contentDescription = when (tab) {
+                                AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                            },
                             tint = contentTint,
                             modifier = Modifier
-                                .size(if (retro) 23.dp else 22.dp)
+                                .size(if (tema.esPlumon) 26.dp else 28.dp)
+                                .offset(y = if (retro && active) (-1).dp else 0.dp)
                                 .graphicsLayer {
                                     scaleX = iconScale
                                     scaleY = iconScale

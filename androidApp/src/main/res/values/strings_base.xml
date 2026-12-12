@@ -1,0 +1,196 @@
+<resources>
+    <string name="base_fd34968016" formatted="false">"ACERCA DE"</string>
+    <string name="base_b5807b0dd8" formatted="false">"APARIENCIA"</string>
+    <string name="base_9b8c5566f1" formatted="false">"Ajustes"</string>
+    <string name="base_0f174c48d0" formatted="false">"Apple estará disponible próximamente."</string>
+    <string name="base_327f9e04ae" formatted="false">"Archivo exportado."</string>
+    <string name="base_0d66f0371e" formatted="false">"Avisos visuales a los 8 y 12 s"</string>
+    <string name="base_73a3ed0d9b" formatted="false">"CERRAR"</string>
+    <string name="base_fb53d56f06" formatted="false">"CUENTA"</string>
+    <string name="base_847607d75e" formatted="false">"Cancelar"</string>
+    <string name="base_92eb39a140" formatted="false">"Cerrar"</string>
+    <string name="base_0daed4d439" formatted="false">"Cerrar sesión"</string>
+    <string name="base_64811355f3" formatted="false">"Clásico"</string>
+    <string name="base_9041d7e36c" formatted="false">"Color al estar listo"</string>
+    <string name="base_ba58e3808e" formatted="false">"Compartir código de sala"</string>
+    <string name="base_ccae617593" formatted="false">"Configurar competencia"</string>
+    <string name="base_2cf4d18428" formatted="false">"Conserva el nombre original del archivo Solves de Twisty Timer. Ahí vienen el puzzle y la sesión."</string>
+    <string name="base_18a66fb5ba" formatted="false">"Continuar con Apple"</string>
+    <string name="base_81e754bba3" formatted="false">"Continuar con Google"</string>
+    <string name="base_f04c541055" formatted="false">"Correo electrónico"</string>
+    <string name="base_d1ef184f21" formatted="false">"Cuenta"</string>
+    <string name="base_57d419ef8c" formatted="false">"Código copiado"</string>
+    <string name="base_f19fd478b3" formatted="false">"Código de sala"</string>
+    <string name="base_5c3513f661" formatted="false">"DATOS"</string>
+    <string name="base_fb7a5a7d48" formatted="false">"Diseño de la app"</string>
+    <string name="base_e0a0233e09" formatted="false">"ELEGIR OTRO ARCHIVO"</string>
+    <string name="base_3f6587b76c" formatted="false">"Editar nombre"</string>
+    <string name="base_f4bc75e5f3" formatted="false">"Editar nombre público"</string>
+    <string name="base_521d2cbe2d" formatted="false">"El acceso con Google aún no está configurado."</string>
+    <string name="base_aa8778d299" formatted="false">"El archivo no tiene el formato de un respaldo de csTimer."</string>
+    <string name="base_ffd48fd3a8" formatted="false">"El historial incluye datos que el formato elegido no admite."</string>
+    <string name="base_9cab7b6d09" formatted="false">"El intento de acceso ha caducado. Vuelve a intentarlo."</string>
+    <string name="base_0c938e5883" formatted="false">"El intento de vinculación ha caducado. Inténtalo de nuevo."</string>
+    <string name="base_daa84033c3" formatted="false">"El nombre no puede contener caracteres de control."</string>
+    <string name="base_1c92ac4a64" formatted="false">"El nombre puede tener hasta 30 caracteres."</string>
+    <string name="base_f218c07a7a" formatted="false">"El servicio devolvió una respuesta no válida. Inténtalo de nuevo."</string>
+    <string name="base_c0298c1d9d" formatted="false">"Elegir otro archivo"</string>
+    <string name="base_8460af1713" formatted="false">"Elige un nombre público para tu cuenta."</string>
+    <string name="base_a9f4a07b50" formatted="false">"Elige una exportación de una sesión de Twisty Timer con tiempos."</string>
+    <string name="base_30ec296347" formatted="false">"Empezar de cero"</string>
+    <string name="base_3c5df4383d" formatted="false">"Esta cuenta de Google ya está vinculada a otra cuenta."</string>
+    <string name="base_8c1e61c21a" formatted="false">"Exportar tiempos"</string>
+    <string name="base_2354b5dc51" formatted="false">"Fuente del scramble"</string>
+    <string name="base_0e640267cc" formatted="false">"Fuente del timer"</string>
+    <string name="base_06403ad611" formatted="false">"Google no completó el acceso. Puedes volver a intentarlo."</string>
+    <string name="base_d6498c9c86" formatted="false">"Google no pudo validar el acceso. Inténtalo de nuevo."</string>
+    <string name="base_fa6693eacd" formatted="false">"Google no pudo validar el acceso. Vuelve a intentarlo."</string>
+    <string name="base_1b79c45a9e" formatted="false">"Google se vinculó a tu cuenta."</string>
+    <string name="base_ae03adc316" formatted="false">"Guardando sesiones…"</string>
+    <string name="base_fa695addd7" formatted="false">"Guardar nombre"</string>
+    <string name="base_6923d75440" formatted="false">"Hasta 30 caracteres."</string>
+    <string name="base_bae01aa1e3" formatted="false">"Hoja de cálculo · CSV"</string>
+    <string name="base_5c3e641b77" formatted="false">"IDIOMA"</string>
+    <string name="base_8da0ba8783" formatted="false">"IMPORTACIÓN COMPLETADA"</string>
+    <string name="base_d62a3259ec" formatted="false">"Idioma"</string>
+    <string name="base_ef027c2eb7" formatted="false">"Importar desde"</string>
+    <string name="base_05f95a53b5" formatted="false">"Importar sesiones"</string>
+    <string name="base_163047ff71" formatted="false">"Importar tiempos"</string>
+    <string name="base_2eea080f34" formatted="false">"Iniciar sesión"</string>
+    <string name="base_7432bd76df" formatted="false">"Inspección de 15 s"</string>
+    <string name="base_006418c500" formatted="false">"Introduce un nombre válido de hasta 30 caracteres."</string>
+    <string name="base_7b10c717e6" formatted="false">"LICENCIAS DE TERCEROS"</string>
+    <string name="base_81c3320691" formatted="false">"LISTO"</string>
+    <string name="base_503083ca00" formatted="false">"Leyendo respaldo…"</string>
+    <string name="base_361116e169" formatted="false">"Licencias de terceros"</string>
+    <string name="base_8ddd8d8839" formatted="false">"Listo"</string>
+    <string name="base_79bc11a259" formatted="false">"Mantener para iniciar"</string>
+    <string name="base_bd6d0f9706" formatted="false">"Mostrar scramble"</string>
+    <string name="base_26277652a1" formatted="false">"No hay conexión para cerrar sesión. Inténtalo de nuevo."</string>
+    <string name="base_fee57f47f4" formatted="false">"No hay conexión para guardar el nombre. Inténtalo de nuevo."</string>
+    <string name="base_4d4f8f0daf" formatted="false">"No hay conexión para iniciar sesión. Inténtalo de nuevo."</string>
+    <string name="base_901bd75416" formatted="false">"No hay conexión para verificar la sesión. Inténtalo de nuevo."</string>
+    <string name="base_d5c8c698e6" formatted="false">"No hay conexión para vincular Google. Inténtalo de nuevo."</string>
+    <string name="base_9d48637cc1" formatted="false">"No hay tiempos para exportar."</string>
+    <string name="base_c99cd3ed1c" formatted="false">"No se completó la vinculación con Google."</string>
+    <string name="base_b7934de1e2" formatted="false">"No se pudo acceder a la sesión guardada. Inténtalo de nuevo."</string>
+    <string name="base_e4ca12d07b" formatted="false">"No se pudo cerrar sesión. Inténtalo de nuevo."</string>
+    <string name="base_e0c03e6bb9" formatted="false">"No se pudo eliminar la sesión guardada. Inténtalo de nuevo."</string>
+    <string name="base_8212eb4e85" formatted="false">"No se pudo guardar el nombre. Inténtalo de nuevo."</string>
+    <string name="base_52ad54a7cf" formatted="false">"No se pudo guardar la sesión. Inténtalo de nuevo."</string>
+    <string name="base_938411b7e0" formatted="false">"No se pudo iniciar sesión con Google."</string>
+    <string name="base_cf3440fa5f" formatted="false">"No se pudo iniciar sesión. Inténtalo de nuevo."</string>
+    <string name="base_e73e2989f0" formatted="false">"No se pudo leer el archivo seleccionado."</string>
+    <string name="base_bc1300b8cd" formatted="false">"No se pudo recuperar la sesión. Inicia sesión de nuevo."</string>
+    <string name="base_9b586702a8" formatted="false">"No se pudo verificar la sesión. Inténtalo de nuevo."</string>
+    <string name="base_cfa04dc2c7" formatted="false">"No se pudo vincular Google. Inténtalo de nuevo."</string>
+    <string name="base_53155f203d" formatted="false">"Nombre público"</string>
+    <string name="base_8855d39eb3" formatted="false">"Ocultar tiempo al correr"</string>
+    <string name="base_6be60f8255" formatted="false">"Próximamente"</string>
+    <string name="base_4b4eba8cfd" formatted="false">"Puzzles no compatibles"</string>
+    <string name="base_8f0ae32d71" formatted="false">"Reanudar"</string>
+    <string name="base_17965461c2" formatted="false">"Reintentar"</string>
+    <string name="base_f0f6df0db8" formatted="false">"Respaldo Twisty Timer · CSV (.txt)"</string>
+    <string name="base_7c0341a497" formatted="false">"Restablecer"</string>
+    <string name="base_1d5b15487c" formatted="false">"Restablecer ajustes"</string>
+    <string name="base_1d55f9d04e" formatted="false">"Saldrás de esta sala."</string>
+    <string name="base_9151c0eb84" formatted="false">"Salir"</string>
+    <string name="base_9df05bb866" formatted="false">"Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones."</string>
+    <string name="base_e553553741" formatted="false">"Seleccionado"</string>
+    <string name="base_922b4e32db" formatted="false">"Seleccionar archivo"</string>
+    <string name="base_783144380e" formatted="false">"Sesiones nuevas"</string>
+    <string name="base_b9eb77abe7" formatted="false">"Sesiones ya importadas"</string>
+    <string name="base_2129a685af" formatted="false">"Si sales ahora, se descartará el resultado pendiente de envío."</string>
+    <string name="base_b431d1485a" formatted="false">"Sistema"</string>
+    <string name="base_0f53992d46" formatted="false">"TEMPORIZADOR"</string>
+    <string name="base_134e6ba128" formatted="false">"TEXTO"</string>
+    <string name="base_de46b45704" formatted="false">"Tamaño del scramble"</string>
+    <string name="base_71fcf6236c" formatted="false">"Tamaño del timer"</string>
+    <string name="base_4b23419cfd" formatted="false">"Tiempo de espera"</string>
+    <string name="base_9374fb4a80" formatted="false">"Tiempos a importar"</string>
+    <string name="base_80a75aabe0" formatted="false">"Tiempos omitidos"</string>
+    <string name="base_74190d4b6b" formatted="false">"Tu cuenta"</string>
+    <string name="base_00c7a9ccd1" formatted="false">"Tu sesión se cerró. Puedes iniciar sesión de nuevo."</string>
+    <string name="base_ba7483b93b" formatted="false">"Twisty Timer exporta los +2 incluidos en el tiempo final."</string>
+    <string name="base_963f97a48b" formatted="false">"Usa tu cuenta de Google para entrar o crear tu cuenta."</string>
+    <string name="base_cc72c727a5" formatted="false">"Versión"</string>
+    <string name="base_254df76822" formatted="false">"Vincular con Google"</string>
+    <string name="base_2e42932fbf" formatted="false">"Vincular otra cuenta"</string>
+    <string name="base_ab29d0db64" formatted="false">"Ya puedes seleccionarlas en la pestaña Sesiones."</string>
+    <string name="base_e69f3863aa" formatted="false">"csTimer · JSON (.txt)"</string>
+    <string name="base_b846422bcf" formatted="false">"¿Quieres iniciar una competencia simulada?"</string>
+    <string name="base_5f91532a78" formatted="false">"¿Qué hacemos con la competencia en curso?"</string>
+    <string name="base_fd3986c38a" formatted="false">"¿Restablecer los ajustes?"</string>
+    <string name="base_d126b13032" formatted="false">"¿Salir de la sala?"</string>
+    <string name="base_idioma_sistema">Sistema</string>
+    <string name="base_idioma_sistema_detalle">Usa el idioma del dispositivo</string>
+    <string name="base_fmt_sesiones_creadas">"Sesiones creadas: %1$s"</string>
+    <string name="base_fmt_archivo_de">"Archivo de %1$s"</string>
+    <string name="base_fmt_guardar_sesiones_error">"No se pudieron guardar las sesiones. %1$s"</string>
+    <string name="base_fmt_sesiones">"Sesiones (%1$s)"</string>
+    <string name="base_fmt_error_linea">"El tiempo de la línea %1$s del archivo de Twisty Timer no es válido."</string>
+    <string name="base_fmt_error_sesion">"Hay datos de tiempo no válidos en la sesión %1$s de csTimer."</string>
+    <string name="base_fmt_sala_invitacion">"Únete a mi sala de CuvoTimer con el código %1$s"</string>
+    <string name="base_fmt_guardar_archivo_error">"No se pudo guardar el archivo. %1$s"</string>
+    <string name="base_fmt_preparar_archivo_error">"No se pudo preparar el archivo. %1$s"</string>
+    <string name="base_fmt_historial_completo">"Historial completo de %1$s tiempos"</string>
+    <string name="base_fmt_tiempos_omitidos">"El respaldo de Twisty Timer omite %1$s tiempos de puzzles incompatibles."</string>
+    <string name="base_tamano_pequeno">"Pequeño"</string>
+    <string name="base_tamano_mediano">"Mediano"</string>
+    <string name="base_tamano_grande">"Grande"</string>
+    <string name="base_tema_claro">"Claro"</string>
+    <string name="base_tema_titanio">"Titanio"</string>
+    <string name="base_tema_arena">"Arena"</string>
+    <string name="base_tema_glaciar">"Glaciar"</string>
+    <string name="base_tema_lavanda">"Lavanda"</string>
+    <string name="base_tema_sakura">"Sakura"</string>
+    <string name="base_tema_menta">"Menta"</string>
+    <string name="base_tema_oscuro">"Oscuro"</string>
+    <string name="base_tema_grafito">"Carbón"</string>
+    <string name="base_tema_azulnoche">"Noche"</string>
+    <string name="base_tema_oceano">"Océano"</string>
+    <string name="base_tema_bosque">"Bosque"</string>
+    <string name="base_tema_neon">"Neón"</string>
+    <string name="base_tema_cosmico">"Cósmico"</string>
+    <string name="base_tema_aurora">"Aurora"</string>
+    <string name="base_tema_cereza">"Cereza"</string>
+    <string name="base_tema_eclipse">"Eclipse"</string>
+    <string name="base_tema_atardecer">"Atardecer"</string>
+    <string name="base_tema_volcan">"Volcán"</string>
+    <string name="base_tema_app">"Tema de la app"</string>
+    <string name="base_quedarme">"Quedarme"</string>
+    <string name="base_vibracion">"Vibración"</string>
+    <string name="base_font_predeterminado">"Predeterminado"</string>
+    <string name="base_font_sans_moderna">"Sans Moderna"</string>
+    <string name="base_font_sans_ligera">"Sans Ligera"</string>
+    <string name="base_font_sans_media">"Sans Media"</string>
+    <string name="base_font_mono_negrita">"Mono Negrita"</string>
+    <string name="base_font_geometrica_fuerte">"Geométrica Fuerte"</string>
+    <string name="base_font_condensada">"Condensada"</string>
+    <string name="base_font_avenir_media">"Avenir Media"</string>
+    <string name="base_font_avenir_compacta">"Avenir Compacta"</string>
+    <string name="base_font_helvetica_fina">"Helvetica Fina"</string>
+    <string name="base_font_mono_media">"Mono Media"</string>
+    <string name="base_font_mono_seminegrita">"Mono Seminegrita"</string>
+    <string name="base_font_menlo_negrita">"Menlo Negrita"</string>
+    <string name="base_font_courier_negrita">"Courier Negrita"</string>
+    <string name="base_font_typewriter_compacta">"Typewriter Compacta"</string>
+    <string name="base_font_sans_limpia">"Sans Limpia"</string>
+    <string name="base_font_sans_suave">"Sans Suave"</string>
+    <string name="base_precision">"Precisión"</string>
+    <string name="base_pronto">"PRONTO"</string>
+    <string name="base_google_sin_configurar">"El inicio de sesión con Google aún no está configurado."</string>
+    <string name="base_google_preparar_error">"No se pudo preparar el inicio de sesión con Google."</string>
+    <string name="base_google_sin_cuenta">"Añade una cuenta de Google en el dispositivo y vuelve a intentarlo."</string>
+    <string name="base_google_inicio_error">"No se pudo iniciar sesión con Google. Inténtalo de nuevo."</string>
+    <string name="base_google_credencial_invalida">"Google devolvió una credencial no válida."</string>
+    <string name="base_tema_limon">Limón</string>
+    <string name="base_tema_melocoton">Melocotón</string>
+    <string name="base_tema_salvia">Salvia</string>
+    <string name="base_tema_jacinto">Jacinto</string>
+    <string name="base_tema_cobalto">Cobalto</string>
+    <string name="base_tema_pizarra">Pizarra</string>
+    <string name="base_tema_oliva">Oliva</string>
+    <string name="base_tema_terracota">Terracota</string>
+    <string name="base_apariencia_plumon">Apariencia de Plumón</string>
+</resources>

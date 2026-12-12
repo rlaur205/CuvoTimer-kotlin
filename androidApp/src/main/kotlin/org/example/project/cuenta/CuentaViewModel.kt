@@ -1,5 +1,7 @@
 package org.example.project.cuenta
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
@@ -63,19 +65,19 @@ internal class CuentaViewModel(
                 token = null
                 restauracionPendiente = false
                 _uiState.update {
-                    it.copy(usuario = null, aviso = "No se pudo recuperar la sesión. Inicia sesión de nuevo.")
+                    it.copy(usuario = null, aviso = textoApp(R.string.base_bc1300b8cd, "No se pudo recuperar la sesión. Inicia sesión de nuevo."))
                 }
             } catch (error: CuentaSessionStoreException) {
-                falloRestauracion("No se pudo acceder a la sesión guardada. Inténtalo de nuevo.")
+                falloRestauracion(textoApp(R.string.base_b7934de1e2, "No se pudo acceder a la sesión guardada. Inténtalo de nuevo."))
             } catch (error: CuentaApiException) {
                 if (error.status == 401) invalidarSesion(almacen)
-                else falloRestauracion("No se pudo verificar la sesión. Inténtalo de nuevo.")
+                else falloRestauracion(textoApp(R.string.base_9b586702a8, "No se pudo verificar la sesión. Inténtalo de nuevo."))
             } catch (error: CuentaRespuestaInvalidaException) {
-                falloRestauracion("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.")
+                falloRestauracion(textoApp(R.string.base_f218c07a7a, "El servicio devolvió una respuesta no válida. Inténtalo de nuevo."))
             } catch (error: IOException) {
-                falloRestauracion("No hay conexión para verificar la sesión. Inténtalo de nuevo.")
+                falloRestauracion(textoApp(R.string.base_901bd75416, "No hay conexión para verificar la sesión. Inténtalo de nuevo."))
             } catch (error: Exception) {
-                falloRestauracion("No se pudo verificar la sesión. Inténtalo de nuevo.")
+                falloRestauracion(textoApp(R.string.base_9b586702a8, "No se pudo verificar la sesión. Inténtalo de nuevo."))
             } finally {
                 terminarOperacion()
             }
@@ -95,7 +97,7 @@ internal class CuentaViewModel(
                 val idToken = obtenerIdToken(desafio.nonce)
                 if (idToken == null) {
                     diagnostico("selector: no completado")
-                    avisar("Google no completó el acceso. Puedes volver a intentarlo.")
+                    avisar(textoApp(R.string.base_06403ad611, "Google no completó el acceso. Puedes volver a intentarlo."))
                     return@launch
                 }
                 diagnostico("selector: token entregado")
@@ -112,9 +114,9 @@ internal class CuentaViewModel(
             } catch (error: CuentaSessionStoreException) {
                 diagnostico("almacenamiento: fallido")
                 restauracionPendiente = true
-                falloRestauracion("No se pudo guardar la sesión. Inténtalo de nuevo.")
+                falloRestauracion(textoApp(R.string.base_52ad54a7cf, "No se pudo guardar la sesión. Inténtalo de nuevo."))
             } catch (error: CuentaGoogleException) {
-                avisar(error.message ?: "No se pudo iniciar sesión con Google.")
+                avisar(error.message ?: textoApp(R.string.base_938411b7e0, "No se pudo iniciar sesión con Google."))
             } catch (error: CuentaApiException) {
                 val codigo = when (error.code) {
                     "invalid_identity", "invalid_challenge" -> error.code
@@ -123,21 +125,21 @@ internal class CuentaViewModel(
                 val etapa = if (intercambioIniciado) "intercambio" else "desafío"
                 diagnostico("$etapa: rechazado HTTP ${error.status}" + (codigo?.let { " ($it)" } ?: ""))
                 val mensaje = when {
-                    codigo == "invalid_identity" -> "Google no pudo validar el acceso. Vuelve a intentarlo."
-                    codigo == "invalid_challenge" -> "El intento de acceso ha caducado. Vuelve a intentarlo."
+                    codigo == "invalid_identity" -> textoApp(R.string.base_fa6693eacd, "Google no pudo validar el acceso. Vuelve a intentarlo.")
+                    codigo == "invalid_challenge" -> textoApp(R.string.base_9cab7b6d09, "El intento de acceso ha caducado. Vuelve a intentarlo.")
                     error.status == 429 -> "Demasiados intentos. Espera un momento y vuelve a intentarlo."
-                    else -> "No se pudo iniciar sesión. Inténtalo de nuevo."
+                    else -> textoApp(R.string.base_cf3440fa5f, "No se pudo iniciar sesión. Inténtalo de nuevo.")
                 }
                 avisar(mensaje)
             } catch (error: CuentaRespuestaInvalidaException) {
                 diagnostico(if (intercambioIniciado) "intercambio: respuesta no válida" else "desafío: respuesta no válida")
-                avisar("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_f218c07a7a, "El servicio devolvió una respuesta no válida. Inténtalo de nuevo."))
             } catch (error: IOException) {
                 diagnostico(if (intercambioIniciado) "intercambio: error de red" else "desafío: error de red")
-                avisar("No hay conexión para iniciar sesión. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_4d4f8f0daf, "No hay conexión para iniciar sesión. Inténtalo de nuevo."))
             } catch (error: Exception) {
                 diagnostico("acceso: error inesperado")
-                avisar("No se pudo iniciar sesión. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_cf3440fa5f, "No se pudo iniciar sesión. Inténtalo de nuevo."))
             } finally {
                 terminarOperacion()
             }
@@ -153,7 +155,7 @@ internal class CuentaViewModel(
         if (limpio.isEmpty() || limpio.codePointCount(0, limpio.length) > 30 ||
             limpio.any { it <= '\u001f' || it == '\u007f' }
         ) {
-            avisar("Introduce un nombre válido de hasta 30 caracteres.")
+            avisar(textoApp(R.string.base_006418c500, "Introduce un nombre válido de hasta 30 caracteres."))
             return
         }
         if (!comenzarOperacion()) return
@@ -165,13 +167,13 @@ internal class CuentaViewModel(
                 throw error
             } catch (error: CuentaApiException) {
                 if (error.status == 401) invalidarSesion(almacen)
-                else avisar("No se pudo guardar el nombre. Inténtalo de nuevo.")
+                else avisar(textoApp(R.string.base_8212eb4e85, "No se pudo guardar el nombre. Inténtalo de nuevo."))
             } catch (error: CuentaRespuestaInvalidaException) {
-                avisar("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_f218c07a7a, "El servicio devolvió una respuesta no válida. Inténtalo de nuevo."))
             } catch (error: IOException) {
-                avisar("No hay conexión para guardar el nombre. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_fee57f47f4, "No hay conexión para guardar el nombre. Inténtalo de nuevo."))
             } catch (error: Exception) {
-                avisar("No se pudo guardar el nombre. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_8212eb4e85, "No se pudo guardar el nombre. Inténtalo de nuevo."))
             } finally {
                 terminarOperacion()
             }
@@ -189,32 +191,32 @@ internal class CuentaViewModel(
                 val desafio = servicio.desafioVincularGoogle(sesion)
                 val idToken = obtenerIdToken(desafio.nonce)
                 if (idToken == null) {
-                    avisar("No se completó la vinculación con Google.")
+                    avisar(textoApp(R.string.base_c99cd3ed1c, "No se completó la vinculación con Google."))
                     return@launch
                 }
                 val usuario = servicio.vincularGoogle(sesion, desafio.challengeId, idToken)
                 if (usuario.id != usuarioActual.id) throw CuentaRespuestaInvalidaException()
                 _uiState.update { it.copy(usuario = usuario) }
-                avisar("Google se vinculó a tu cuenta.")
+                avisar(textoApp(R.string.base_1b79c45a9e, "Google se vinculó a tu cuenta."))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: CuentaGoogleException) {
-                avisar(error.message ?: "No se pudo vincular Google. Inténtalo de nuevo.")
+                avisar(error.message ?: textoApp(R.string.base_cfa04dc2c7, "No se pudo vincular Google. Inténtalo de nuevo."))
             } catch (error: CuentaApiException) {
                 when {
                     error.status == 401 && error.code == "unauthorized" -> invalidarSesion(almacen)
                     error.status == 409 && error.code == "identity_in_use" ->
-                        avisar("Esta cuenta de Google ya está vinculada a otra cuenta.")
-                    error.code == "invalid_challenge" -> avisar("El intento de vinculación ha caducado. Inténtalo de nuevo.")
-                    error.code == "invalid_identity" -> avisar("Google no pudo validar el acceso. Inténtalo de nuevo.")
-                    else -> avisar("No se pudo vincular Google. Inténtalo de nuevo.")
+                        avisar(textoApp(R.string.base_3c5df4383d, "Esta cuenta de Google ya está vinculada a otra cuenta."))
+                    error.code == "invalid_challenge" -> avisar(textoApp(R.string.base_0c938e5883, "El intento de vinculación ha caducado. Inténtalo de nuevo."))
+                    error.code == "invalid_identity" -> avisar(textoApp(R.string.base_d6498c9c86, "Google no pudo validar el acceso. Inténtalo de nuevo."))
+                    else -> avisar(textoApp(R.string.base_cfa04dc2c7, "No se pudo vincular Google. Inténtalo de nuevo."))
                 }
             } catch (error: CuentaRespuestaInvalidaException) {
-                avisar("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_f218c07a7a, "El servicio devolvió una respuesta no válida. Inténtalo de nuevo."))
             } catch (error: IOException) {
-                avisar("No hay conexión para vincular Google. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_d5c8c698e6, "No hay conexión para vincular Google. Inténtalo de nuevo."))
             } catch (error: Exception) {
-                avisar("No se pudo vincular Google. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_cfa04dc2c7, "No se pudo vincular Google. Inténtalo de nuevo."))
             } finally {
                 terminarOperacion()
             }
@@ -251,9 +253,9 @@ internal class CuentaViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: IOException) {
-                avisar("No hay conexión para cerrar sesión. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_26277652a1, "No hay conexión para cerrar sesión. Inténtalo de nuevo."))
             } catch (error: Exception) {
-                avisar("No se pudo cerrar sesión. Inténtalo de nuevo.")
+                avisar(textoApp(R.string.base_e4ca12d07b, "No se pudo cerrar sesión. Inténtalo de nuevo."))
             } finally {
                 terminarOperacion()
             }
@@ -273,12 +275,12 @@ internal class CuentaViewModel(
             almacen.borrar()
             borradoPendiente = false
             restauracionPendiente = false
-            avisar("Tu sesión se cerró. Puedes iniciar sesión de nuevo.")
+            avisar(textoApp(R.string.base_00c7a9ccd1, "Tu sesión se cerró. Puedes iniciar sesión de nuevo."))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             restauracionPendiente = true
-            falloRestauracion("No se pudo eliminar la sesión guardada. Inténtalo de nuevo.")
+            falloRestauracion(textoApp(R.string.base_e0c03e6bb9, "No se pudo eliminar la sesión guardada. Inténtalo de nuevo."))
         }
     }
 

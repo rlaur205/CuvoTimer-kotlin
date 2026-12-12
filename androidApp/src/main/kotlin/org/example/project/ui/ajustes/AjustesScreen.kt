@@ -1,5 +1,7 @@
 package org.example.project.ui.ajustes
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,10 +11,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,20 +41,32 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import org.example.project.ui.plumon.marcoPlumon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -70,19 +87,25 @@ import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.IdiomaAjuste
 import org.example.project.model.Sesion
 import org.example.project.platform.GuardarTextoExportable
-import androidx.compose.ui.text.intl.Locale
 import org.example.project.model.PrecisionAjuste
 import org.example.project.model.TamanoScramble
 import org.example.project.model.TemaRetro
 import org.example.project.platform.appVersionString
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.estiloCronometro
+import org.example.project.theme.familiaTitulos
+import org.example.project.theme.pesoTituloPantalla
+import org.example.project.theme.tamanoTituloPantalla
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveActionButton
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveSectionHeader
+import org.example.project.ui.components.EtiquetaHorizonte
+import org.example.project.ui.plumon.trazoPlumon
+import org.example.project.theme.BloqueTema
 import org.example.project.ui.components.AdaptiveSegmentedControl
 import org.example.project.ui.components.AdaptiveSwitch
 import org.example.project.ui.components.BrutalCard
@@ -122,6 +145,10 @@ fun AjustesScreen(
     sesionesExportables: List<Sesion> = emptyList(),
     guardarArchivo: GuardarTextoExportable? = null,
     cuenta: (@Composable () -> Unit)? = null,
+    onModoPlumon: () -> Unit = {},
+    onTemaPlumon: (TemaRetro) -> Unit = {},
+    onModoHorizonte: () -> Unit = {},
+    onTemaHorizonte: (TemaRetro) -> Unit = {},
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -135,9 +162,7 @@ fun AjustesScreen(
     var confirmarRestablecer by remember { mutableStateOf(false) }
     var mostrarExportarTiempos by remember { mutableStateOf(false) }
 
-    val enIngles = ajustes.idioma == IdiomaAjuste.ENGLISH ||
-        (ajustes.idioma == IdiomaAjuste.SISTEMA && Locale.current.language == "en")
-    val tituloTema = if (enIngles) "App Theme" else "Tema de la app"
+    val tituloTema = textoApp(R.string.base_tema_app, "Tema de la app")
     val temaSeleccionado = if (retro) {
         when (ajustes.temaRetro) {
             TemaRetro.SISTEMA -> null
@@ -151,14 +176,14 @@ fun AjustesScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(tema.fondo),
+            .then(if (tema.esHorizonte) Modifier else Modifier.background(tema.fondo)),
     ) {
         if (retro) {
             Text(
-                text = "Ajustes",
+                text = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
                 color = tema.texto,
-                fontSize = 33.sp,
-                fontWeight = FontWeight.Black,
+                fontSize = tema.tamanoTituloPantalla,
+                fontWeight = tema.pesoTituloPantalla,
                 letterSpacing = (-0.8).sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -167,16 +192,25 @@ fun AjustesScreen(
             )
         } else {
             Text(
-                text = "Ajustes",
+                text = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
                 color = tema.texto,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = tema.tamanoTituloPantalla,
+                fontFamily = tema.familiaTitulos,
+                fontWeight = tema.pesoTituloPantalla,
                 letterSpacing = (-0.6).sp,
                 maxLines = 1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = if (tema.esPlumon || tema.esHorizonte) 16.dp else 48.dp, bottom = 10.dp)
+                    .then(if (tema.esPlumon) Modifier.drawBehind {
+                        drawLine(
+                            color = if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1B5FD9),
+                            start = Offset(2.dp.toPx(), 6.dp.toPx()),
+                            end = Offset(2.dp.toPx(), size.height - 6.dp.toPx()),
+                            strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round,
+                        )
+                    }.padding(start = 12.dp) else Modifier),
             )
         }
 
@@ -191,8 +225,9 @@ fun AjustesScreen(
             // APARIENCIA
             item(key = "apariencia") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdaptiveSectionHeader("APARIENCIA", retroContainerColor = tema.retroLima)
-                    AdaptiveCard(radius = if (retro) 24.dp else 18.dp) {
+                    val tono = tema.estilo(BloqueTema.RECORDS).acento
+                    EncabezadoAjustes(textoApp(R.string.base_b5807b0dd8, "APARIENCIA"), tono, tema.retroLima)
+                    TarjetaAjustes(tono) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -202,8 +237,8 @@ fun AjustesScreen(
                         ) {
                             // 1. Idioma
                             FilaValorAdaptive(
-                                titulo = "Idioma",
-                                valor = ajustes.idioma.nombre,
+                                titulo = textoApp(R.string.base_d62a3259ec, "Idioma"),
+                                valor = nombreIdioma(ajustes.idioma),
                                 chevron = true,
                                 onClick = { mostrarSelectorIdioma = true },
                             )
@@ -217,39 +252,57 @@ fun AjustesScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = "Diseño de la app",
+                                    text = textoApp(R.string.base_fb7a5a7d48, "Diseño de la app"),
                                     color = tema.texto,
                                     fontSize = 15.sp,
                                     fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    DisenoPreviewCard(
-                                        titulo = "Clásico",
-                                        esRetroCard = false,
-                                        seleccionada = !ajustes.modoRetro,
-                                        onClick = { onModoRetro(false) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    DisenoPreviewCard(
-                                        titulo = "Retro",
-                                        esRetroCard = true,
-                                        seleccionada = ajustes.modoRetro,
-                                        onClick = { onModoRetro(true) },
-                                        modifier = Modifier.weight(1f),
-                                    )
+                                val configuracion = LocalConfiguration.current
+                                val columnas = if (configuracion.fontScale >= 1.3f || configuracion.screenWidthDp < 350) 1 else 2
+                                val oscuroSistema = isSystemInDarkTheme()
+                                val nombres = listOf(textoApp(R.string.base_64811355f3, "Clásico"), "Retro", "Horizonte", "Plumón")
+                                val seleccionadas = listOf(!ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon, ajustes.modoRetro, ajustes.modoHorizonte, ajustes.modoPlumon)
+                                val acciones: List<() -> Unit> = listOf({ onModoRetro(false) }, { onModoRetro(true) }, onModoHorizonte, onModoPlumon)
+                                val oscuras = listOf(
+                                    if (ajustes.temaDelSistema) oscuroSistema else ajustes.temaElegido.esOscuro,
+                                    when (ajustes.temaRetro) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
+                                    when (ajustes.temaHorizonte) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
+                                    when (ajustes.temaPlumon) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
+                                )
+                                nombres.indices.chunked(columnas).forEach { indices ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        indices.forEach { indice ->
+                                            DisenoPreviewCard(
+                                                titulo = nombres[indice],
+                                                esRetroCard = indice == 1,
+                                                esHorizonteCard = indice == 2,
+                                                esPlumonCard = indice == 3,
+                                                oscura = oscuras[indice],
+                                                seleccionada = seleccionadas[indice],
+                                                onClick = acciones[indice],
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             if (!retro) DivisorAdaptive()
 
-                            FilaValorAdaptive(
-                                titulo = tituloTema,
-                                valor = nombreTema(temaSeleccionado, enIngles),
-                                chevron = true,
-                                onClick = { mostrarSelectorTema = true },
-                            )
+                            when {
+                                ajustes.modoPlumon -> SelectorVarianteTema(
+                                    textoApp(R.string.base_apariencia_plumon, "Apariencia de Plumón"),
+                                    ajustes.temaPlumon,
+                                    onTemaPlumon,
+                                )
+                                ajustes.modoHorizonte -> SelectorVarianteTema(tituloTema, ajustes.temaHorizonte, onTemaHorizonte)
+                                ajustes.modoRetro -> SelectorVarianteTema(tituloTema, ajustes.temaRetro, onTemaRetro)
+                                else -> FilaValorAdaptive(
+                                    titulo = tituloTema,
+                                    valor = nombreTema(temaSeleccionado),
+                                    chevron = true,
+                                    onClick = { mostrarSelectorTema = true },
+                                )
+                            }
                         }
                     }
                 }
@@ -258,8 +311,9 @@ fun AjustesScreen(
             // TEXTO
             item(key = "texto") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdaptiveSectionHeader("TEXTO", retroContainerColor = tema.retroLila)
-                    AdaptiveCard(radius = if (retro) 24.dp else 18.dp) {
+                    val tono = if (tema.esOscuro) Color(0xFFFFC75F) else Color(0xFF9A4D00)
+                    EncabezadoAjustes(textoApp(R.string.base_134e6ba128, "TEXTO"), tono, tema.retroLila)
+                    TarjetaAjustes(tono) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -267,15 +321,15 @@ fun AjustesScreen(
                             verticalArrangement = Arrangement.spacedBy(if (retro) 16.dp else 0.dp),
                         ) {
                             FilaToggleAdaptive(
-                                titulo = "Mostrar scramble",
+                                titulo = textoApp(R.string.base_bd6d0f9706, "Mostrar scramble"),
                                 subtitulo = null,
                                 checked = ajustes.mostrarScramble,
                                 onCheckedChange = onMostrarScramble,
                             )
                             if (!retro) DivisorAdaptive()
                             FilaValorAdaptive(
-                                titulo = "Fuente del scramble",
-                                valor = ajustes.fuenteScramble.nombre,
+                                titulo = textoApp(R.string.base_2354b5dc51, "Fuente del scramble"),
+                                valor = nombreFuente(ajustes.fuenteScramble),
                                 chevron = true,
                                 onClick = { mostrarSelectorFuenteScramble = true },
                             )
@@ -287,7 +341,7 @@ fun AjustesScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = "Tamaño del scramble",
+                                    text = textoApp(R.string.base_de46b45704, "Tamaño del scramble"),
                                     color = tema.texto,
                                     fontSize = 15.sp,
                                     fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -296,7 +350,7 @@ fun AjustesScreen(
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TamanoScramble.entries.forEach { t ->
                                             BrutalOptionChip(
-                                                label = t.nombre,
+                                                label = nombreTamano(t),
                                                 activo = t == ajustes.tamanoScramble,
                                                 onClick = { onTamanoScramble(t) },
                                                 modifier = Modifier.weight(1f),
@@ -315,7 +369,7 @@ fun AjustesScreen(
                                         TamanoScramble.entries.forEach { t ->
                                             val activo = t == ajustes.tamanoScramble
                                             Text(
-                                                text = t.nombre,
+                                                text = nombreTamano(t),
                                                 color = if (activo) tema.acento else tema.textoSecundario,
                                                 fontSize = 12.sp,
                                                 fontWeight = if (activo) FontWeight.SemiBold else FontWeight.SemiBold,
@@ -359,8 +413,9 @@ fun AjustesScreen(
             // TEMPORIZADOR
             item(key = "temporizador") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdaptiveSectionHeader("TEMPORIZADOR", retroContainerColor = tema.retroMenta)
-                    AdaptiveCard(radius = if (retro) 24.dp else 18.dp) {
+                    val tono = tema.estilo(BloqueTema.PROMEDIOS).acento
+                    EncabezadoAjustes(textoApp(R.string.base_0f53992d46, "TEMPORIZADOR"), tono, tema.retroMenta)
+                    TarjetaAjustes(tono) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -375,7 +430,7 @@ fun AjustesScreen(
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(
-                                        text = "Tamaño del timer",
+                                        text = textoApp(R.string.base_71fcf6236c, "Tamaño del timer"),
                                         color = tema.texto,
                                         fontSize = 15.sp,
                                         fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -414,14 +469,7 @@ fun AjustesScreen(
                                     val monoFont = LocalMonoFont.current
                                     Text(
                                         text = ajustes.precision.ejemplo,
-                                        style = ajustes.fuenteTimer.textStyle(
-                                            sizeSp = animatedTimerPreviewSp,
-                                            monoFontOverride = monoFont,
-                                        ).let { base ->
-                                            if (retro && ajustes.fuenteTimer == FuenteTimerAjuste.PREDETERMINADO) {
-                                                base.copy(fontFamily = monoFont, fontWeight = FontWeight.ExtraBold)
-                                            } else base
-                                        },
+                                        style = ajustes.fuenteTimer.estiloCronometro(tema, animatedTimerPreviewSp, monoFont),
                                         color = tema.texto,
                                         maxLines = 1,
                                     )
@@ -429,14 +477,14 @@ fun AjustesScreen(
                             }
                             if (!retro) DivisorAdaptive()
                             FilaValorAdaptive(
-                                titulo = "Fuente del timer",
-                                valor = ajustes.fuenteTimer.nombre,
+                                titulo = textoApp(R.string.base_0e640267cc, "Fuente del timer"),
+                                valor = nombreFuente(ajustes.fuenteTimer),
                                 chevron = true,
                                 onClick = { mostrarSelectorFuenteTimer = true },
                             )
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
-                                titulo = "Inspección de 15 s",
+                                titulo = textoApp(R.string.base_7432bd76df, "Inspección de 15 s"),
                                 subtitulo = null,
                                 checked = ajustes.inspeccion15s,
                                 onCheckedChange = onInspeccion15s,
@@ -444,7 +492,7 @@ fun AjustesScreen(
                             if (ajustes.inspeccion15s) {
                                 if (!retro) DivisorAdaptive()
                                 FilaToggleAdaptive(
-                                    titulo = "Avisos visuales a los 8 y 12 s",
+                                    titulo = textoApp(R.string.base_0d66f0371e, "Avisos visuales a los 8 y 12 s"),
                                     subtitulo = null,
                                     checked = ajustes.avisosInspeccion,
                                     onCheckedChange = onAvisosInspeccion,
@@ -452,14 +500,14 @@ fun AjustesScreen(
                             }
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
-                                titulo = "Ocultar tiempo al correr",
+                                titulo = textoApp(R.string.base_8855d39eb3, "Ocultar tiempo al correr"),
                                 subtitulo = null,
                                 checked = ajustes.ocultarTiempoCorriendo,
                                 onCheckedChange = onOcultarTiempoCorriendo,
                             )
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
-                                titulo = "Mantener para iniciar",
+                                titulo = textoApp(R.string.base_79bc11a259, "Mantener para iniciar"),
                                 subtitulo = null,
                                 checked = ajustes.mantenerParaIniciar,
                                 onCheckedChange = onMantenerParaIniciar,
@@ -474,7 +522,7 @@ fun AjustesScreen(
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(
-                                        text = "Tiempo de espera",
+                                        text = textoApp(R.string.base_4b23419cfd, "Tiempo de espera"),
                                         color = tema.texto,
                                         fontSize = 15.sp,
                                         fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -507,7 +555,7 @@ fun AjustesScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = "Color al estar listo",
+                                    text = textoApp(R.string.base_9041d7e36c, "Color al estar listo"),
                                     color = tema.texto,
                                     fontSize = 15.sp,
                                     fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -587,7 +635,7 @@ fun AjustesScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = "Precisión",
+                                    text = textoApp(R.string.base_precision, "Precisión"),
                                     color = tema.texto,
                                     fontSize = 15.sp,
                                     fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
@@ -611,7 +659,7 @@ fun AjustesScreen(
                             }
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
-                                titulo = "Vibración",
+                                titulo = textoApp(R.string.base_vibracion, "Vibración"),
                                 subtitulo = null,
                                 checked = ajustes.vibracion,
                                 onCheckedChange = onVibracion,
@@ -624,8 +672,9 @@ fun AjustesScreen(
             // DATOS
             item(key = "datos") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdaptiveSectionHeader("DATOS", retroContainerColor = tema.retroCielo)
-                    AdaptiveCard(radius = if (retro) 24.dp else 18.dp) {
+                    val tono = tema.estilo(BloqueTema.PROGRESO).acento
+                    EncabezadoAjustes(textoApp(R.string.base_5c3513f661, "DATOS"), tono, tema.retroCielo)
+                    TarjetaAjustes(tono) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -634,7 +683,7 @@ fun AjustesScreen(
                         ) {
                             if (guardarArchivo != null) {
                                 FilaValorAdaptive(
-                                    titulo = "Exportar tiempos",
+                                    titulo = textoApp(R.string.base_8c1e61c21a, "Exportar tiempos"),
                                     valor = "JSON, CSV",
                                     chevron = true,
                                     onClick = { mostrarExportarTiempos = true },
@@ -642,7 +691,7 @@ fun AjustesScreen(
                                 if (!retro) DivisorAdaptive()
                             }
                             FilaValorAdaptive(
-                                titulo = "Importar tiempos",
+                                titulo = textoApp(R.string.base_163047ff71, "Importar tiempos"),
                                 valor = "",
                                 chevron = true,
                                 onClick = { mostrarImportarTiempos = true },
@@ -655,8 +704,9 @@ fun AjustesScreen(
             // ACERCA DE
             item(key = "acerca") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AdaptiveSectionHeader("ACERCA DE", retroContainerColor = tema.retroCoral)
-                    AdaptiveCard(radius = if (retro) 24.dp else 18.dp) {
+                    val tono = tema.estilo(BloqueTema.RECORDS).acento
+                    EncabezadoAjustes(textoApp(R.string.base_fd34968016, "ACERCA DE"), tono, tema.retroCoral)
+                    TarjetaAjustes(tono) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -669,7 +719,7 @@ fun AjustesScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Text("Versión", color = tema.texto, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(textoApp(R.string.base_cc72c727a5, "Versión"), color = tema.texto, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                                     Text(
                                         text = appVersionString(),
                                         fontFamily = LocalMonoFont.current,
@@ -679,15 +729,15 @@ fun AjustesScreen(
                                     )
                                 }
                                 FilaValorAdaptive(
-                                    titulo = "Licencias de terceros",
+                                    titulo = textoApp(R.string.base_361116e169, "Licencias de terceros"),
                                     valor = "",
                                     chevron = true,
                                     onClick = { mostrarLicencias = true },
                                 )
                             } else {
-                                FilaValorAdaptive(titulo = "Versión", valor = appVersionString(), onClick = null)
+                                FilaValorAdaptive(titulo = textoApp(R.string.base_cc72c727a5, "Versión"), valor = appVersionString(), onClick = null)
                                 DivisorAdaptive()
-                                FilaValorAdaptive(titulo = "Licencias de terceros", valor = "", chevron = true, onClick = { mostrarLicencias = true })
+                                FilaValorAdaptive(titulo = textoApp(R.string.base_361116e169, "Licencias de terceros"), valor = "", chevron = true, onClick = { mostrarLicencias = true })
                                 DivisorAdaptive()
                                 Box(
                                     modifier = Modifier
@@ -696,14 +746,14 @@ fun AjustesScreen(
                                         .padding(horizontal = 16.dp, vertical = 15.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text("Restablecer ajustes", color = tema.colorPeligro, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(textoApp(R.string.base_1d5b15487c, "Restablecer ajustes"), color = tema.colorPeligro, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                     }
                     if (retro) {
                         AdaptiveActionButton(
-                            texto = "Restablecer ajustes",
+                            texto = textoApp(R.string.base_1d5b15487c, "Restablecer ajustes"),
                             containerColor = tema.retroCoral,
                             textColor = tema.retroTintaOscura,
                             onClick = { confirmarRestablecer = true },
@@ -718,9 +768,11 @@ fun AjustesScreen(
 
     if (mostrarSelectorTema) {
         TemaSelectorSheet(
-            temaElegido = temaSeleccionado,
+            temaElegido = if (ajustes.modoHorizonte) when (ajustes.temaHorizonte) { TemaRetro.SISTEMA -> null; TemaRetro.CLARO -> TemaApp.CLARO; TemaRetro.OSCURO -> TemaApp.OSCURO } else temaSeleccionado,
             onSelect = { opcion ->
-                if (retro) {
+                if (ajustes.modoHorizonte) {
+                    onTemaHorizonte(when (opcion) { null -> TemaRetro.SISTEMA; TemaApp.OSCURO -> TemaRetro.OSCURO; else -> TemaRetro.CLARO })
+                } else if (retro) {
                     onTemaRetro(when (opcion) {
                         null -> TemaRetro.SISTEMA
                         TemaApp.OSCURO -> TemaRetro.OSCURO
@@ -732,17 +784,16 @@ fun AjustesScreen(
                 }
             },
             onDismiss = { mostrarSelectorTema = false },
-            enIngles = enIngles,
         )
     }
     if (mostrarSelectorIdioma) {
         IdiomaSelectorSheet(ajustes.idioma, onIdioma) { mostrarSelectorIdioma = false }
     }
     if (mostrarSelectorFuenteScramble) {
-        FuenteSelectorSheet("Fuente del scramble", FuenteScrambleAjuste.entries, ajustes.fuenteScramble, "R U2 F′", onFuenteScramble) { mostrarSelectorFuenteScramble = false }
+        FuenteSelectorSheet(textoApp(R.string.base_2354b5dc51, "Fuente del scramble"), FuenteScrambleAjuste.entries, ajustes.fuenteScramble, "R U2 F′", onFuenteScramble) { mostrarSelectorFuenteScramble = false }
     }
     if (mostrarSelectorFuenteTimer) {
-        FuenteSelectorSheet("Fuente del timer", FuenteTimerAjuste.entries, ajustes.fuenteTimer, ajustes.precision.ejemplo, onFuenteTimer) { mostrarSelectorFuenteTimer = false }
+        FuenteSelectorSheet(textoApp(R.string.base_0e640267cc, "Fuente del timer"), FuenteTimerAjuste.entries, ajustes.fuenteTimer, ajustes.precision.ejemplo, onFuenteTimer) { mostrarSelectorFuenteTimer = false }
     }
     if (mostrarLicencias) {
         LicenciasSheet { mostrarLicencias = false }
@@ -765,8 +816,8 @@ fun AjustesScreen(
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
-            title = { Text("¿Restablecer los ajustes?", fontWeight = FontWeight.Bold) },
-            text = { Text("Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.") },
+            title = { Text(textoApp(R.string.base_fd3986c38a, "¿Restablecer los ajustes?"), fontWeight = FontWeight.Bold) },
+            text = { Text(textoApp(R.string.base_9df05bb866, "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -774,12 +825,12 @@ fun AjustesScreen(
                         confirmarRestablecer = false
                     },
                 ) {
-                    Text("Restablecer", color = tema.colorPeligro, fontWeight = FontWeight.Bold)
+                    Text(textoApp(R.string.base_7c0341a497, "Restablecer"), color = tema.colorPeligro, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarRestablecer = false }) {
-                    Text("Cancelar", color = tema.textoSecundario)
+                    Text(textoApp(R.string.base_847607d75e, "Cancelar"), color = tema.textoSecundario)
                 }
             },
         )
@@ -794,6 +845,9 @@ fun AjustesScreen(
 private fun DisenoPreviewCard(
     titulo: String,
     esRetroCard: Boolean,
+    esHorizonteCard: Boolean = false,
+    esPlumonCard: Boolean = false,
+    oscura: Boolean,
     seleccionada: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -807,6 +861,7 @@ private fun DisenoPreviewCard(
         targetValue = when {
             seleccionada && retro && tema.esOscuro -> tema.retroLima
             seleccionada && retro -> tema.retroTintaOscura
+            seleccionada && tema.esPlumon -> if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1761D9)
             seleccionada -> tema.acento
             retro -> tema.bordeBrutal.copy(alpha = 0.7f)
             else -> tema.linea.copy(alpha = 0.75f)
@@ -827,40 +882,90 @@ private fun DisenoPreviewCard(
             .clip(shape)
             .background(footerBg)
             .border(borderWidth, borderColor, shape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .selectable(selected = seleccionada, role = Role.RadioButton, interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
         // Ilustración superior
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(92.dp)
                 .padding(5.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .aspectRatio(1.55f)
+                .clip(RoundedCornerShape(10.dp))
+                .clearAndSetSemantics {},
         ) {
-            if (!esRetroCard) {
+            if (esPlumonCard) {
+                val ink = if (oscura) Color(0xFFF5F5F2) else Color(0xFF111111)
+                val verde = if (oscura) Color(0xFF42D682) else Color(0xFF128044)
+                val rojo = if (oscura) Color(0xFFFF595C) else Color(0xFFD92B2B)
+                val azul = if (oscura) Color(0xFF60A5FA) else Color(0xFF1B5FD9)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(if (oscura) Color.Black else Color.White)
+                    val stroke = Stroke(width = 2.dp.toPx())
+                    drawRoundRect(ink, topLeft = Offset(size.width * .1f, size.height * .12f),
+                        size = Size(size.width * .8f, size.height * .18f), cornerRadius = CornerRadius(8.dp.toPx()), style = stroke)
+                    drawRoundRect(ink, topLeft = Offset(size.width * .11f, size.height * .73f),
+                        size = Size(size.width * .78f, size.height * .18f), cornerRadius = CornerRadius(8.dp.toPx()), style = stroke)
+                    drawOval(verde, topLeft = Offset(size.width * .23f, size.height * .35f),
+                        size = Size(size.width * .42f, size.height * .31f), style = stroke)
+                    drawOval(azul, topLeft = Offset(size.width * .15f, size.height * .77f),
+                        size = Size(size.width * .1f, size.height * .1f), style = Stroke(width = 1.6.dp.toPx()))
+                    drawLine(rojo, Offset(size.width * .67f, size.height * .63f), Offset(size.width * .81f, size.height * .63f), strokeWidth = 2.dp.toPx())
+                }
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("8.42", color = verde, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("9.15", color = rojo, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            } else if (esHorizonteCard) {
+                val textura = ImageBitmap.imageResource(R.drawable.horizonte_textura_pincel)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        if (oscura) listOf(Color(0xFF0B112E), Color(0xFF18133B), Color(0xFF241242))
+                        else listOf(Color(0xFFF0B9A7), Color(0xFFE3C6CB), Color(0xFFC6B0DC)),
+                    ))
+                    val destino = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+                    drawImage(textura, dstSize = destino, alpha = if (oscura) .86f else .72f,
+                        blendMode = BlendMode.Overlay, filterQuality = FilterQuality.Medium)
+                    drawImage(textura, dstSize = destino, alpha = if (oscura) .62f else .52f,
+                        blendMode = BlendMode.Softlight, filterQuality = FilterQuality.Medium)
+                    drawCircle(if (oscura) Color(0xFFFFC75F) else Color(0xFF9A4D00), radius = 10.dp.toPx(), center = Offset(size.width * .74f, size.height * .62f), alpha = .78f)
+                    val lejano = Path().apply {
+                        moveTo(0f, size.height); lineTo(0f, size.height * .74f)
+                        quadraticTo(size.width * .45f, size.height * .56f, size.width, size.height * .68f)
+                        lineTo(size.width, size.height); close()
+                    }
+                    drawPath(lejano, if (oscura) Color(0xFFD2C4FF) else Color(0xFF4D3494), alpha = .48f)
+                    val cercano = Path().apply {
+                        moveTo(0f, size.height); lineTo(0f, size.height * .82f)
+                        quadraticTo(size.width * .62f, size.height * .70f, size.width, size.height * .84f)
+                        lineTo(size.width, size.height); close()
+                    }
+                    drawPath(cercano, if (oscura) Color(0xFF0C102B) else Color(0xFF262B52), alpha = .58f)
+                }
+                Text("8.42", modifier = Modifier.align(Alignment.Center).offset(y = (-14).dp), color = if (oscura) Color(0xFFFAF6EC) else Color(0xFF17142E), fontSize = 20.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+            } else if (!esRetroCard) {
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF0E172A)),
+                        .background(if (oscura) Color(0xFF141A29) else Color(0xFFDEE8F2)),
                 ) {
                     val padX = size.width * 0.13f
                     val padY = size.height * 0.15f
                     val cardW = size.width - padX * 2f
                     val cardH = size.height - padY * 2f
                     drawRoundRect(
-                        color = Color(0xFF1A2842),
+                        color = if (oscura) Color(0xFF212B40) else Color(0xFFF0F5FA),
                         topLeft = Offset(padX, padY),
                         size = Size(cardW, cardH),
                         cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
                     )
                     drawRoundRect(
-                        color = Color(0xFF334B73),
+                        color = if (oscura) Color(0xFF3D4F6B) else Color(0xFFB8CADB),
                         topLeft = Offset(padX, padY),
                         size = Size(cardW, cardH),
                         cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
                         style = Stroke(width = 1.2.dp.toPx()),
                     )
-                    val waveColors = listOf(Color(0xFF4F7AB5), Color(0xFF8AB4E8), Color(0xFF6B98D1))
+                    val waveColors = if (oscura) listOf(Color(0xFF3D4F6B), Color(0xFF9EB8D9), Color(0xFF5E85B8)) else listOf(Color(0xFFB8CADB), Color(0xFF2E4566), Color(0xFF4D7DB3))
                     waveColors.forEachIndexed { idx, col ->
                         val baseY = size.height * (0.38f + idx * 0.12f)
                         val leftX = padX + cardW * 0.17f
@@ -886,8 +991,8 @@ private fun DisenoPreviewCard(
                     }
                 }
             } else {
-                val canvasBg = if (tema.esOscuro) Color(0xFF050505) else Color(0xFFF6F0DD)
-                val dotColor = if (tema.esOscuro) Color(0xFF282828) else Color(0xFFDDD5BC)
+                val canvasBg = if (oscura) Color(0xFF050505) else Color(0xFFF6F0DD)
+                val dotColor = if (oscura) Color(0xFF282828) else Color(0xFFDDD5BC)
                 val ink = Color(0xFF1D2520)
                 Canvas(
                     modifier = Modifier
@@ -914,7 +1019,7 @@ private fun DisenoPreviewCard(
                     val lw = size.width * 0.48f
                     val lh = size.height * 0.60f
                     drawRoundRect(
-                        color = if (tema.esOscuro) Color(0xFF363636) else ink,
+                        color = if (oscura) Color(0xFF363636) else ink,
                         topLeft = Offset(lx + 2.dp.toPx(), ly + 2.5.dp.toPx()),
                         size = Size(lw, lh),
                         cornerRadius = CornerRadius(r, r),
@@ -950,7 +1055,7 @@ private fun DisenoPreviewCard(
                     val ow = size.width * 0.36f
                     val oh = size.height * 0.52f
                     drawRoundRect(
-                        color = if (tema.esOscuro) Color(0xFF363636) else ink,
+                        color = if (oscura) Color(0xFF363636) else ink,
                         topLeft = Offset(ox + 2.dp.toPx(), oy + 2.5.dp.toPx()),
                         size = Size(ow, oh),
                         cornerRadius = CornerRadius(r, r),
@@ -1014,6 +1119,7 @@ private fun DisenoPreviewCard(
                 !seleccionada -> Color.Transparent
                 retro && tema.esOscuro -> tema.retroLima
                 retro -> tema.retroTintaOscura
+                tema.esPlumon -> if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1761D9)
                 else -> tema.acento
             }
             val checkTint = when {
@@ -1124,7 +1230,7 @@ private fun FilaToggleAdaptive(
             Text(
                 text = titulo,
                 color = tema.texto,
-                fontSize = 15.sp,
+                fontSize = if (tema.esPlumon || tema.esHorizonte) 16.sp else 15.sp,
                 fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
             )
             if (subtitulo != null) {
@@ -1137,6 +1243,71 @@ private fun FilaToggleAdaptive(
             }
         }
         AdaptiveSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SelectorVarianteTema(titulo: String, actual: TemaRetro, onSelect: (TemaRetro) -> Unit) {
+    val tema = LocalTemaApp.current
+    val forma = RoundedCornerShape(9.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(titulo, color = tema.texto, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(TemaRetro.CLARO, TemaRetro.OSCURO, TemaRetro.SISTEMA).forEach { opcion ->
+                val activo = actual == opcion
+                val nombre = when (opcion) {
+                    TemaRetro.CLARO -> nombreTema(TemaApp.CLARO)
+                    TemaRetro.OSCURO -> nombreTema(TemaApp.OSCURO)
+                    TemaRetro.SISTEMA -> textoApp(R.string.base_idioma_sistema, "Sistema")
+                }
+                val relleno = when {
+                    !activo || tema.esPlumon -> tema.superficie
+                    tema.esRetro -> tema.retroLima
+                    else -> tema.acento
+                }
+                val borde = when {
+                    tema.esRetro -> tema.bordeBrutal
+                    activo -> tema.acento
+                    else -> tema.linea
+                }
+                val tinta = when {
+                    !activo -> tema.texto
+                    tema.esPlumon -> tema.acento
+                    tema.esRetro -> tema.retroTintaOscura
+                    else -> tema.textoSobreAcento
+                }
+                Box(
+                    Modifier.weight(1f)
+                        .heightIn(min = 44.dp)
+                        .background(relleno, forma)
+                        .then(if (tema.esPlumon) Modifier.marcoPlumon(borde, 2.dp, 9.dp)
+                        else Modifier.border(if (tema.esRetro) 1.7.dp else 1.dp, borde, forma))
+                        .clip(forma)
+                        .selectable(selected = activo, role = Role.RadioButton) { onSelect(opcion) }
+                        .padding(horizontal = 3.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (LocalDensity.current.fontScale < 1.3f) {
+                            val icono = when (opcion) {
+                                TemaRetro.CLARO -> AppIcons.Sun
+                                TemaRetro.OSCURO -> AppIcons.Moon
+                                TemaRetro.SISTEMA -> AppIcons.SystemAppearance
+                            }
+                            Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(14.dp))
+                        }
+                        Text(nombre, color = tinta, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold,
+                            maxLines = 2, fontSize = if (tema.esPlumon || tema.esHorizonte) 14.sp else 13.sp)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1204,7 +1375,7 @@ private fun FilaValorAdaptive(
             Text(
                 text = titulo,
                 color = tema.texto,
-                fontSize = 15.sp,
+                fontSize = if (tema.esPlumon || tema.esHorizonte) 16.sp else 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
@@ -1212,7 +1383,7 @@ private fun FilaValorAdaptive(
                 Text(
                     text = valor,
                     color = tema.textoSecundario,
-                    fontSize = 14.sp,
+                    fontSize = if (tema.esPlumon || tema.esHorizonte) 15.sp else 14.sp,
                 )
             }
             if (bloqueada) {
@@ -1226,12 +1397,57 @@ private fun FilaValorAdaptive(
 }
 
 @Composable
+internal fun EncabezadoAjustes(titulo: String, tono: Color, colorRetro: Color) {
+    val tema = LocalTemaApp.current
+    when {
+        tema.esHorizonte -> EtiquetaHorizonte(titulo, tono)
+        tema.esPlumon -> Text(
+            titulo.lowercase().replaceFirstChar { it.titlecase() },
+            color = tema.texto,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = tema.familiaTitulos,
+        )
+        tema.esRetro -> AdaptiveSectionHeader(titulo, retroContainerColor = colorRetro)
+        else -> Text(
+            titulo.uppercase(),
+            modifier = Modifier.padding(start = 20.dp),
+            color = tema.texto,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+internal fun TarjetaAjustes(
+    tono: Color,
+    onClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val tema = LocalTemaApp.current
+    AdaptiveCard(
+        modifier = if (tema.esHorizonte) Modifier.clip(RoundedCornerShape(11.dp)).drawWithContent {
+            drawContent()
+            drawRect(tono.copy(alpha = .64f), size = Size(size.width, 2.dp.toPx()))
+        } else Modifier,
+        radius = if (tema.esHorizonte) 11.dp else if (tema.esRetro) 24.dp else 18.dp,
+        onClick = onClick,
+        content = content,
+    )
+}
+
+@Composable
 private fun DivisorAdaptive() {
     val tema = LocalTemaApp.current
-    HorizontalDivider(
-        color = tema.linea.copy(alpha = 0.45f),
-        modifier = Modifier.padding(start = 16.dp),
-    )
+    if (tema.esPlumon) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(5.dp).trazoPlumon(tema.linea, 1.35.dp))
+    } else {
+        HorizontalDivider(
+            color = tema.linea.copy(alpha = if (tema.esHorizonte) .32f else .6f),
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
 }
 
 @Composable

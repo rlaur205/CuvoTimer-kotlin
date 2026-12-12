@@ -1,5 +1,8 @@
 package org.example.project.ui.estadisticas
 
+import org.example.project.R
+import org.example.project.platform.textoApp
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -63,13 +66,17 @@ fun GraficoProgresoCanvas(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = if (retro) "SIN TIEMPOS VÁLIDOS PARA GRAFICAR" else "Sin tiempos válidos para mostrar",
+                text = if (retro) textoApp(R.string.practica_sin_tiempos_validos_para_mostrar_92e01, "Sin tiempos válidos para mostrar").uppercase() else textoApp(R.string.practica_sin_tiempos_validos_para_mostrar_92e01, "Sin tiempos válidos para mostrar"),
                 fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
                 fontWeight = if (retro) FontWeight.Bold else FontWeight.SemiBold,
                 color = tema.textoSecundario,
                 fontSize = if (retro) 12.sp else 14.sp,
             )
         }
+        return
+    }
+    if (tema.esPlumon) {
+        GraficoProgresoPlumon(puntos, modifier)
         return
     }
 

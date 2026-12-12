@@ -1,11 +1,19 @@
 package org.example.project.ui.estadisticas
 
+import org.example.project.R
+import org.example.project.platform.textoApp
+
+import android.widget.Toast
+
+import org.example.project.ui.plumon.marcoPlumon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +22,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,13 +42,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,10 +63,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.example.project.domain.ResultadoPB
+import org.example.project.domain.ResultadoPromedio
 import org.example.project.domain.avg
 import org.example.project.domain.desviacion
 import org.example.project.domain.extremosDePromedio
+import org.example.project.domain.exportacion.exportarTextoPromedio
 import org.example.project.domain.formatoPromedio
 import org.example.project.domain.mediaTotal
 import org.example.project.domain.mejorTiempo
@@ -59,18 +78,28 @@ import org.example.project.domain.mo3
 import org.example.project.domain.pbAvg
 import org.example.project.domain.pbMo3
 import org.example.project.domain.peorTiempo
+import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.Tiempo
 import org.example.project.theme.BloqueTema
+import org.example.project.theme.EstiloBloqueTema
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.familiaTitulos
+import org.example.project.theme.pesoTituloPantalla
+import org.example.project.theme.tamanoTituloPantalla
+import org.example.project.ui.plumon.circuloPlumon
+import org.example.project.ui.plumon.trazoPlumon
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.compartir.compartirImagenPromedio
+import org.example.project.ui.compartir.compartirTextoPromedio
 import org.example.project.ui.components.AdaptiveEmptyState
 import org.example.project.ui.components.BloqueEstadisticoCard
 import org.example.project.ui.components.BrutalCard
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.EncabezadoBloqueEstadistico
+import org.example.project.ui.components.EtiquetaHorizonte
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.rememberBrutalPressOffset
@@ -84,7 +113,10 @@ import org.example.project.ui.tiempos.TiempoRowRetroCard
 private data class DetallePromedioState(
     val titulo: String,
     val tiempos: List<Tiempo>,
+    val resultado: ResultadoPromedio,
+    val cantidadAo: Int?,
     val mostrarExtremos: Boolean,
+    val esRecord: Boolean = false,
 )
 
 private data class MetricaItem(
@@ -105,6 +137,7 @@ fun EstadisticasScreen(
     nombreSesion: String,
     modifier: Modifier = Modifier,
     categoriaSesion: String = "3x3",
+    fuenteTimer: FuenteTimerAjuste = FuenteTimerAjuste.PREDETERMINADO,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -118,7 +151,7 @@ fun EstadisticasScreen(
 
     val promediosActuales = remember(tiempos) {
         buildList {
-            add(MetricaItem("Último", tiempos.lastOrNull()?.texto(largo = false) ?: "—"))
+            add(MetricaItem(textoApp(R.string.practica_ultimo_476ee, "Último"), tiempos.lastOrNull()?.texto(largo = false) ?: "—"))
             add(
                 MetricaItem(
                     titulo = "Mo3",
@@ -128,6 +161,8 @@ fun EstadisticasScreen(
                         detalleHoja = DetallePromedioState(
                             titulo = "Mo3",
                             tiempos = tiempos.takeLast(3),
+                            resultado = mo3(tiempos),
+                            cantidadAo = null,
                             mostrarExtremos = false,
                         )
                     },
@@ -143,6 +178,8 @@ fun EstadisticasScreen(
                             detalleHoja = DetallePromedioState(
                                 titulo = "Ao$n",
                                 tiempos = tiempos.takeLast(n),
+                                resultado = avg(tiempos, n),
+                                cantidadAo = n,
                                 mostrarExtremos = true,
                             )
                         },
@@ -172,20 +209,22 @@ fun EstadisticasScreen(
                             detalleHoja = DetallePromedioState(
                                 titulo = titulo,
                                 tiempos = pb.tiempos,
+                                resultado = pb.resultado,
+                                cantidadAo = if (esAo) pb.tiempos.size else null,
                                 mostrarExtremos = esAo,
+                                esRecord = true,
                             )
                         },
                     ),
                 )
             }
-            add(MetricaItem("Desviación", desviacionStr))
+            add(MetricaItem(textoApp(R.string.practica_desviacion_b04ff, "Desviación"), desviacionStr))
         }
     }
 
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .background(tema.fondo),
+            .fillMaxSize(),
     ) {
         if (retro) {
             Row(
@@ -197,10 +236,10 @@ fun EstadisticasScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Estadísticas",
+                    text = textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"),
                     color = tema.texto,
-                    fontSize = 33.sp,
-                    fontWeight = FontWeight.Black,
+                    fontSize = tema.tamanoTituloPantalla,
+                    fontWeight = tema.pesoTituloPantalla,
                     letterSpacing = (-0.8).sp,
                     maxLines = 1,
                 )
@@ -221,26 +260,48 @@ fun EstadisticasScreen(
                     )
                 }
             }
-        } else {
-            Box(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().height(52.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Estadísticas",
-                    color = tema.texto,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+        } else if (tema.esPlumon) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(end = 5.dp).size(5.dp, 25.dp).trazoPlumon(tema.acento, 2.7.dp, vertical = true))
+                Text(textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"), modifier = Modifier.weight(1f), color = tema.texto,
+                    fontFamily = tema.familiaTitulos, fontSize = tema.tamanoTituloPantalla, fontWeight = tema.pesoTituloPantalla, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(categoriaSesion, color = tema.texto, fontFamily = tema.familiaTitulos, fontSize = 15.sp, fontWeight = tema.pesoTituloPantalla)
+                    Box(Modifier.size(24.dp, 4.dp).trazoPlumon(tema.acento))
+                }
             }
+        } else if (tema.esHorizonte) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"),
+                    modifier = Modifier.weight(1f), color = tema.texto, fontSize = tema.tamanoTituloPantalla,
+                    fontWeight = tema.pesoTituloPantalla, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(categoriaSesion, color = tema.estilo(BloqueTema.RECORDS).acento, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.background(tema.superficie, RoundedCornerShape(8.dp))
+                        .border(1.dp, tema.estilo(BloqueTema.RECORDS).acento.copy(alpha = .5f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+        } else {
+            Text(
+                text = textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 56.dp, bottom = 14.dp),
+                color = tema.texto,
+                fontSize = tema.tamanoTituloPantalla,
+                fontWeight = tema.pesoTituloPantalla,
+                fontFamily = tema.familiaTitulos,
+                letterSpacing = (-0.8).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         if (tiempos.isEmpty()) {
             AdaptiveEmptyState(
                 icon = AppIcons.LineChart,
-                titulo = "Aún no hay estadísticas",
-                descripcion = "Registra tu primer tiempo en el cronómetro para ver tu progreso.",
+                titulo = textoApp(R.string.practica_aun_no_hay_estadisticas_dbe13, "Aún no hay estadísticas"),
+                descripcion = textoApp(R.string.practica_registra_tu_primer_tiempo_en_el_cronometro_para_ve_d725d, "Registra tu primer tiempo en el cronómetro para ver tu progreso."),
                 modifier = Modifier.weight(1f),
             )
         } else if (retro) {
@@ -283,7 +344,12 @@ fun EstadisticasScreen(
             DetalleTiemposPromedioContent(
                 titulo = hoja.titulo,
                 tiempos = hoja.tiempos,
+                resultado = hoja.resultado,
+                cantidadAo = hoja.cantidadAo,
                 mostrarExtremos = hoja.mostrarExtremos,
+                esRecord = hoja.esRecord,
+                fuenteTimer = fuenteTimer,
+                categoria = categoriaSesion,
                 onSelectTiempo = { tiempo -> tiempoDetalleSoloLectura = tiempo },
                 onDismiss = { detalleHoja = null },
             )
@@ -294,6 +360,7 @@ fun EstadisticasScreen(
     if (tiempoSoloLectura != null) {
         TiempoDetalleSheet(
             tiempo = tiempoSoloLectura,
+            fuenteTimer = fuenteTimer,
             categoria = tiempoSoloLectura.categoria ?: categoriaSesion,
             onDismiss = { tiempoDetalleSoloLectura = null },
             soloLectura = true,
@@ -314,10 +381,10 @@ private fun EstadisticasBodyRetro(
     val tema = LocalTemaApp.current
     val resumenTiles = remember(tiempos.size, mediaStr, mejorStr, peorStr) {
         listOf(
-            MetricaItem("Solves", "${tiempos.size}", esContador = true),
-            MetricaItem("Media", mediaStr),
-            MetricaItem("Mejor tiempo", mejorStr),
-            MetricaItem("Peor tiempo", peorStr),
+            MetricaItem(textoApp(R.string.practica_solves_a3b22, "Solves"), "${tiempos.size}", esContador = true, valueColor = if (tema.esHorizonte) tema.estilo(BloqueTema.RECORDS).acento else null),
+            MetricaItem(textoApp(R.string.practica_media_3b563, "Media"), mediaStr, valueColor = if (tema.esHorizonte) tema.acento else null),
+            MetricaItem(textoApp(R.string.practica_mejor_tiempo_fc67c, "Mejor tiempo"), mejorStr),
+            MetricaItem(textoApp(R.string.practica_peor_tiempo_42d3a, "Peor tiempo"), peorStr),
         )
     }
     val coloresResumen = remember(tema) {
@@ -328,7 +395,7 @@ private fun EstadisticasBodyRetro(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(if (tema.esHorizonte) 16.dp else 20.dp),
     ) {
         item(key = "resumen") {
             Column(
@@ -336,7 +403,7 @@ private fun EstadisticasBodyRetro(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BrutalPillTag(
-                    texto = "RESUMEN",
+                    texto = textoApp(R.string.practica_resumen_31640, "RESUMEN"),
                     containerColor = tema.retroLima,
                     textColor = tema.retroTintaOscura,
                 )
@@ -354,7 +421,7 @@ private fun EstadisticasBodyRetro(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BrutalPillTag(
-                    texto = "PROMEDIOS ACTUALES",
+                    texto = textoApp(R.string.practica_promedios_actuales_ca494, "PROMEDIOS ACTUALES"),
                     containerColor = tema.retroAmarillo,
                     textColor = tema.retroTintaOscura,
                 )
@@ -372,7 +439,7 @@ private fun EstadisticasBodyRetro(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BrutalPillTag(
-                    texto = "RÉCORDS PERSONALES",
+                    texto = textoApp(R.string.practica_records_personales_43fb1, "RÉCORDS PERSONALES"),
                     containerColor = tema.retroMenta,
                     textColor = tema.retroTintaOscura,
                 )
@@ -390,7 +457,7 @@ private fun EstadisticasBodyRetro(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BrutalPillTag(
-                    texto = "PROGRESO",
+                    texto = textoApp(R.string.practica_progreso_1fe5f, "PROGRESO"),
                     containerColor = tema.retroCielo,
                     textColor = tema.retroTintaOscura,
                 )
@@ -414,12 +481,12 @@ private fun GridPastelBrutalDosColumnas(
     val tema = LocalTemaApp.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         items.chunked(2).forEachIndexed { rowIdx, pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 pair.forEachIndexed { colIdx, item ->
                     val globalIdx = rowIdx * 2 + colIdx
@@ -460,8 +527,8 @@ private fun GridPastelBrutalDosColumnas(
                                         )
                                     } else Modifier,
                                 )
-                                .padding(horizontal = 11.dp, vertical = 11.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -480,7 +547,7 @@ private fun GridPastelBrutalDosColumnas(
                                 if (clickable) {
                                     Icon(
                                         imageVector = AppIcons.ArrowUpRight,
-                                        contentDescription = "Ver tiempos",
+                                        contentDescription = textoApp(R.string.practica_ver_tiempos_8fa21, "Ver tiempos"),
                                         tint = tema.retroTintaOscura,
                                         modifier = Modifier.size(14.dp),
                                     )
@@ -587,40 +654,40 @@ private fun EstadisticasBodyNormal(
 
     val resumenItems = remember(tiempos, mejorStr, peorStr, mediaStr, tema) {
         listOf(
-            MetricaItem("Solves", "${tiempos.size}", esContador = true),
-            MetricaItem("Media", mediaStr),
-            MetricaItem("Mejor tiempo", mejorStr, valueColor = tema.colorMejor),
-            MetricaItem("Peor tiempo", peorStr, valueColor = tema.colorPeligro),
+            MetricaItem(textoApp(R.string.practica_solves_a3b22, "Solves"), "${tiempos.size}", esContador = true, valueColor = if (tema.esHorizonte) tema.estilo(BloqueTema.RECORDS).acento else null),
+            MetricaItem(textoApp(R.string.practica_media_3b563, "Media"), mediaStr, valueColor = if (tema.esHorizonte) tema.acento else null),
+            MetricaItem(textoApp(R.string.practica_mejor_tiempo_fc67c, "Mejor tiempo"), mejorStr, valueColor = tema.colorMejor),
+            MetricaItem(textoApp(R.string.practica_peor_tiempo_42d3a, "Peor tiempo"), peorStr, valueColor = tema.colorPeligro),
         )
     }
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(if (tema.esHorizonte) 16.dp else 20.dp),
     ) {
         item(key = "resumen") {
             Column(modifier = Modifier.staggeredEntrance(0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EncabezadoBloqueEstadistico("Resumen", AppIcons.Grid, estiloResumen)
-                BloqueEstadisticoCard(estilo = estiloResumen) { GridNormalDosColumnas(resumenItems) }
+                EncabezadoHorizonteEstadistico(textoApp(R.string.practica_resumen_8332f, "Resumen"), AppIcons.Grid, estiloResumen)
+                TarjetaHorizonteEstadistica(estilo = estiloResumen) { GridNormalDosColumnas(if (tema.esHorizonte || tema.esPlumon) listOf(resumenItems[1], resumenItems[2], resumenItems[0], resumenItems[3]) else resumenItems) }
             }
         }
         item(key = "promedios") {
             Column(modifier = Modifier.staggeredEntrance(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EncabezadoBloqueEstadistico("Promedios actuales", AppIcons.TrendUp, estiloPromedios)
-                BloqueEstadisticoCard(estilo = estiloPromedios) { GridNormalDosColumnas(promediosActuales) }
+                EncabezadoHorizonteEstadistico(textoApp(R.string.practica_promedios_actuales_6f245, "Promedios actuales"), AppIcons.TrendUp, estiloPromedios)
+                TarjetaHorizonteEstadistica(estilo = estiloPromedios) { GridNormalDosColumnas(promediosActuales, tema.tonoEstadisticaHorizonte(estiloPromedios)) }
             }
         }
         item(key = "records") {
             Column(modifier = Modifier.staggeredEntrance(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EncabezadoBloqueEstadistico("Récords personales", AppIcons.Trophy, estiloRecords)
-                BloqueEstadisticoCard(estilo = estiloRecords) { GridNormalDosColumnas(recordsMetricas) }
+                EncabezadoHorizonteEstadistico(textoApp(R.string.practica_records_personales_647a5, "Récords personales"), AppIcons.Trophy, estiloRecords)
+                TarjetaHorizonteEstadistica(estilo = estiloRecords) { GridNormalDosColumnas(recordsMetricas, tema.tonoEstadisticaHorizonte(estiloRecords)) }
             }
         }
         item(key = "progreso") {
             Column(modifier = Modifier.staggeredEntrance(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EncabezadoBloqueEstadistico("Progreso", AppIcons.LineChart, estiloProgreso)
-                BloqueEstadisticoCard(estilo = estiloProgreso) {
+                EncabezadoHorizonteEstadistico(textoApp(R.string.practica_progreso_d3b57, "Progreso"), AppIcons.LineChart, estiloProgreso)
+                TarjetaHorizonteEstadistica(estilo = estiloProgreso) {
                     GraficoProgresoCanvas(
                         tiempos = tiempos,
                         lineColor = estiloProgreso.acento,
@@ -634,10 +701,118 @@ private fun EstadisticasBodyNormal(
 }
 
 @Composable
-private fun GridNormalDosColumnas(items: List<MetricaItem>) {
+private fun TarjetaHorizonteEstadistica(
+    estilo: org.example.project.theme.EstiloBloqueTema,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     val tema = LocalTemaApp.current
+    if (tema.esPlumon) {
+        Column(Modifier.fillMaxWidth().marcoPlumon(tema.texto, 3.1.dp, 16.dp).padding(vertical = 3.dp), content = content)
+        return
+    }
+    if (!tema.esHorizonte) {
+        BloqueEstadisticoCard(estilo = estilo, radius = 26.dp, content = content)
+        return
+    }
+    val shape = RoundedCornerShape(10.dp)
+    val tono = tema.tonoEstadisticaHorizonte(estilo)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(tema.superficie)
+            .border(1.dp, tema.linea, shape)
+            .drawWithContent {
+                drawContent()
+                drawRect(tono.copy(alpha = .65f), size = Size(size.width, 2.dp.toPx()))
+            },
+        content = content,
+    )
+}
+
+@Composable
+private fun EncabezadoHorizonteEstadistico(
+    titulo: String,
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    estilo: org.example.project.theme.EstiloBloqueTema,
+) {
+    val tema = LocalTemaApp.current
+    if (tema.esPlumon) {
+        Text(titulo, color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        return
+    }
+    if (!tema.esHorizonte) {
+        EncabezadoBloqueEstadistico(titulo, icono, estilo)
+        return
+    }
+    EtiquetaHorizonte(titulo, tema.tonoEstadisticaHorizonte(estilo))
+}
+
+private fun TemaVisual.tonoEstadisticaHorizonte(bloque: EstiloBloqueTema): Color = when (bloque) {
+    estilo(BloqueTema.PROMEDIOS) -> estilo(BloqueTema.RECORDS).acento
+    estilo(BloqueTema.RECORDS) -> if (esOscuro) Color(0xFFFFC75F) else Color(0xFF9B5918)
+    else -> bloque.acento
+}
+
+@Composable
+private fun GridNormalDosColumnas(items: List<MetricaItem>, acentoDetalle: Color? = null) {
+    val tema = LocalTemaApp.current
+    val columnas = if (LocalConfiguration.current.fontScale >= 1.45f) 1 else 2
+    if (tema.esHorizonte || tema.esPlumon) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            items.chunked(columnas).forEachIndexed { rowIndex, pair ->
+                if (rowIndex > 0) {
+                    val divisor = if (tema.esPlumon) {
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(5.dp).trazoPlumon(tema.linea, 1.55.dp)
+                    } else Modifier.fillMaxWidth().height(1.dp).background(tema.linea.copy(alpha = .4f))
+                    Box(divisor)
+                }
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    pair.forEachIndexed { index, item ->
+                        if (index > 0 && (!tema.esPlumon || pair.any { it.onClick != null })) {
+                            val divisor = if (tema.esPlumon) {
+                                Modifier.width(4.dp).fillMaxHeight().padding(vertical = 8.dp).trazoPlumon(tema.linea, 1.1.dp, vertical = true)
+                            } else Modifier.width(1.dp).fillMaxHeight().background(tema.linea.copy(alpha = .4f))
+                            Box(divisor)
+                        }
+                        Column(
+                            Modifier.weight(1f).then(if (item.disponible && item.onClick != null) Modifier.clickable { item.onClick.invoke() } else Modifier)
+                                .padding(horizontal = 15.dp, vertical = if (tema.esHorizonte) 10.dp else 11.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.titulo, Modifier.weight(1f), color = tema.textoSecundario, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                if (item.disponible && item.onClick != null) {
+                                    Icon(AppIcons.ChevronRight, null,
+                                        tint = if (tema.esPlumon) tema.acento else acentoDetalle ?: tema.acento,
+                                        modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            val mejor = tema.esPlumon && item.titulo == textoApp(R.string.practica_mejor_tiempo_fc67c, "Mejor tiempo") && item.valor != "—"
+                            val peor = tema.esPlumon && item.titulo == textoApp(R.string.practica_peor_tiempo_42d3a, "Peor tiempo") && item.valor != "—"
+                            val media = tema.esPlumon && item.titulo == textoApp(R.string.practica_media_3b563, "Media") && item.valor != "—"
+                            Text(item.valor,
+                                modifier = Modifier.then(if (mejor) Modifier.circuloPlumon(tema.colorMejor, 2.3.dp) else Modifier).drawBehind {
+                                    if (peor || media) drawLine(
+                                        if (peor) tema.colorPeligro else if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1761D9),
+                                        Offset(0f, size.height - 1.dp.toPx()),
+                                        Offset(size.width.coerceAtMost(70.dp.toPx()), size.height - 1.dp.toPx()),
+                                        strokeWidth = 2.dp.toPx(),
+                                    )
+                                }.then(if (mejor) Modifier.padding(horizontal = 8.dp, vertical = 3.dp) else Modifier),
+                                color = when {
+                                    item.valor == "—" -> tema.textoSecundario.copy(alpha = .55f)
+                                    item.valor == "DNF" -> tema.colorPeligro
+                                    else -> item.valueColor ?: tema.texto
+                                }, fontFamily = tema.familiaTitulos,
+                                fontSize = if (tema.esPlumon) 30.sp else 28.sp, fontWeight = if (tema.esPlumon) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (columnas == 2 && pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        return
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        items.chunked(2).forEach { pair ->
+        items.chunked(columnas).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { item ->
                     val interactionSource = remember { MutableInteractionSource() }
@@ -666,18 +841,18 @@ private fun GridNormalDosColumnas(items: List<MetricaItem>) {
                             )
                             Text(
                                 text = item.valor,
-                                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
+                                style = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum", letterSpacing = (-0.5).sp),
                                 color = if (sinValor) tema.textoSecundario.copy(alpha = 0.55f) else item.valueColor ?: tema.texto,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (item.disponible) {
-                            Icon(AppIcons.ChevronRight, "Ver detalle", tint = tema.textoTerciario, modifier = Modifier.size(16.dp))
+                            Icon(AppIcons.ChevronRight, textoApp(R.string.practica_ver_detalle_c09c2, "Ver detalle"), tint = tema.textoTerciario, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (columnas == 2 && pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -687,7 +862,12 @@ private fun GridNormalDosColumnas(items: List<MetricaItem>) {
 private fun DetalleTiemposPromedioContent(
     titulo: String,
     tiempos: List<Tiempo>,
+    resultado: ResultadoPromedio,
+    cantidadAo: Int?,
     mostrarExtremos: Boolean,
+    esRecord: Boolean,
+    categoria: String,
+    fuenteTimer: FuenteTimerAjuste,
     onSelectTiempo: (Tiempo) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -697,6 +877,11 @@ private fun DetalleTiemposPromedioContent(
     val extremos = remember(tiempos, mostrarExtremos) {
         if (mostrarExtremos) extremosDePromedio(tiempos) else null
     }
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var compartiendo by remember(titulo, tiempos) { mutableStateOf(false) }
+    val compartirImagen = cantidadAo == null || cantidadAo == 5
+    val cantidadTexto = cantidadAo?.takeIf { it in listOf(12, 25, 50, 100) }
 
     Column(
         modifier = Modifier
@@ -705,6 +890,38 @@ private fun DetalleTiemposPromedioContent(
             .padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (compartirImagen || cantidadTexto != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    enabled = !compartiendo,
+                    onClick = {
+                        if (!compartiendo) {
+                            compartiendo = true
+                            scope.launch {
+                                try {
+                                    if (compartirImagen) {
+                                        compartirImagenPromedio(
+                                            contexto, titulo, formatoPromedio(resultado), categoria,
+                                            tiempos, esRecord, mostrarExtremos, tema, fuenteTimer,
+                                        )
+                                    } else if (cantidadTexto != null) {
+                                        compartirTextoPromedio(contexto, exportarTextoPromedio(cantidadTexto, tiempos, resultado))
+                                    }
+                                } catch (cancelada: CancellationException) {
+                                    throw cancelada
+                                } catch (_: Exception) {
+                                    Toast.makeText(contexto, textoApp(R.string.practica_no_se_pudo_compartir_el_promedio_intentalo_de_nuev_3a428, "No se pudo compartir el promedio. Inténtalo de nuevo."), Toast.LENGTH_LONG).show()
+                                } finally {
+                                    compartiendo = false
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    Text(textoApp(R.string.practica_compartir_promedio_7b332, "Compartir promedio"), color = if (retro) tema.texto else tema.acento, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -749,7 +966,7 @@ private fun DetalleTiemposPromedioContent(
 
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = if (retro) "LISTO" else "Listo",
+                    text = if (retro) textoApp(R.string.practica_listo_8ddd8, "Listo").uppercase() else textoApp(R.string.practica_listo_8ddd8, "Listo"),
                     color = if (retro) tema.texto else tema.acento,
                     fontFamily = if (retro) LocalMonoFont.current else androidx.compose.ui.text.font.FontFamily.Default,
                     fontWeight = FontWeight.Bold,

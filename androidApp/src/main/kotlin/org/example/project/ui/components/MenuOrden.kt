@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import org.example.project.model.OrdenLista
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
+import org.example.project.R
+import org.example.project.platform.textoApp
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.icons.AppIcons
 
@@ -51,7 +53,7 @@ fun <C : Any> MenuOrden(
     tituloCriterio: (C) -> String,
     onCambiarOrden: (C) -> Unit,
     modifier: Modifier = Modifier,
-    descripcionBoton: String = "Ordenar",
+    descripcionBoton: String = textoApp(R.string.practica_ordenar_c8e6e, "Ordenar"),
     retroContainerColor: Color = LocalTemaApp.current.retroLila,
     tint: Color = LocalTemaApp.current.texto,
 ) {
@@ -61,8 +63,8 @@ fun <C : Any> MenuOrden(
     var expandido by remember { mutableStateOf(false) }
 
     val criterioActivo = tituloCriterio(ordenActual.criterio)
-    val direccion = if (ordenActual.ascendente) "ascendente" else "descendente"
-    val descripcionAccesible = "$descripcionBoton: $criterioActivo, $direccion. Toca para elegir otro criterio."
+    val direccion = if (ordenActual.ascendente) textoApp(R.string.practica_ascendente_89146, "ascendente") else textoApp(R.string.practica_descendente_e0e11, "descendente")
+    val descripcionAccesible = textoApp(R.string.practica_orden_descripcion, "%1\$s: %2\$s, %3\$s. Toca para elegir otro criterio.", descripcionBoton, criterioActivo, direccion)
 
     Box(modifier = modifier) {
         AdaptiveIconButton(

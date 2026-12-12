@@ -1,9 +1,15 @@
 package org.example.project.viewmodel
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +44,8 @@ data class CompetenciaUiState(
     val historial: List<CompetenciaSimulada> = emptyList(),
     val resumen: CompetenciaSimulada? = null,
     val timerState: TimerState = TimerState(),
+    val marcaInspeccion: TimeMark? = null,
+    val marcaResolucion: TimeMark? = null,
     val generandoScramble: Boolean = false,
     val scrambleError: Boolean = false,
     val intentoPendiente: Tiempo? = null,
@@ -52,11 +60,14 @@ data class CompetenciaUiState(
 
 class CompetenciaViewModel(
     private val storage: KeyValueStorage = platformStorage(),
-    private val generarMezcla: (String) -> String = ScrambleGenerator::generar,
+    private val generarMezcla: suspend (String) -> String = ScrambleGenerator::generar,
+    private val reloj: TimeSource = RelojCronometro,
+    private val dispatcherMezcla: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val json = Json { ignoreUnknownKeys = true }
     private var falloLectura = false
     private var tareaMezcla: Job? = null
+    private var vencimientoInspeccion: Job? = null
     private val _uiState = MutableStateFlow(cargar())
     val uiState = _uiState.asStateFlow()
 
@@ -67,7 +78,7 @@ class CompetenciaViewModel(
     fun iniciar(configuracion: ConfiguracionCompetencia): Boolean {
         val estado = _uiState.value
         if (estado.activa != null) {
-            avisar("Ya tienes una competencia en curso.")
+            avisar(textoApp(R.string.competir_046d54b3bc, "Ya tienes una competencia en curso."))
             return false
         }
         if (!configuracion.esValida) return false
@@ -83,9 +94,9 @@ class CompetenciaViewModel(
         if (!guardar(ArchivoCompetencias(historial = estado.historial))) return false
         tareaMezcla?.cancel()
         tareaMezcla = null
+        cancelarIntentoEnCurso()
         _uiState.update {
             it.copy(
-                timerState = TimerState(),
                 generandoScramble = false,
                 scrambleError = false,
                 intentoPendiente = null,
@@ -103,30 +114,57 @@ class CompetenciaViewModel(
     fun iniciarInspeccion() {
         val estado = _uiState.value
         if (!estado.scrambleListo || estado.timerState.enCurso) return
-        _uiState.update { it.copy(timerState = TimerState(enInspeccion = true)) }
-    }
-
-    fun iniciarCronometro(penalizacion: PenalizacionTiempo) {
-        val estado = _uiState.value
-        if (!estado.scrambleListo || !estado.timerState.enInspeccion || penalizacion == PenalizacionTiempo.DNF) return
-        _uiState.update {
-            it.copy(timerState = TimerState(estaCorriendo = true, penalizacionInspeccion = penalizacion))
+        val marca = reloj.markNow()
+        _uiState.update { it.copy(timerState = TimerState(enInspeccion = true), marcaInspeccion = marca) }
+        vencimientoInspeccion = viewModelScope.launch {
+            var restante = 17_000L - marca.elapsedNow().inWholeMilliseconds
+            while (restante > 0) {
+                delay(restante)
+                restante = 17_000L - marca.elapsedNow().inWholeMilliseconds
+            }
+            if (_uiState.value.marcaInspeccion == marca) registrarDnfPorInspeccion()
         }
     }
 
-    fun registrarDnfPorInspeccion() {
-        if (!_uiState.value.timerState.enInspeccion) return
+    fun iniciarCronometro() {
+        val estado = _uiState.value
+        if (!estado.scrambleListo || !estado.timerState.enInspeccion) return
+        val transcurrido = estado.marcaInspeccion?.elapsedNow()?.inWholeMilliseconds ?: return
+        if (transcurrido >= 17_000L) {
+            registrarDnfPorInspeccion()
+            return
+        }
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
+        val penalizacion = if (transcurrido >= 15_000L) PenalizacionTiempo.MAS_DOS else PenalizacionTiempo.NINGUNA
+        _uiState.update {
+            it.copy(
+                timerState = TimerState(estaCorriendo = true, penalizacionInspeccion = penalizacion),
+                marcaInspeccion = null,
+                marcaResolucion = reloj.markNow(),
+            )
+        }
+    }
+
+    private fun registrarDnfPorInspeccion() {
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
         registrar(0.0, PenalizacionTiempo.DNF)
     }
 
-    fun detenerYRegistrarTiempo(segundos: Double) {
-        val timer = _uiState.value.timerState
-        if (!timer.estaCorriendo || !segundos.isFinite() || segundos < 0.01) return
+    fun detenerYRegistrarTiempo() {
+        val estado = _uiState.value
+        val timer = estado.timerState
+        val marca = estado.marcaResolucion ?: return
+        val segundos = marca.elapsedNow().inWholeNanoseconds / 1_000_000_000.0
+        if (!timer.estaCorriendo || segundos < 0.01) return
         registrar(segundos, timer.penalizacionInspeccion)
     }
 
     fun cancelarIntentoEnCurso() {
-        _uiState.update { it.copy(timerState = TimerState()) }
+        vencimientoInspeccion?.cancel()
+        vencimientoInspeccion = null
+        _uiState.update { it.copy(timerState = TimerState(), marcaInspeccion = null, marcaResolucion = null) }
     }
 
     private fun registrar(segundos: Double, penalizacion: PenalizacionTiempo) {
@@ -141,7 +179,7 @@ class CompetenciaViewModel(
             fechaEpochMillis = currentEpochMillis(),
             categoria = activa.configuracion.categoria,
         ).conPenalizacion(penalizacion)
-        _uiState.update { it.copy(timerState = TimerState(tiempoTranscurrido = segundos), intentoPendiente = intento) }
+        _uiState.update { it.copy(timerState = TimerState(tiempoTranscurrido = segundos), marcaInspeccion = null, marcaResolucion = null, intentoPendiente = intento) }
         reintentarGuardado()
     }
 
@@ -166,7 +204,7 @@ class CompetenciaViewModel(
         val ronda = activa.rondaActual ?: return
         if (!activa.listaParaConfirmar) return
         val intento = ronda.intentos.firstOrNull { it.id == id } ?: return
-        if ((intento.tiempo == 0.0 && intento.penalizacion == PenalizacionTiempo.DNF) ||
+        if (intento.esDnfDeInspeccion ||
             intento.penalizacion == penalizacion
         ) return
 
@@ -208,7 +246,7 @@ class CompetenciaViewModel(
 
         tareaMezcla = viewModelScope.launch {
             try {
-                val mezcla = withContext(Dispatchers.Default) { generarMezcla(activa.configuracion.categoria) }
+                val mezcla = withContext(dispatcherMezcla) { generarMezcla(activa.configuracion.categoria) }
                 check(mezcla.isNotBlank())
                 val actual = _uiState.value
                 val torneo = actual.activa?.takeIf { it.id == activa.id } ?: return@launch
@@ -247,7 +285,7 @@ class CompetenciaViewModel(
             _uiState.update { it.copy(activa = archivo.activa, historial = archivo.historial, aviso = null) }
             true
         } catch (_: Exception) {
-            avisar("No se pudo guardar la competencia. Vuelve a intentarlo.")
+            avisar(textoApp(R.string.competir_5c82397c0a, "No se pudo guardar la competencia. Vuelve a intentarlo."))
             false
         }
     }
@@ -261,6 +299,6 @@ class CompetenciaViewModel(
 
     private companion object {
         const val CLAVE_ARCHIVO = "competencias_simuladas_v1"
-        const val ERROR_LECTURA = "No se pudo abrir el historial de competencias."
+        val ERROR_LECTURA get() = textoApp(R.string.competir_defcd92234, "No se pudo abrir el historial de competencias.")
     }
 }

@@ -3,7 +3,14 @@ package org.example.project.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.unit.sp
+import org.example.project.R
+import org.example.project.model.FuenteTimerAjuste
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -24,7 +31,7 @@ data class EstiloBloqueTema(
 }
 
 /**
- * Catálogo de los 19 temas curados del Modo Normal (idénticos al proyecto original iOS).
+ * Catálogo de los 27 temas curados del Modo Normal (idénticos al proyecto original iOS).
  * El orden de las entradas coincide con TemaApp.swift; Carbón conserva el ID "grafito".
  */
 enum class TemaApp(
@@ -79,6 +86,30 @@ enum class TemaApp(
         fondo = Color(0xFFEEF7F3), superficie = Color(0xFFFFFFFF), linea = Color(0xFFC8E3D6),
         acento = Color(0xFF1FA37A), texto = Color(0xFF12261E), esOscuro = false,
         paletaBloques = listOf(0xFFDCF2E8 to 0xFF256B53, 0xFFE3F1F2 to 0xFF276775, 0xFFEDF0E0 to 0xFF58652F, 0xFFE6F0F7 to 0xFF3C6180),
+    ),
+    LIMON(
+        id = "limon", nombre = "Limón",
+        fondo = Color(0xFFF8EFC1), superficie = Color(0xFFFFF9DE), linea = Color(0xFFC8B361),
+        acento = Color(0xFF755500), texto = Color(0xFF28200A), esOscuro = false,
+        paletaBloques = listOf(0xFFFBF4CE to 0xFF705100, 0xFFEEF3D1 to 0xFF455E1E, 0xFFFAECD4 to 0xFF874B1A, 0xFFE8F1DC to 0xFF2F5F48),
+    ),
+    MELOCOTON(
+        id = "melocoton", nombre = "Melocotón",
+        fondo = Color(0xFFF7DBCA), superficie = Color(0xFFFFF0E5), linea = Color(0xFFD1A08B),
+        acento = Color(0xFF983F25), texto = Color(0xFF2A1811), esOscuro = false,
+        paletaBloques = listOf(0xFFFCE9DC to 0xFF923B22, 0xFFFBEEDB to 0xFF734410, 0xFFF9E3E5 to 0xFF8E344B, 0xFFECEFE4 to 0xFF3A5E49),
+    ),
+    SALVIA(
+        id = "salvia", nombre = "Salvia",
+        fondo = Color(0xFFDBE3CE), superficie = Color(0xFFF1F4E8), linea = Color(0xFFA5B195),
+        acento = Color(0xFF425D32), texto = Color(0xFF171F14), esOscuro = false,
+        paletaBloques = listOf(0xFFE8EEE0 to 0xFF3B552C, 0xFFE2ECEA to 0xFF255956, 0xFFEFECE0 to 0xFF6A4E23, 0xFFE5E9F0 to 0xFF3A4F73),
+    ),
+    JACINTO(
+        id = "jacinto", nombre = "Jacinto",
+        fondo = Color(0xFFDCE1FC), superficie = Color(0xFFF0F2FF), linea = Color(0xFFA1ACDE),
+        acento = Color(0xFF3548A0), texto = Color(0xFF151C34), esOscuro = false,
+        paletaBloques = listOf(0xFFE9ECFF to 0xFF33469B, 0xFFEFE8FC to 0xFF623B94, 0xFFE3EFFB to 0xFF245387, 0xFFE3F1F0 to 0xFF225B63),
     ),
     OSCURO(
         id = "oscuro", nombre = "Oscuro",
@@ -151,6 +182,30 @@ enum class TemaApp(
         fondo = Color(0xFF1A0B0B), superficie = Color(0xFF2E1414), linea = Color(0xFF7A2A1E),
         acento = Color(0xFFFF5A36), texto = Color(0xFFFFE8E2), esOscuro = true,
         paletaBloques = listOf(0xFF431C18 to 0xFFFFA086, 0xFF3B231C to 0xFFE9AE82, 0xFF40232E to 0xFFE9A1B6, 0xFF3B2B20 to 0xFFF4C48B),
+    ),
+    COBALTO(
+        id = "cobalto", nombre = "Cobalto",
+        fondo = Color(0xFF14275C), superficie = Color(0xFF203978), linea = Color(0xFF506BB1),
+        acento = Color(0xFFFFC38A), texto = Color(0xFFF3F5FF), esOscuro = true,
+        paletaBloques = listOf(0xFF1D3570 to 0xFFFFC58F, 0xFF193A6E to 0xFF8FD4FF, 0xFF283273 to 0xFFD2B8FF, 0xFF183D65 to 0xFF8CE3C8),
+    ),
+    PIZARRA(
+        id = "pizarra", nombre = "Pizarra",
+        fondo = Color(0xFF243537), superficie = Color(0xFF314649), linea = Color(0xFF617D80),
+        acento = Color(0xFFF6ACC8), texto = Color(0xFFF0F6F5), esOscuro = true,
+        paletaBloques = listOf(0xFF2A3D40 to 0xFFF7B0CB, 0xFF294148 to 0xFF99D9EA, 0xFF333C48 to 0xFFCBBCEB, 0xFF2A413B to 0xFFA1DFC3),
+    ),
+    OLIVA(
+        id = "oliva", nombre = "Oliva",
+        fondo = Color(0xFF2E2D17), superficie = Color(0xFF403D21), linea = Color(0xFF77734C),
+        acento = Color(0xFFB9D9F5), texto = Color(0xFFF6F4E4), esOscuro = true,
+        paletaBloques = listOf(0xFF3B391E to 0xFFBDDCF7, 0xFF383C20 to 0xFFC9E09E, 0xFF453B21 to 0xFFF3CF95, 0xFF323D2B to 0xFF9EE0C5),
+    ),
+    TERRACOTA(
+        id = "terracota", nombre = "Terracota",
+        fondo = Color(0xFF39221A), superficie = Color(0xFF503027), linea = Color(0xFF946859),
+        acento = Color(0xFF9DE2D2), texto = Color(0xFFFFF0E9), esOscuro = true,
+        paletaBloques = listOf(0xFF4B2D24 to 0xFFA3E6D6, 0xFF523426 to 0xFFF9C99B, 0xFF502B30 to 0xFFF7B0BF, 0xFF3E3228 to 0xFFC9DE9B),
     );
 
     /** Colores usados por la miniatura del selector (Carbón conserva la miniatura anterior). */
@@ -170,7 +225,7 @@ enum class TemaApp(
 
 /**
  * Paleta visual efectiva resuelta para toda la interfaz.
- * - En Modo Normal: deriva de cualquiera de los 19 temas de [TemaApp].
+ * - En Modo Normal: deriva de cualquiera de los 27 temas de [TemaApp].
  * - En Modo Retro: usa EXCLUSIVAMENTE las 2 paletas curadas Neo-Brutalistas (Claro papel crema y Oscuro negro mate).
  */
 @Immutable
@@ -183,8 +238,15 @@ data class TemaVisual(
     val esOscuro: Boolean,
     val esRetro: Boolean,
     val bloques: List<EstiloBloqueTema>,
+    val esHorizonte: Boolean = false,
+    val esPlumon: Boolean = false,
 ) {
-    val textoSecundario: Color get() = texto.copy(alpha = 0.62f)
+    val textoSecundario: Color
+        get() = when {
+            esPlumon -> if (esOscuro) Color(0xFFB5B5B0) else Color(0xFF525252)
+            esHorizonte -> if (esOscuro) Color(0xFFD0D4F0) else Color(0xFF3E3554)
+            else -> texto.copy(alpha = .62f)
+        }
     val textoTerciario: Color get() = texto.copy(alpha = 0.42f)
 
     val bordeBrutal: Color get() = linea
@@ -227,6 +289,8 @@ data class TemaVisual(
     val colorMejor: Color
         get() = when {
             esRetro -> retroMenta
+            esPlumon -> if (esOscuro) Color(0xFF4ADE80) else Color(0xFF15803D)
+            esHorizonte -> if (esOscuro) Color(0xFF6EF0C2) else Color(0xFF0F6350)
             esOscuro -> Color(0xFF6CD995)
             else -> Color(0xFF147D48)
         }
@@ -237,6 +301,8 @@ data class TemaVisual(
     val colorPeligro: Color
         get() = when {
             esRetro -> retroCoral
+            esPlumon -> if (esOscuro) Color(0xFFFF5C5C) else Color(0xFFD92B2B)
+            esHorizonte -> if (esOscuro) Color(0xFFFF8DA1) else Color(0xFFA81D3A)
             esOscuro -> Color(0xFFFF8086)
             else -> Color(0xFFB4232C)
         }
@@ -266,7 +332,7 @@ data class TemaVisual(
         get() = retroLila
 
     val textoSobreAcento: Color
-        get() = contrasteWcag(acento)
+        get() = contrasteWcag(acento, exacto = !esRetro)
 
     val textoSobreMejor: Color
         get() = contrasteWcag(colorMejor)
@@ -285,6 +351,31 @@ data class TemaVisual(
             esOscuro = tema.esOscuro,
             esRetro = false,
             bloques = BloqueTema.entries.map { tema.estilo(it) },
+        )
+
+        val PlumonClaro = TemaVisual(
+            fondo = Color(0xFFFFFFFF), superficie = Color(0xFFFFFFFF), linea = Color(0xFF111111).copy(alpha = 0.42f),
+            acento = Color(0xFF1B5FD9), texto = Color(0xFF111111), esOscuro = false, esRetro = false, esPlumon = true,
+            bloques = listOf(EstiloBloqueTema(Color.White, Color(0xFFD92B2B)), EstiloBloqueTema(Color.White, Color(0xFF1B5FD9)), EstiloBloqueTema(Color.White, Color(0xFF15803D)), EstiloBloqueTema(Color.White, Color(0xFF9A6700))),
+        )
+        val PlumonOscuro = TemaVisual(
+            fondo = Color.Black, superficie = Color(0xFF0D0D0D), linea = Color(0xFFF5F5F2).copy(alpha = 0.50f),
+            acento = Color(0xFF60A5FA), texto = Color(0xFFF5F5F2), esOscuro = true, esRetro = false, esPlumon = true,
+            bloques = listOf(EstiloBloqueTema(Color(0xFF0D0D0D), Color(0xFFFF5C5C)), EstiloBloqueTema(Color(0xFF0D0D0D), Color(0xFF60A5FA)), EstiloBloqueTema(Color(0xFF0D0D0D), Color(0xFF4ADE80)), EstiloBloqueTema(Color(0xFF0D0D0D), Color(0xFFFFD43B))),
+        )
+        val HorizonteClaro = TemaVisual(
+            fondo = Color(0xFFF5D2B5), superficie = Color(0xFFFFFBF7),
+            linea = Color(0xFF2F234A).copy(alpha = 0.28f), acento = Color(0xFFA82442),
+            texto = Color(0xFF17142E), esOscuro = false, esRetro = false,
+            bloques = listOf(EstiloBloqueTema(Color(0xFFFFFBF7), Color(0xFFA82442)), EstiloBloqueTema(Color(0xFFFFFBF7), Color(0xFF0F6350)), EstiloBloqueTema(Color(0xFFFFFBF7), Color(0xFF4D3494)), EstiloBloqueTema(Color(0xFFFFFBF7), Color(0xFF1E508A))),
+            esHorizonte = true,
+        )
+        val HorizonteOscuro = TemaVisual(
+            fondo = Color(0xFF10153B), superficie = Color(0xFF14193D),
+            linea = Color(0xFFC9C4FF).copy(alpha = 0.26f), acento = Color(0xFFFFC75F),
+            texto = Color(0xFFFAF6EC), esOscuro = true, esRetro = false,
+            bloques = listOf(EstiloBloqueTema(Color(0xFF14193D), Color(0xFFFFC75F)), EstiloBloqueTema(Color(0xFF14193D), Color(0xFF6EF0C2)), EstiloBloqueTema(Color(0xFF14193D), Color(0xFFD2C4FF)), EstiloBloqueTema(Color(0xFF14193D), Color(0xFF8ED0FF))),
+            esHorizonte = true,
         )
 
         val RetroClaro = TemaVisual(
@@ -321,7 +412,7 @@ data class TemaVisual(
     }
 }
 
-private fun contrasteWcag(color: Color): Color {
+private fun contrasteWcag(color: Color, exacto: Boolean = false): Color {
     fun linealizar(c: Float): Double {
         val v = min(max(c.toDouble(), 0.0), 1.0)
         return if (v <= 0.04045) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
@@ -329,9 +420,102 @@ private fun contrasteWcag(color: Color): Color {
     val lum = 0.2126 * linealizar(color.red) + 0.7152 * linealizar(color.green) + 0.0722 * linealizar(color.blue)
     val contrasteBlanco = 1.05 / (lum + 0.05)
     val contrasteNegro = (lum + 0.05) / 0.05
-    return if (contrasteNegro > contrasteBlanco) Color(0xFF1D2520) else Color(0xFFF6F0DD)
+    return if (contrasteNegro > contrasteBlanco) {
+        if (exacto) Color.Black else Color(0xFF1D2520)
+    } else {
+        if (exacto) Color.White else Color(0xFFF6F0DD)
+    }
 }
 
 val LocalTemaApp = staticCompositionLocalOf { TemaVisual.fromNormal(TemaApp.CLARO) }
 val LocalModoRetro = staticCompositionLocalOf { false }
 val LocalMonoFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
+
+internal val FuenteRedondeada = FontFamily(
+    Font(R.font.nunito_medium, FontWeight.Medium),
+    Font(R.font.nunito_bold, FontWeight.Bold),
+    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
+)
+
+internal val FuenteMonoCuvo = FontFamily(
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+    Font(R.font.jetbrains_mono_extrabold, FontWeight.ExtraBold),
+    Font(R.font.jetbrains_mono_extrabold, FontWeight.Black),
+)
+
+internal val TemaVisual.familiaTitulos: FontFamily
+    get() = when {
+        esPlumon -> FuenteRedondeada
+        esHorizonte -> FontFamily.Serif
+        else -> FontFamily.Default
+    }
+
+
+internal val TemaVisual.tamanoTituloPantalla
+    get() = when {
+        esHorizonte -> 36.sp
+        esPlumon -> 35.sp
+        esRetro -> 35.sp
+        else -> 34.sp
+    }
+
+internal val TemaVisual.pesoTituloPantalla
+    get() = when {
+        esPlumon -> FontWeight.ExtraBold
+        esRetro -> FontWeight.Black
+        else -> FontWeight.Bold
+    }
+
+internal val TemaVisual.colorMasDos: Color
+    get() = when {
+        esPlumon -> if (esOscuro) Color(0xFFFFD43B) else Color(0xFF9A6700)
+        esHorizonte -> if (esOscuro) Color(0xFFFFC55C) else Color(0xFF964A00)
+        else -> acento
+    }
+
+internal fun FuenteTimerAjuste.estiloCronometro(
+    tema: TemaVisual,
+    tamano: Float,
+    mono: FontFamily,
+): TextStyle {
+    val base = textStyle(tamano, monoFontOverride = mono)
+    if (tema.esRetro && this == FuenteTimerAjuste.SAN_FRANCISCO) {
+        return base.copy(
+            fontSize = (tamano * 1.04f).sp,
+            textGeometricTransform = TextGeometricTransform(scaleX = 1.11f),
+        )
+    }
+    if (this != FuenteTimerAjuste.PREDETERMINADO) return base
+    return when {
+        tema.esPlumon -> base.copy(
+            fontFamily = FuenteRedondeada,
+            fontSize = (tamano * 1.06f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.sp,
+            textGeometricTransform = TextGeometricTransform(scaleX = 1.11f),
+        )
+        tema.esHorizonte -> base.copy(
+            fontFamily = FontFamily.Serif,
+            fontSize = (tamano * 1.03f).sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp,
+        )
+        tema.esRetro -> base.copy(
+            fontFamily = mono,
+            fontSize = (tamano * 1.03f).sp,
+            fontWeight = FontWeight.Black,
+            fontFeatureSettings = "tnum, zero",
+            letterSpacing = 0.sp,
+            textGeometricTransform = TextGeometricTransform(scaleX = 1.08f),
+        )
+        else -> base.copy(
+            fontFamily = FuenteRedondeada,
+            fontSize = (tamano * 1.06f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.sp,
+            textGeometricTransform = TextGeometricTransform(scaleX = 1.08f),
+        )
+    }
+}

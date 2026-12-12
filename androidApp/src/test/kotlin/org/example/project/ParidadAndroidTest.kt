@@ -23,6 +23,23 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ParidadAndroidTest {
+
+    @Test
+    fun vistaDeTiemposSeConservaAlRecrearYRestablecerAjustes() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        assertFalse(vm.uiState.value.ajustes.mostrarTiemposEnCuadricula)
+
+        vm.setMostrarTiemposEnCuadricula(true)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.mostrarTiemposEnCuadricula)
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.mostrarTiemposEnCuadricula)
+        assertTrue(rubikDePrueba(storage).uiState.value.ajustes.mostrarTiemposEnCuadricula)
+
+        restaurado.setMostrarTiemposEnCuadricula(false)
+        assertFalse(rubikDePrueba(storage).uiState.value.ajustes.mostrarTiemposEnCuadricula)
+    }
     @Test
     fun cubeTimeConservaEventoPenalizacionesCronologiaYDeduplicacion() {
         val archivo = """
@@ -88,20 +105,20 @@ class ParidadAndroidTest {
     @Test
     fun preferenciasYNuevasPaletas() {
         val storage = InMemoryStorage()
-        val vm = RubikViewModel(storage = storage)
+        val vm = rubikDePrueba(storage = storage)
         assertFalse(vm.uiState.value.ajustes.mostrarScramble)
         assertFalse(vm.uiState.value.ajustes.avisosInspeccion)
         vm.setMostrarScramble(true)
         vm.setAvisosInspeccion(true)
-        val recargado = RubikViewModel(storage = storage)
+        val recargado = rubikDePrueba(storage = storage)
         assertTrue(recargado.uiState.value.ajustes.mostrarScramble)
         assertTrue(recargado.uiState.value.ajustes.avisosInspeccion)
         recargado.restablecerAjustes()
         assertFalse(storage.getBoolean(AjustesConfig.KEY_MOSTRAR_SCRAMBLE, true))
         assertFalse(storage.getBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, true))
-        assertEquals(19, TemaApp.entries.size)
-        assertTrue(TemaApp.entries.take(7).none { it.esOscuro })
-        assertTrue(TemaApp.entries.drop(7).all { it.esOscuro })
+        assertEquals(27, TemaApp.entries.size)
+        assertTrue(TemaApp.entries.take(11).none { it.esOscuro })
+        assertTrue(TemaApp.entries.drop(11).all { it.esOscuro })
         assertEquals("Carbón", TemaApp.fromId("grafito").nombre)
     }
 }

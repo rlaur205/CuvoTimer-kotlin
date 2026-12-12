@@ -44,59 +44,63 @@ fun IconoPuzzle(
     multiplicadorTrazo: Float = 1f,
 ) {
     Canvas(modifier = modifier.size(size)) {
-        val escala = min(this.size.width, this.size.height) / 100f
-        val variante = categoria.split(" ").lastOrNull()
-        val dimension = (categoria.firstOrNull()?.digitToIntOrNull() ?: 1).coerceAtLeast(1)
-        val tieneVariante = variante == "BLD" || variante == "OH"
+        drawIconoPuzzle(categoria, tint, multiplicadorTrazo, size.value)
+    }
+}
 
-        val grosorBase = if (size <= 26.dp && dimension >= 5) 1.6f else 2.2f
-        val stroke = Stroke(
-            width = grosorBase * multiplicadorTrazo * escala,
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
+internal fun DrawScope.drawIconoPuzzle(
+    categoria: String,
+    tint: Color,
+    multiplicadorTrazo: Float,
+    lado: Float,
+) {
+    val escala = min(this.size.width, this.size.height) / 100f
+    val variante = categoria.split(" ").lastOrNull()
+    val dimension = (categoria.firstOrNull()?.digitToIntOrNull() ?: 1).coerceAtLeast(1)
+    val tieneVariante = variante == "BLD" || variante == "OH"
+
+    val grosorBase = if (lado <= 26f && dimension >= 5) 1.6f else 2.2f
+
+    withTransform({
+        scale(escala, escala, Offset.Zero)
+        if (tieneVariante) {
+            translate(2f, 0f)
+            scale(0.82f, 0.82f, Offset.Zero)
+        }
+    }) {
+        val path = when (categoria) {
+            "Pyraminx" -> buildPyraminxPath()
+            "Megaminx" -> buildMegaminxPath()
+            "Skewb" -> buildSkewbPath()
+            "Square 1" -> buildSquare1Path()
+            "FTO" -> buildFtoPath()
+            else -> buildCuadriculaPath(dimension)
+        }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(
+                width = grosorBase * multiplicadorTrazo,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
+    }
 
+    if (tieneVariante) {
         withTransform({
             scale(escala, escala, Offset.Zero)
-            if (tieneVariante) {
-                translate(2f, 0f)
-                scale(0.82f, 0.82f, Offset.Zero)
-            }
         }) {
-            val path = when (categoria) {
-                "Pyraminx" -> buildPyraminxPath()
-                "Megaminx" -> buildMegaminxPath()
-                "Skewb" -> buildSkewbPath()
-                "Square 1" -> buildSquare1Path()
-                "FTO" -> buildFtoPath()
-                else -> buildCuadriculaPath(dimension)
-            }
+            val badgePath = if (variante == "BLD") buildOjoTachadoPath() else buildManoPath()
             drawPath(
-                path = path,
+                path = badgePath,
                 color = tint,
                 style = Stroke(
-                    width = grosorBase * multiplicadorTrazo,
+                    width = 3.6f * multiplicadorTrazo,
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round,
                 ),
             )
-        }
-
-        if (tieneVariante) {
-            withTransform({
-                scale(escala, escala, Offset.Zero)
-            }) {
-                val badgePath = if (variante == "BLD") buildOjoTachadoPath() else buildManoPath()
-                drawPath(
-                    path = badgePath,
-                    color = tint,
-                    style = Stroke(
-                        width = 3.6f * multiplicadorTrazo,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
-                )
-            }
         }
     }
 }

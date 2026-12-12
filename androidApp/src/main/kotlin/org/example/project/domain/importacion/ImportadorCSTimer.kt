@@ -1,5 +1,7 @@
 package org.example.project.domain.importacion
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -15,10 +17,11 @@ import org.example.project.model.PenalizacionTiempo
  */
 object ImportadorCSTimer {
 
-    private const val ERROR_FORMATO = "El archivo no tiene el formato de un respaldo de csTimer."
+    private val ERROR_FORMATO: String
+        get() = textoApp(R.string.base_aa8778d299, "El archivo no tiene el formato de un respaldo de csTimer.")
 
     private fun errorSesion(numero: Int): ImportacionException =
-        ImportacionException("Hay datos de tiempo no válidos en la sesión $numero de csTimer.")
+        ImportacionException(textoApp(R.string.base_fmt_error_sesion, "Hay datos de tiempo no válidos en la sesión %1\$s de csTimer.", numero))
 
     private data class MetadatosSesion(
         val nombre: String?,

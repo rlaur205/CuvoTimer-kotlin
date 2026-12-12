@@ -36,6 +36,136 @@ object AppIcons {
         )
     }.build()
 
+    private fun fillIcon(name: String, block: PathBuilder.() -> Unit): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd, pathBuilder = block)
+        }.build()
+
+    val Sun by lazy {
+        strokeIcon("Sun") {
+            moveTo(17f, 12f)
+            arcTo(5f, 5f, 0f, false, true, 7f, 12f)
+            arcTo(5f, 5f, 0f, false, true, 17f, 12f)
+            moveTo(12f, 2f); lineTo(12f, 4f)
+            moveTo(12f, 20f); lineTo(12f, 22f)
+            moveTo(2f, 12f); lineTo(4f, 12f)
+            moveTo(20f, 12f); lineTo(22f, 12f)
+            moveTo(5f, 5f); lineTo(6.5f, 6.5f)
+            moveTo(17.5f, 17.5f); lineTo(19f, 19f)
+            moveTo(5f, 19f); lineTo(6.5f, 17.5f)
+            moveTo(17.5f, 6.5f); lineTo(19f, 5f)
+        }
+    }
+
+    val Moon by lazy {
+        strokeIcon("Moon") {
+            moveTo(20.7f, 14.6f)
+            curveTo(14.2f, 16.6f, 7.6f, 10.3f, 9.5f, 3.4f)
+            curveTo(4f, 5f, 1.8f, 11.1f, 4.4f, 16.2f)
+            curveTo(7.6f, 22.6f, 17.6f, 22.6f, 20.7f, 14.6f)
+            close()
+        }
+    }
+
+    val SystemAppearance by lazy {
+        strokeIcon("SystemAppearance") {
+            moveTo(20f, 12f)
+            arcTo(8f, 8f, 0f, false, true, 4f, 12f)
+            arcTo(8f, 8f, 0f, false, true, 20f, 12f)
+            moveTo(12f, 4f); lineTo(12f, 20f)
+            moveTo(12.5f, 7f); lineTo(16f, 7f)
+            moveTo(12.5f, 10f); lineTo(18f, 10f)
+            moveTo(12.5f, 13f); lineTo(18f, 13f)
+            moveTo(12.5f, 16f); lineTo(16f, 16f)
+        }
+    }
+
+    val NavigationChart by lazy {
+        strokeIcon("NavigationChart", 1.7f) {
+            moveTo(3f, 13f); lineTo(7f, 13f); lineTo(7f, 21f); lineTo(3f, 21f); close()
+            moveTo(10f, 8f); lineTo(14f, 8f); lineTo(14f, 21f); lineTo(10f, 21f); close()
+            moveTo(17f, 3f); lineTo(21f, 3f); lineTo(21f, 21f); lineTo(17f, 21f); close()
+        }
+    }
+
+    val NavigationChartFilled by lazy {
+        fillIcon("NavigationChartFilled") {
+            moveTo(3f, 12f); lineTo(6f, 12f); quadTo(7f, 12f, 7f, 13f)
+            lineTo(7f, 20f); quadTo(7f, 21f, 6f, 21f); lineTo(3f, 21f)
+            quadTo(2f, 21f, 2f, 20f); lineTo(2f, 13f); quadTo(2f, 12f, 3f, 12f); close()
+            moveTo(10.5f, 8f); lineTo(13.5f, 8f); quadTo(14.5f, 8f, 14.5f, 9f)
+            lineTo(14.5f, 20f); quadTo(14.5f, 21f, 13.5f, 21f); lineTo(10.5f, 21f)
+            quadTo(9.5f, 21f, 9.5f, 20f); lineTo(9.5f, 9f); quadTo(9.5f, 8f, 10.5f, 8f); close()
+            moveTo(18f, 3f); lineTo(21f, 3f); quadTo(22f, 3f, 22f, 4f)
+            lineTo(22f, 20f); quadTo(22f, 21f, 21f, 21f); lineTo(18f, 21f)
+            quadTo(17f, 21f, 17f, 20f); lineTo(17f, 4f); quadTo(17f, 3f, 18f, 3f); close()
+        }
+    }
+
+    val NavigationStopwatchFilled by lazy {
+        fillIcon("NavigationStopwatchFilled") {
+            moveTo(9f, 2f); lineTo(15f, 2f); lineTo(15f, 4f); lineTo(13f, 4f)
+            lineTo(13f, 5.1f); quadTo(15.5f, 5.5f, 17f, 6.8f); lineTo(19f, 4.9f)
+            lineTo(20.5f, 6.5f); lineTo(18.6f, 8.5f); quadTo(20.5f, 11f, 20.5f, 14f)
+            arcTo(8.5f, 8.5f, 0f, true, true, 11f, 5.1f)
+            lineTo(11f, 4f); lineTo(9f, 4f); close()
+            moveTo(11.3f, 8f); lineTo(12.7f, 8f); lineTo(12.7f, 14f)
+            quadTo(12f, 15f, 11.3f, 14f); close()
+        }
+    }
+
+    val NavigationTrayFilled by lazy {
+        fillIcon("NavigationTrayFilled") {
+            moveTo(5f, 5f); lineTo(19f, 5f); lineTo(23f, 13f); lineTo(23f, 18f)
+            quadTo(23f, 20f, 21f, 20f); lineTo(3f, 20f); quadTo(1f, 20f, 1f, 18f)
+            lineTo(1f, 13f); close()
+            moveTo(6.2f, 7f); lineTo(17.8f, 7f); lineTo(20.7f, 13f)
+            lineTo(15.9f, 13f); lineTo(14.3f, 15.2f); lineTo(9.7f, 15.2f)
+            lineTo(8.1f, 13f); lineTo(3.3f, 13f); close()
+        }
+    }
+
+    val NavigationArchiveFilled by lazy {
+        fillIcon("NavigationArchiveFilled") {
+            moveTo(3f, 5f); quadTo(3f, 4f, 4f, 4f); lineTo(20f, 4f)
+            quadTo(21f, 4f, 21f, 5f); lineTo(21f, 8f); lineTo(3f, 8f); close()
+            moveTo(4.8f, 9.6f); lineTo(19.2f, 9.6f); lineTo(19.2f, 19f)
+            quadTo(19.2f, 20.5f, 17.7f, 20.5f); lineTo(6.3f, 20.5f)
+            quadTo(4.8f, 20.5f, 4.8f, 19f); close()
+            moveTo(9f, 12.5f); lineTo(15f, 12.5f); lineTo(15f, 14f); lineTo(9f, 14f); close()
+        }
+    }
+
+    val NavigationSettingsFilled by lazy {
+        fillIcon("NavigationSettingsFilled") {
+            moveTo(10f, 2f); lineTo(14f, 2f); lineTo(14.7f, 5f)
+            lineTo(16.6f, 6.1f); lineTo(19.4f, 5.2f); lineTo(21.4f, 8.7f)
+            lineTo(19.3f, 10.9f); lineTo(19.3f, 13.1f); lineTo(21.4f, 15.3f)
+            lineTo(19.4f, 18.8f); lineTo(16.6f, 17.9f); lineTo(14.7f, 19f)
+            lineTo(14f, 22f); lineTo(10f, 22f); lineTo(9.3f, 19f)
+            lineTo(7.4f, 17.9f); lineTo(4.6f, 18.8f); lineTo(2.6f, 15.3f)
+            lineTo(4.7f, 13.1f); lineTo(4.7f, 10.9f); lineTo(2.6f, 8.7f)
+            lineTo(4.6f, 5.2f); lineTo(7.4f, 6.1f); lineTo(9.3f, 5f); close()
+            moveTo(12f, 8.7f); arcTo(3.3f, 3.3f, 0f, true, true, 11.99f, 8.7f); close()
+        }
+    }
+
+    val Share: ImageVector by lazy {
+        strokeIcon("Share") {
+            moveTo(12f, 16f)
+            lineTo(12f, 3f)
+            moveTo(8f, 7f)
+            lineTo(12f, 3f)
+            lineTo(16f, 7f)
+            moveTo(7f, 10f)
+            lineTo(5f, 10f)
+            lineTo(5f, 20f)
+            lineTo(19f, 20f)
+            lineTo(19f, 10f)
+            lineTo(17f, 10f)
+        }
+    }
+
     val User: ImageVector by lazy {
         strokeIcon("User", strokeWidth = 1.9f) {
             moveTo(12f, 3f)
@@ -120,6 +250,37 @@ object AppIcons {
             moveTo(9f, 5f); lineTo(9f, 9f)
             moveTo(15.5f, 10f); lineTo(15.5f, 14f)
             moveTo(10.5f, 15f); lineTo(10.5f, 19f)
+        }
+    }
+
+    val NavigationTray: ImageVector by lazy {
+        strokeIcon("NavigationTray", 2f) {
+            moveTo(4f, 6f); lineTo(20f, 6f); lineTo(21f, 16f)
+            lineTo(19f, 19f); lineTo(5f, 19f); lineTo(3f, 16f); close()
+            moveTo(3.5f, 14f); lineTo(8f, 14f); lineTo(9.5f, 16f)
+            lineTo(14.5f, 16f); lineTo(16f, 14f); lineTo(20.5f, 14f)
+        }
+    }
+
+    val NavigationArchive: ImageVector by lazy {
+        strokeIcon("NavigationArchive", 2f) {
+            moveTo(4f, 4f); lineTo(20f, 4f); lineTo(20f, 8f); lineTo(4f, 8f); close()
+            moveTo(6f, 8f); lineTo(6f, 20f); lineTo(18f, 20f); lineTo(18f, 8f)
+            moveTo(10f, 12f); lineTo(14f, 12f)
+        }
+    }
+
+    val NavigationSettings: ImageVector by lazy {
+        strokeIcon("NavigationSettings", 1.8f) {
+            moveTo(10f, 3f); lineTo(14f, 3f); lineTo(14.6f, 5.3f)
+            lineTo(16.3f, 6.3f); lineTo(18.6f, 5.7f); lineTo(20.6f, 9.2f)
+            lineTo(18.9f, 10.9f); lineTo(18.9f, 13.1f); lineTo(20.6f, 14.8f)
+            lineTo(18.6f, 18.3f); lineTo(16.3f, 17.7f); lineTo(14.6f, 18.7f)
+            lineTo(14f, 21f); lineTo(10f, 21f); lineTo(9.4f, 18.7f)
+            lineTo(7.7f, 17.7f); lineTo(5.4f, 18.3f); lineTo(3.4f, 14.8f)
+            lineTo(5.1f, 13.1f); lineTo(5.1f, 10.9f); lineTo(3.4f, 9.2f)
+            lineTo(5.4f, 5.7f); lineTo(7.7f, 6.3f); lineTo(9.4f, 5.3f); close()
+            moveTo(12f, 9f); arcTo(3f, 3f, 0f, true, true, 11.99f, 9f); close()
         }
     }
 

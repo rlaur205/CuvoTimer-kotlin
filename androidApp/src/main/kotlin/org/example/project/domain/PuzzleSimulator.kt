@@ -17,6 +17,8 @@ object CubeColorIndex {
 /**
  * Simulador general de cubos NxN (2x2 a 7x7), incluyendo giros anchos (Rw, 3Uw, etc.) y rotaciones.
  */
+private val CUBE_MOVE = Regex("([1-9][0-9]*)?([URFDLBurfdlbxyzXYZ])(w?)(2'?|'?)")
+
 class NxNCubeState(val n: Int) {
     // 0: U, 1: R, 2: F, 3: D, 4: L, 5: B
     val faces: Array<IntArray> = Array(6) { face -> IntArray(n * n) { face } }
@@ -27,39 +29,25 @@ class NxNCubeState(val n: Int) {
         faces[face][row * n + col] = color
     }
 
-    fun applyScramble(scramble: String) {
+    fun applyScramble(scramble: String): Boolean {
         val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        for (token in tokens) {
-            applyToken(token)
-        }
+        return tokens.all { applyToken(it) }
     }
 
-    private fun applyToken(raw: String) {
-        var s = raw
+    private fun applyToken(raw: String): Boolean {
+        val match = CUBE_MOVE.matchEntire(raw.replace('’', '\'').replace('′', '\'')) ?: return false
+        val explicitDepth = match.groupValues[1].takeIf { it.isNotEmpty() }?.toIntOrNull()
+        if (match.groupValues[1].isNotEmpty() && (explicitDepth == null || explicitDepth !in 2..n)) return false
+        if (explicitDepth != null && (match.groupValues[3] != "w" || match.groupValues[2].single() !in "URFDLB")) return false
+        if (match.groupValues[3] == "w" && match.groupValues[2].single() !in "URFDLB") return false
+        val sufijo = match.groupValues[4]
         val turns = when {
-            s.endsWith("2") -> { s = s.dropLast(1); 2 }
-            s.endsWith("'") || s.endsWith("′") -> { s = s.dropLast(1); 3 }
+            sufijo.startsWith("2") -> 2
+            sufijo == "'" -> 3
             else -> 1
         }
-        if (s.isEmpty()) return
-
-        // Parse optional leading layer depth (e.g. "3Rw" -> depth 3)
-        var idx = 0
-        var explicitDepth = 0
-        while (idx < s.length && s[idx].isDigit()) {
-            explicitDepth = explicitDepth * 10 + (s[idx] - '0')
-            idx++
-        }
-        if (idx >= s.length) return
-
-        val faceChar = s[idx]
-        val isWide = s.endsWith("w") || faceChar.isLowerCase()
-        val depth = when {
-            explicitDepth > 0 -> explicitDepth.coerceAtMost(n)
-            isWide -> 2.coerceAtMost(n)
-            else -> 1
-        }
-
+        val faceChar = match.groupValues[2].single()
+        val depth = explicitDepth ?: if (match.groupValues[3] == "w" || faceChar in "urfdlb") 2 else 1
         val upper = faceChar.uppercaseChar()
         repeat(turns) {
             when (upper) {
@@ -74,6 +62,7 @@ class NxNCubeState(val n: Int) {
                 'Z' -> turnF(n)
             }
         }
+        return true
     }
 
     private fun rotateFaceCW(face: Int) {
@@ -197,11 +186,12 @@ class PyraminxState {
         IntArray(9) { CubeColorIndex.YELLOW },
     )
 
-    fun applyScramble(scramble: String) {
+    fun applyScramble(scramble: String): Boolean {
         val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         for (raw in tokens) {
-            val ccw = raw.endsWith("'") || raw.endsWith("′")
+            val ccw = raw.endsWith("'") || raw.endsWith("′") || raw.endsWith("’")
             val move = if (ccw) raw.dropLast(1) else raw
+            if (move.length != 1 || move.single() !in "uUlLrRbB") return false
             val reps = if (ccw) 2 else 1
             repeat(reps) {
                 when (move) {
@@ -216,6 +206,7 @@ class PyraminxState {
                 }
             }
         }
+        return true
     }
 
     private fun cycle3(f1: Int, i1: Int, f2: Int, i2: Int, f3: Int, i3: Int) {
@@ -265,11 +256,12 @@ class PyraminxState {
 class SkewbState {
     val faces: Array<IntArray> = Array(6) { face -> IntArray(5) { face } }
 
-    fun applyScramble(scramble: String) {
+    fun applyScramble(scramble: String): Boolean {
         val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         for (raw in tokens) {
-            val ccw = raw.endsWith("'") || raw.endsWith("′")
+            val ccw = raw.endsWith("'") || raw.endsWith("′") || raw.endsWith("’")
             val move = if (ccw) raw.dropLast(1) else raw
+            if (move.length != 1 || move.single() !in "URLB") return false
             val reps = if (ccw) 2 else 1
             repeat(reps) {
                 when (move) {
@@ -280,6 +272,7 @@ class SkewbState {
                 }
             }
         }
+        return true
     }
 
     private fun cycle3(f1: Int, i1: Int, f2: Int, i2: Int, f3: Int, i3: Int) {
@@ -331,7 +324,7 @@ class Square1State {
     // IDs 8..11 = bottom corners (2 slots each), 12..15 = bottom edges (1 slot each)
     // Indices 0..5 = right half (slashed), 6..11 = left half
     val top = intArrayOf(0, 0, 4, 1, 1, 5, 2, 2, 6, 3, 3, 7)
-    val bottom = intArrayOf(12, 8, 8, 13, 9, 9, 14, 10, 10, 15, 11, 11)
+    val bottom = intArrayOf(8, 8, 12, 9, 9, 13, 10, 10, 14, 11, 11, 15)
 
     fun isTopPiece(pieceId: Int): Boolean = pieceId < 8
 
@@ -347,7 +340,8 @@ class Square1State {
 
     fun applyTurn(u: Int, d: Int) {
         val nt = rotated(top, u)
-        val nb = rotated(bottom, d)
+        // La capa inferior se lee desde el lado opuesto.
+        val nb = rotated(bottom, -(d % 12))
         nt.copyInto(top)
         nb.copyInto(bottom)
     }
@@ -360,19 +354,22 @@ class Square1State {
         }
     }
 
-    fun applyScramble(scramble: String) {
-        val regex = Regex("""\((-?\d+)\s*,\s*(-?\d+)\)|/""")
+    fun applyScramble(scramble: String): Boolean {
+        val regex = Regex("""\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)|/""")
+        var fin = 0
         for (match in regex.findAll(scramble)) {
+            if (scramble.substring(fin, match.range.first).isNotBlank()) return false
             if (match.value == "/") {
-                if (top[0] != top[11] && top[5] != top[6] && bottom[0] != bottom[11] && bottom[5] != bottom[6]) {
-                    applySlash()
-                }
+                if (!canSliceTop(0) || !canSliceBottom(0)) return false
+                applySlash()
             } else {
-                val u = match.groupValues[1].toIntOrNull() ?: 0
-                val d = match.groupValues[2].toIntOrNull() ?: 0
+                val u = match.groupValues[1].toIntOrNull() ?: return false
+                val d = match.groupValues[2].toIntOrNull() ?: return false
                 applyTurn(u, d)
             }
+            fin = match.range.last + 1
         }
+        return scramble.substring(fin).isBlank()
     }
 
     private fun rotated(arr: IntArray, shift: Int): IntArray {
@@ -388,18 +385,20 @@ class MegaminxState {
     // 12 faces, each initialized with its own color index 0..11
     val faces: Array<IntArray> = Array(12) { face -> IntArray(11) { face } }
 
-    fun applyScramble(scramble: String) {
+    fun applyScramble(scramble: String): Boolean {
         val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         for (token in tokens) {
             when (token) {
                 "U" -> turnU(cw = true)
-                "U'", "U′" -> turnU(cw = false)
+                "U'", "U′", "U’" -> turnU(cw = false)
                 "R++" -> turnR(cw = true)
                 "R--" -> turnR(cw = false)
                 "D++" -> turnD(cw = true)
                 "D--" -> turnD(cw = false)
+                else -> return false
             }
         }
+        return true
     }
 
     private fun rotateFace(f: Int, stepsCW: Int) {

@@ -1,5 +1,7 @@
 package org.example.project
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -53,6 +55,7 @@ import org.example.project.cuenta.limpiarCredencialGoogle
 import org.example.project.cuenta.obtenerTokenGoogle
 import org.example.project.model.AjustesConfig
 import org.example.project.model.TemaRetro
+import org.example.project.ui.horizonte.fondoHorizonte
 import org.example.project.platform.GuardarTextoExportable
 import org.example.project.platform.KeepScreenOnEffect
 import org.example.project.salas.SalasHttpApi
@@ -138,7 +141,21 @@ fun App(
     val sistemaOscuro = isSystemInDarkTheme()
     val ajustes = state.ajustes
 
-    val temaEfectivo: TemaVisual = if (ajustes.modoRetro) {
+    val temaEfectivo: TemaVisual = if (ajustes.modoPlumon) {
+        val oscuro = when (ajustes.temaPlumon) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.PlumonOscuro else TemaVisual.PlumonClaro
+    } else if (ajustes.modoHorizonte) {
+        val oscuro = when (ajustes.temaHorizonte) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.HorizonteOscuro else TemaVisual.HorizonteClaro
+    } else if (ajustes.modoRetro) {
         when (ajustes.temaRetro) {
             TemaRetro.CLARO -> TemaVisual.RetroClaro
             TemaRetro.OSCURO -> TemaVisual.RetroOscuro
@@ -157,21 +174,25 @@ fun App(
 
     var temaSala by rememberSaveable(sala.codigo) { mutableStateOf(TemaSala.CRONOMETRO) }
     var temaPersonalizadoSala by rememberSaveable(sala.codigo) { mutableStateOf(TemaApp.CLARO) }
-    var mostrarScrambleSala by rememberSaveable(sala.codigo) { mutableStateOf(ajustes.mostrarScramble) }
+    var mostrarScrambleSala by rememberSaveable(sala.codigo) { mutableStateOf(true) }
     val temaActivo = if (mostrarSalas && sala.codigo != null && temaSala != TemaSala.CRONOMETRO) {
         val oscuro = when (temaSala) {
             TemaSala.OSCURO -> true
             TemaSala.SISTEMA -> sistemaOscuro
             else -> false
         }
-        if (ajustes.modoRetro) {
+        if (ajustes.modoPlumon) {
+            if (oscuro) TemaVisual.PlumonOscuro else TemaVisual.PlumonClaro
+        } else if (ajustes.modoHorizonte) {
+            if (oscuro) TemaVisual.HorizonteOscuro else TemaVisual.HorizonteClaro
+        } else if (ajustes.modoRetro) {
             if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
         } else {
             TemaVisual.fromNormal(if (temaSala == TemaSala.PERSONALIZADO) temaPersonalizadoSala else if (oscuro) TemaApp.OSCURO else TemaApp.CLARO)
         }
     } else temaEfectivo
 
-    TimeCuberTheme(tema = temaActivo, modoRetro = ajustes.modoRetro) {
+    TimeCuberTheme(tema = temaActivo) {
         val cerrarSala = {
             salasVm.salir()
             if (!salirAlFormularioSala) mostrarSalas = false
@@ -189,9 +210,9 @@ fun App(
         val compartirCodigoSala: (String) -> Unit = { codigo ->
             val mensaje = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "Únete a mi sala de CuvoTimer con el código $codigo")
+                putExtra(Intent.EXTRA_TEXT, textoApp(R.string.base_fmt_sala_invitacion, "Únete a mi sala de CuvoTimer con el código %1\$s", codigo))
             }
-            contexto.startActivity(Intent.createChooser(mensaje, "Compartir código de sala"))
+            contexto.startActivity(Intent.createChooser(mensaje, textoApp(R.string.base_ba58e3808e, "Compartir código de sala")))
         }
         BackHandler(enabled = mostrarCuenta || mostrarMenuCompetir || mostrarSalas) {
             when {
@@ -203,11 +224,11 @@ fun App(
             }
         }
         val temaAnimado = LocalTemaApp.current
-        val dockReservation = 72.dp
+        val dockReservation = 74.dp
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(temaAnimado.fondo),
+                .fondoHorizonte(temaAnimado, intentoActivo = !mostrarCompetencia && !mostrarSalas && state.timerState.enCurso),
         ) {
             if (mostrarCuenta) {
                 val cuenta by cuentaVm.uiState.collectAsStateWithLifecycle()
@@ -249,8 +270,8 @@ fun App(
                                     onInspeccionSiguiente = salasVm::configurarInspeccionSiguiente,
                                     onCopiar = {
                                         val clipboard = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("Código de sala", sala.codigo.orEmpty()))
-                                        Toast.makeText(contexto, "Código copiado", Toast.LENGTH_SHORT).show()
+                                        clipboard.setPrimaryClip(ClipData.newPlainText(textoApp(R.string.base_f19fd478b3, "Código de sala"), sala.codigo.orEmpty()))
+                                        Toast.makeText(contexto, textoApp(R.string.base_57d419ef8c, "Código copiado"), Toast.LENGTH_SHORT).show()
                                     },
                                     onCompartir = { compartirCodigoSala(sala.codigo.orEmpty()) },
                                     onSalir = volverDeSalas,
@@ -264,6 +285,8 @@ fun App(
                                     onCerrarDetalle = salasVm::cerrarDetalle,
                                     onReintentarHistorial = salasVm::reintentarHistorial,
                                     onVolver = volverDeEstadisticasSala,
+                                    onCargarRecientes = salasVm::cargarRecientes,
+                                    onDetenerCargaRecientes = salasVm::detenerCargaRecientes,
                                 )
                             }
                             PestanaSala.CRONOMETRO -> RondaSalaScreen(
@@ -271,8 +294,7 @@ fun App(
                                 ajustes = ajustes,
                                 mostrarScramble = mostrarScrambleSala,
                                 onIniciarInspeccion = salasVm::iniciarInspeccion,
-                                onIniciar = salasVm::iniciarCronometro,
-                                onInspeccionDnf = salasVm::registrarDnfPorInspeccion,
+                                onIniciar = { salasVm.iniciarCronometro() },
                                 onDetener = salasVm::detenerYRegistrarTiempo,
                                 onReintentar = salasVm::reintentarResultado,
                                 onReconectar = salasVm::reintentar,
@@ -283,11 +305,13 @@ fun App(
                             )
                         }
                     }
-                    Box(Modifier.navigationBarsPadding()) {
-                        NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
-                            if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
-                            pestanaSala = seleccion
-                        })
+                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte)) {
+                        Box(Modifier.navigationBarsPadding()) {
+                            NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
+                                if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
+                                pestanaSala = seleccion
+                            })
+                        }
                     }
                 }
             } else if (mostrarSalas) {
@@ -310,7 +334,13 @@ fun App(
                 CompetirScreen(
                     torneoActivo = competenciaState.activa != null,
                     onAmigos = { mostrarSalas = true },
-                    onTorneo = { preguntarCompetencia = true },
+                    onTorneo = {
+                        if (competenciaState.activa != null) preguntarCompetencia = true
+                        else {
+                            mostrarMenuCompetir = false
+                            mostrarCompetencia = true
+                        }
+                    },
                     onVolver = { mostrarMenuCompetir = false },
                 )
             } else {
@@ -334,8 +364,7 @@ fun App(
                     AppTab.CRONOMETRO -> CronometroScreen(
                         state = state,
                         onIniciarInspeccion = vm::iniciarInspeccion,
-                        onIniciar = vm::iniciarCronometro,
-                        onInspeccionDnf = vm::registrarDnfPorInspeccion,
+                        onIniciar = { vm.iniciarCronometro() },
                         onDetener = vm::detenerYRegistrarTiempo,
                         onBorrarUltimo = vm::borrarUltimoTiempo,
                         onNuevoScramble = vm::nuevoScramble,
@@ -345,12 +374,16 @@ fun App(
 
                     AppTab.TIEMPOS -> ListaTiemposScreen(
                         tiempos = state.tiemposRecorrer,
+                        tiemposSesion = state.sesionActual.tiempos,
                         categoriaSesion = state.sesionActual.categoria,
+                        fuenteTimer = state.ajustes.fuenteTimer,
                         ordenActual = state.ordenActual,
                         onCambiarOrden = vm::cambiarOrden,
                         onPenalizar = vm::establecerPenalizacion,
                         onEliminarUno = vm::eliminarTiempoSeleccionado,
                         onEliminarTodos = vm::eliminarTodosTiempos,
+                        vistaCuadricula = state.ajustes.mostrarTiemposEnCuadricula,
+                        onCambiarVista = vm::setMostrarTiemposEnCuadricula,
                         nombreSesion = state.sesionActual.nombre,
                         modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
                     )
@@ -359,6 +392,7 @@ fun App(
                         tiempos = state.sesionActual.tiempos,
                         nombreSesion = state.sesionActual.nombre,
                         categoriaSesion = state.sesionActual.categoria,
+                        fuenteTimer = state.ajustes.fuenteTimer,
                         modifier = Modifier.navigationBarsPadding().padding(bottom = dockReservation),
                     )
 
@@ -376,6 +410,10 @@ fun App(
                     AppTab.AJUSTES -> AjustesScreen(
                         ajustes = ajustes,
                         onModoRetro = vm::setModoRetro,
+                        onModoPlumon = vm::setModoPlumon,
+                        onTemaPlumon = vm::setTemaPlumon,
+                        onModoHorizonte = vm::setModoHorizonte,
+                        onTemaHorizonte = vm::setTemaHorizonte,
                         onTemaRetro = vm::setTemaRetro,
                         onTemaDelSistema = vm::setTemaDelSistema,
                         onTemaElegido = vm::setTemaElegido,
@@ -387,7 +425,12 @@ fun App(
                         onMantenerParaIniciar = vm::setMantenerParaIniciar,
                         onTiempoEspera = vm::setTiempoEspera,
                         onColorListo = vm::setColorListo,
-                        onIdioma = vm::setIdioma,
+                        onIdioma = { idioma ->
+                            if (idioma != ajustes.idioma) {
+                                vm.setIdioma(idioma)
+                                actividad?.recreate()
+                            }
+                        },
                         onInspeccion15s = vm::setInspeccion15s,
                         onAvisosInspeccion = vm::setAvisosInspeccion,
                         onOcultarTiempoCorriendo = vm::setOcultarTiempoCorriendo,
@@ -427,10 +470,10 @@ fun App(
         if (confirmarSalidaSala) {
             AlertDialog(
                 onDismissRequest = { confirmarSalidaSala = false },
-                title = { Text("¿Salir de la sala?") },
-                text = { Text(if (sala.resultadoPendiente) "Si sales ahora, se descartará el resultado pendiente de envío." else "Saldrás de esta sala.") },
-                confirmButton = { TextButton(onClick = cerrarSala) { Text("Salir") } },
-                dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text("Quedarme") } },
+                title = { Text(textoApp(R.string.base_d126b13032, "¿Salir de la sala?")) },
+                text = { Text(if (sala.resultadoPendiente) textoApp(R.string.base_2129a685af, "Si sales ahora, se descartará el resultado pendiente de envío.") else textoApp(R.string.base_1d55f9d04e, "Saldrás de esta sala.")) },
+                confirmButton = { TextButton(onClick = cerrarSala) { Text(textoApp(R.string.base_9151c0eb84, "Salir")) } },
+                dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text(textoApp(R.string.base_quedarme, "Quedarme")) } },
             )
         }
         if (preguntarCompetencia) {
@@ -442,7 +485,7 @@ fun App(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            if (activa) "¿Qué hacemos con la competencia en curso?" else "¿Quieres iniciar una competencia simulada?",
+                            if (activa) textoApp(R.string.base_5f91532a78, "¿Qué hacemos con la competencia en curso?") else textoApp(R.string.base_b846422bcf, "¿Quieres iniciar una competencia simulada?"),
                             color = temaAnimado.texto,
                             style = MaterialTheme.typography.titleMedium,
                         )
@@ -457,10 +500,10 @@ fun App(
                                 mostrarCompetencia = true
                             },
                         ) {
-                            Text(if (activa) "Reanudar" else "Configurar competencia", color = temaAnimado.texto)
+                            Text(if (activa) textoApp(R.string.base_8f0ae32d71, "Reanudar") else textoApp(R.string.base_ccae617593, "Configurar competencia"), color = temaAnimado.texto)
                         }
                         if (activa) AdaptiveActionButton(
-                            texto = "Empezar de cero",
+                            texto = textoApp(R.string.base_30ec296347, "Empezar de cero"),
                             containerColor = androidx.compose.ui.graphics.Color(0xFFE45B52),
                             textColor = temaAnimado.textoSobre(androidx.compose.ui.graphics.Color(0xFFE45B52)),
                             onClick = {
@@ -474,7 +517,7 @@ fun App(
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { preguntarCompetencia = false; competenciaVm.limpiarAviso() },
-                        ) { Text("Cancelar", color = temaAnimado.texto) }
+                        ) { Text(textoApp(R.string.base_847607d75e, "Cancelar"), color = temaAnimado.texto) }
                     }
                 }
             }
@@ -495,7 +538,7 @@ fun AppRetroClaroPreview() {
     )
     TimeCuberTheme(TemaVisual.RetroClaro) {
         Box(modifier = Modifier.fillMaxSize().background(TemaVisual.RetroClaro.fondo)) {
-            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
             AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -513,7 +556,7 @@ fun AppRetroOscuroPreview() {
     )
     TimeCuberTheme(TemaVisual.RetroOscuro) {
         Box(modifier = Modifier.fillMaxSize().background(TemaVisual.RetroOscuro.fondo)) {
-            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
             AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -531,7 +574,7 @@ fun AppNormalNochePreview() {
     )
     TimeCuberTheme(TemaApp.AZUL_NOCHE) {
         Box(modifier = Modifier.fillMaxSize().background(TemaApp.AZUL_NOCHE.fondo)) {
-            CronometroScreen(sampleState, {}, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
+            CronometroScreen(sampleState, {}, {}, {}, {}, {}, dockBottomPadding = 72.dp)
             AdaptiveBottomBar(AppTab.CRONOMETRO, {}, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }

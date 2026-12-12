@@ -37,12 +37,16 @@ data class Tiempo(
             PenalizacionTiempo.DNF -> null
         }
 
+    val esDnfDeInspeccion: Boolean
+        get() = tiempo == 0.0 && penalizacion == PenalizacionTiempo.DNF
+
     fun conPenalizacion(nueva: PenalizacionTiempo): Tiempo = copy(
         penalizacionGuardada = if (nueva == PenalizacionTiempo.NINGUNA) null else nueva,
     )
 
-    fun texto(largo: Boolean): String {
-        val valor = formatoTiempo(segundosValidos ?: tiempo).dropLast(1)
+    fun texto(largo: Boolean, precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS): String {
+        val completo = formatoTiempo(segundosValidos ?: tiempo)
+        val valor = if (precision == PrecisionAjuste.MILESIMAS) completo else completo.dropLast(1)
         return when (penalizacion) {
             PenalizacionTiempo.NINGUNA -> valor
             PenalizacionTiempo.MAS_DOS -> valor + if (largo) "(+2)" else "+"
@@ -132,6 +136,7 @@ object PuzzleCatalog {
         PuzzleOption("Megaminx", "Megaminx", listOf(EventoOption("Megaminx", "Normal", ""))),
         PuzzleOption("Skewb", "Skewb", listOf(EventoOption("Skewb", "Normal", ""))),
         PuzzleOption("Square 1", "Square-1", listOf(EventoOption("Square 1", "Normal", ""))),
+        PuzzleOption("FTO", "FTO", listOf(EventoOption("FTO", "Normal", ""))),
     )
 
     fun esMezclaLarga(categoria: String): Boolean =
@@ -144,4 +149,14 @@ object PuzzleCatalog {
         Sesion(nombre = "Standard3", categoria = "5x5"),
         Sesion(nombre = "Standard6", categoria = "5x5"),
     )
+}
+
+private val grafema = Regex("\\X")
+internal const val LIMITE_NOMBRE_SESION = 10
+
+internal fun contarCaracteresNombreSesion(nombre: String): Int = grafema.findAll(nombre).count()
+
+internal fun limitarNombreSesion(nombre: String): String {
+    val excedente = grafema.findAll(nombre).drop(LIMITE_NOMBRE_SESION).firstOrNull() ?: return nombre
+    return nombre.substring(0, excedente.range.first)
 }

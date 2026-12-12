@@ -2,8 +2,11 @@ package org.example.project.salas
 
 import java.io.IOException
 import java.security.MessageDigest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -19,6 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.TestTimeSource
 import org.example.project.model.PenalizacionTiempo
 
@@ -31,7 +35,7 @@ class SalasViewModelTest {
 
     @Test fun elLobbyUsaCategoriaYRolConfirmadosPorElServidor() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.crearSala("  Dani  ", "Pyraminx")
         runCurrent()
 
@@ -59,7 +63,7 @@ class SalasViewModelTest {
 
     @Test fun permiteEntrarComoInvitadoEnServidorConCategoriaAusente() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse("  ab23cd  ", "María 🧩")
         runCurrent()
 
@@ -79,7 +83,7 @@ class SalasViewModelTest {
 
     @Test fun rechazaCodigoInvalidoYNotificaSalaInexistente() = runTest(dispatcher) {
         val api = ApiFalsa().apply { errorConsulta = SalasApiException(404) }
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse("ABO123", "Invitado")
         runCurrent()
         assertNull(api.codigoConsultado)
@@ -94,7 +98,7 @@ class SalasViewModelTest {
 
     @Test fun reconectaConLaMismaIdentidadYDescartaEventosDeSocketsAnteriores() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val primera = api.conexiones.single()
@@ -126,7 +130,7 @@ class SalasViewModelTest {
 
     @Test fun unSocketSinEstadoPermiteReintentarSinCambiarDeIdentidad() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val primera = api.conexiones.single()
@@ -147,7 +151,7 @@ class SalasViewModelTest {
     @Test fun conservaResultadoSinRedYReintentaLaMismaOperacionUnaVez() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val conexion = api.conexiones.single()
@@ -155,7 +159,7 @@ class SalasViewModelTest {
         runCurrent()
         vm.iniciarCronometro(PenalizacionTiempo.NINGUNA)
         runCurrent()
-        reloj += 1_234.milliseconds
+        reloj += 1_234_900.microseconds
 
         api.errorEnvio = IOException("Red de prueba interrumpida")
         vm.detenerYRegistrarTiempo(9.0)
@@ -183,7 +187,7 @@ class SalasViewModelTest {
     @Test fun laInstantaneaAtrasadaNoRevierteUnResultadoConfirmado() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val conexion = api.conexiones.single()
@@ -206,7 +210,7 @@ class SalasViewModelTest {
     @Test fun unaConfirmacionAntiguaCompletaResumenYUsaElResultadoDelServidor() = runTest(dispatcher) {
         val api = ApiFalsa().apply { errorEnvio = IOException("Respuesta de prueba perdida") }
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val conexion = api.conexiones.single()
@@ -234,7 +238,7 @@ class SalasViewModelTest {
     @Test fun laInspeccionDeLaSalaEnviaElTiempoConDosSegundosDePenalizacion() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         api.conexiones.single().enviarRonda(inspeccion = true)
@@ -258,7 +262,7 @@ class SalasViewModelTest {
     @Test fun laMarcaMonotonaDeterminaLaPenalizacionAunqueLaVistaEsteAtrasada() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         api.conexiones.single().enviarRonda(inspeccion = true)
@@ -272,7 +276,7 @@ class SalasViewModelTest {
 
     @Test fun anfitrionConfiguraInspeccionDeLaSiguienteRondaSinCambiarLaActual() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api, dispatcherScramble = dispatcher)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val canal = api.conexiones.single()
@@ -292,7 +296,7 @@ class SalasViewModelTest {
 
     @Test fun elReintentoConservaLaInspeccionDelAvancePreparado() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api, dispatcherScramble = dispatcher)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val canal = api.conexiones.single()
@@ -317,7 +321,7 @@ class SalasViewModelTest {
 
     @Test fun cancelarNoAvanzaYConfirmarFuerzaSoloLaRondaDelAviso() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api, dispatcherScramble = dispatcher)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val canal = api.conexiones.single()
@@ -362,7 +366,7 @@ class SalasViewModelTest {
 
     @Test fun sinPendientesAvanzaTresRondasSinForzar() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api, dispatcherScramble = dispatcher)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val canal = api.conexiones.single()
@@ -387,7 +391,7 @@ class SalasViewModelTest {
 
     @Test fun llegadaTardiaEsperaYEmpiezaSinHistorialPropioEnLaSiguiente() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse(CODIGO, "Llegada tardía")
         runCurrent()
         val canal = api.conexiones.single()
@@ -415,7 +419,7 @@ class SalasViewModelTest {
 
     @Test fun rechazoDelServidorPideConfirmacionQueCaducaAlCambiarDeRonda() = runTest(dispatcher) {
         val api = ApiFalsa().apply { errorSiguiente = SalasApiException(409, "round_incomplete") }
-        val vm = SalasViewModel(api, dispatcherScramble = dispatcher)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
         runCurrent()
         val canal = api.conexiones.single()
@@ -439,7 +443,7 @@ class SalasViewModelTest {
     @Test fun avanceConResultadoConfirmadoEnLaNuevaRondaNoAvisaDePerdida() = runTest(dispatcher) {
         val api = ApiFalsa().apply { errorEnvio = IOException("Respuesta de prueba perdida") }
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()
@@ -499,7 +503,7 @@ class SalasViewModelTest {
 
     @Test fun snapshotAtrasadoYRecuperacionParcialNoReviertenPuntosDeUnaVictoria() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()
@@ -534,7 +538,7 @@ class SalasViewModelTest {
 
     @Test fun recorrePaginasVaciasConCursorYOrdenaElHistorialSinContarDnfEnExtremos() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()
@@ -569,7 +573,7 @@ class SalasViewModelTest {
 
     @Test fun reintentoDeHistorialRetomaElCursorYConservaLasFilasCargadas() = runTest(dispatcher) {
         val api = ApiFalsa()
-        val vm = SalasViewModel(api)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()
@@ -599,10 +603,146 @@ class SalasViewModelTest {
         vm.salir()
     }
 
+    @Test fun recuperaRecientesDePaginasPorCategoriaIncluyendoDnfSinRepetirSolicitudes() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val ronda = canal.ronda()
+        val jugador = ronda.jugadores.single().copy(solveCount = 4,
+            recentResults = listOf(ResultadoRecienteSala(9, 9_000, "4x4")))
+        canal.emitirRonda(ronda.copy(numero = 9, jugadores = listOf(jugador)))
+        runCurrent()
+        api.cargarHistorial = { _, cursor -> when (cursor) {
+            null -> PaginaHistorialSala(1, listOf(ResultadoHistorialSala(9, 9_001, "4x4"),
+                ResultadoHistorialSala(8, null, "4x4"), ResultadoHistorialSala(7, 7_000, "3x3")), 7)
+            7 -> PaginaHistorialSala(1, emptyList(), 5)
+            5 -> PaginaHistorialSala(1, listOf(ResultadoHistorialSala(5, 5_000, "4x4"),
+                ResultadoHistorialSala(4, 4_000, "4x4")), 3)
+            else -> error("No debería cargar más páginas")
+        } }
+        vm.cargarRecientes(jugador.id)
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        assertEquals(listOf(null, 7, 5), api.paginas.map { it.second })
+        assertEquals(listOf(9, 8, 5, 4), vm.uiState.value.recientesRecuperados[jugador.id]?.resultados?.map { it.roundNumber })
+        assertEquals(listOf(9_000L, null, 5_000L, 4_000L), vm.uiState.value.recientesRecuperados[jugador.id]?.resultados?.map { it.milliseconds })
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        assertEquals(3, api.paginas.size)
+        vm.salir()
+    }
+
+    @Test fun noConsultaHistorialSiSnapshotYaContieneTodosLosResultados() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val ronda = canal.ronda()
+        val jugador = ronda.jugadores.single().copy(solveCount = 2, recentResults = listOf(
+            ResultadoRecienteSala(2, null, "4x4"), ResultadoRecienteSala(1, 12_000, "4x4")))
+        canal.emitirRonda(ronda.copy(jugadores = listOf(jugador)))
+        runCurrent()
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        assertTrue(api.paginas.isEmpty())
+        vm.salir()
+    }
+
+    @Test fun limitaLaTablaALosCincoResultadosMasRecientes() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val ronda = canal.ronda()
+        val jugador = ronda.jugadores.single().copy(solveCount = 8,
+            recentResults = listOf(ResultadoRecienteSala(8, 8_000, "4x4")))
+        canal.emitirRonda(ronda.copy(numero = 8, jugadores = listOf(jugador)))
+        runCurrent()
+        api.cargarHistorial = { _, _ -> PaginaHistorialSala(1, (8 downTo 1).map { numero ->
+            ResultadoHistorialSala(numero, if (numero == 6) null else numero * 1_000L, "4x4")
+        }) }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        val resultados = vm.uiState.value.recientesRecuperados[jugador.id]?.resultados
+        assertEquals(listOf(8, 7, 6, 5, 4), resultados?.map { it.roundNumber })
+        assertNull(resultados?.get(2)?.milliseconds)
+        vm.salir()
+    }
+
+    @Test fun ignoraRespuestaAntiguaYReintentaAlReconectar() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val ronda = canal.ronda()
+        val jugador = ronda.jugadores.single().copy(solveCount = 2)
+        canal.emitirRonda(ronda.copy(jugadores = listOf(jugador)))
+        runCurrent()
+        val antigua = CompletableDeferred<PaginaHistorialSala>()
+        api.cargarHistorial = { _, _ -> withContext(NonCancellable) { antigua.await() } }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        canal.listener.desconectado()
+        runCurrent()
+        assertEquals(ConexionSala.RECONECTANDO, vm.uiState.value.conexion)
+        advanceTimeBy(1_001)
+        runCurrent()
+        val reconexion = api.conexiones.last()
+        reconexion.emitirRonda(ronda.copy(jugadores = listOf(jugador)))
+        runCurrent()
+        api.cargarHistorial = { _, _ -> PaginaHistorialSala(1, listOf(
+            ResultadoHistorialSala(2, 12_000, "4x4"), ResultadoHistorialSala(1, null, "4x4"))) }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        antigua.complete(PaginaHistorialSala(1, listOf(ResultadoHistorialSala(99, 1, "4x4"))))
+        runCurrent()
+        assertEquals(listOf(2, 1), vm.uiState.value.recientesRecuperados[jugador.id]?.resultados?.map { it.roundNumber })
+        vm.salir()
+    }
+
+    @Test fun respuestaPendienteNoSustituyeUnSnapshotMasNuevoYSePuedeReintentarUnError() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" })
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val ronda = canal.ronda()
+        val jugador = ronda.jugadores.single().copy(solveCount = 2)
+        canal.emitirRonda(ronda.copy(jugadores = listOf(jugador)))
+        runCurrent()
+        val pendiente = CompletableDeferred<PaginaHistorialSala>()
+        api.cargarHistorial = { _, _ -> withContext(NonCancellable) { pendiente.await() } }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        val nuevo = jugador.copy(solveCount = 3, recentResults = listOf(ResultadoRecienteSala(3, 9_000, "4x4")))
+        canal.emitirRonda(ronda.copy(numero = 3, jugadores = listOf(nuevo)))
+        runCurrent()
+        api.cargarHistorial = { _, _ -> throw IOException("Error de prueba") }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        pendiente.complete(PaginaHistorialSala(1, listOf(ResultadoHistorialSala(2, 20_000, "4x4"))))
+        runCurrent()
+        assertNull(vm.uiState.value.recientesRecuperados[jugador.id])
+        api.cargarHistorial = { _, _ -> PaginaHistorialSala(1, listOf(
+            ResultadoHistorialSala(3, 10_000, "4x4"), ResultadoHistorialSala(2, 20_000, "4x4"),
+            ResultadoHistorialSala(1, null, "4x4"))) }
+        vm.cargarRecientes(jugador.id)
+        runCurrent()
+        val resultados = vm.uiState.value.recientesRecuperados[jugador.id]?.resultados
+        assertEquals(listOf(3, 2, 1), resultados?.map { it.roundNumber })
+        assertEquals(9_000L, resultados?.first()?.milliseconds)
+        vm.salir()
+    }
+
     @Test fun abrirEstadisticasDuranteElSolveNoReiniciaLaMedicion() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()
@@ -627,7 +767,7 @@ class SalasViewModelTest {
     @Test fun laInspeccionCaducaEnElViewModelAunqueNoEsteLaVistaDelReloj() = runTest(dispatcher) {
         val api = ApiFalsa()
         val reloj = TestTimeSource()
-        val vm = SalasViewModel(api, reloj = reloj)
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, reloj = reloj)
         vm.unirse(CODIGO, "Invitado")
         runCurrent()
         val canal = api.conexiones.single()

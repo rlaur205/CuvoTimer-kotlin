@@ -1,17 +1,28 @@
 package org.example.project.ui.cronometro
 
+import android.view.HapticFeedbackConstants
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,13 +47,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,9 +72,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.example.project.R
+import org.example.project.platform.textoApp
 import org.example.project.domain.formatoTiempo
 import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.PenalizacionTiempo
+import org.example.project.model.PrecisionAjuste
 import org.example.project.model.Tiempo
 import org.example.project.model.TimerState
 import org.example.project.platform.KeepScreenOnEffect
@@ -60,6 +85,11 @@ import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.theme.colorMasDos
+import org.example.project.theme.estiloCronometro
+import org.example.project.theme.familiaTitulos
+import org.example.project.ui.plumon.circuloPlumon
+import org.example.project.ui.plumon.trazoPlumon
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
@@ -79,9 +109,8 @@ fun TimerArea(
     fuenteTimer: FuenteTimerAjuste,
     resultadoEnReposo: Tiempo?,
     onIniciarInspeccion: () -> Unit,
-    onIniciar: (PenalizacionTiempo) -> Unit,
-    onInspeccionDnf: () -> Unit,
-    onDetener: (Double) -> Unit,
+    onIniciar: () -> Unit,
+    onDetener: () -> Unit,
     modifier: Modifier = Modifier,
     retroFrameRect: Rect? = null,
     retroFrameAlpha: Float = 1f,
@@ -89,21 +118,49 @@ fun TimerArea(
     marcaInspeccionExterna: TimeMark? = null,
     marcaResolucionExterna: TimeMark? = null,
     gestosHabilitados: Boolean = true,
+    desplazamientoDigitos: Dp = 0.dp,
+    mostrarRecordPersonal: Boolean = false,
+    destacarResultado: Boolean = false,
+    precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS,
+    vibracion: Boolean = true,
+    etiquetaReposo: String? = null,
+    altoDigitos: Dp? = null,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val accessibilityView = LocalView.current
 
     KeepScreenOnEffect(enabled = true)
 
     var estaPreparado by remember { mutableStateOf(false) }
     var presionando by remember { mutableStateOf(false) }
-    var inspectionMark by remember { mutableStateOf<TimeMark?>(null) }
     var tiempoInspeccion by remember { mutableDoubleStateOf(0.0) }
-    var startMark by remember { mutableStateOf<TimeMark?>(null) }
     var tiempoEnVivo by remember { mutableDoubleStateOf(0.0) }
 
+    var transicionPendiente by remember { mutableStateOf(false) }
+    var esperaTransicion by remember { mutableStateOf<Job?>(null) }
+    LaunchedEffect(timerState.estaCorriendo, timerState.enInspeccion) {
+        esperaTransicion?.cancel()
+        esperaTransicion = null
+        transicionPendiente = false
+    }
+    fun solicitarTransicion(accion: () -> Unit): Boolean {
+        if (transicionPendiente) return false
+        esperaTransicion?.cancel()
+        transicionPendiente = true
+        accion()
+        esperaTransicion = scope.launch {
+            delay(600)
+            transicionPendiente = false
+            esperaTransicion = null
+        }
+        return true
+    }
+
+    val currentGestosHabilitados by rememberUpdatedState(gestosHabilitados)
+    val currentVibracion by rememberUpdatedState(vibracion)
     val currentRunning by rememberUpdatedState(timerState.estaCorriendo)
     val currentInspecting by rememberUpdatedState(timerState.enInspeccion)
     val currentInspeccionActiva by rememberUpdatedState(inspeccion15s)
@@ -111,59 +168,68 @@ fun TimerArea(
     val currentWaitMs by rememberUpdatedState((tiempoEspera * 1000.0).toLong().coerceAtLeast(100L))
     val currentOnIniciarInspeccion by rememberUpdatedState(onIniciarInspeccion)
     val currentOnIniciar by rememberUpdatedState(onIniciar)
-    val currentOnInspeccionDnf by rememberUpdatedState(onInspeccionDnf)
     val currentOnDetener by rememberUpdatedState(onDetener)
-    val currentMarcaInspeccion by rememberUpdatedState(marcaInspeccionExterna)
     val currentMarcaResolucion by rememberUpdatedState(marcaResolucionExterna)
 
-    LaunchedEffect(timerState.enInspeccion, marcaInspeccionExterna) {
-        if (timerState.enInspeccion) {
-            val mark = marcaInspeccionExterna ?: inspectionMark ?: TimeSource.Monotonic.markNow().also { inspectionMark = it }
-            var dnfDisparado = false
-            while (!dnfDisparado) {
-                withFrameNanos {
-                    val elapsed = mark.elapsedNow().inWholeNanoseconds / 1_000_000_000.0
-                    tiempoInspeccion = elapsed
-                    if (elapsed >= 17.0) {
-                        dnfDisparado = true
-                    }
-                }
-                if (dnfDisparado) {
-                    estaPreparado = false
-                    presionando = false
-                    currentOnInspeccionDnf()
-                    break
-                }
+    fun detener() = solicitarTransicion {
+        currentOnDetener()
+        if (currentVibracion) accessibilityView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+    fun iniciarInspeccion() = solicitarTransicion { currentOnIniciarInspeccion() }
+    fun iniciar() = solicitarTransicion { currentOnIniciar() }
+
+    LaunchedEffect(marcaInspeccionExterna) {
+        tiempoInspeccion = 0.0
+        val marca = marcaInspeccionExterna ?: return@LaunchedEffect
+        while (true) {
+            withFrameNanos {
+                tiempoInspeccion = marca.elapsedNow().inWholeNanoseconds / 1_000_000_000.0
             }
-        } else {
-            inspectionMark = null
-            tiempoInspeccion = 0.0
         }
     }
 
-    LaunchedEffect(timerState.estaCorriendo, marcaResolucionExterna) {
-        if (timerState.estaCorriendo) {
-            val mark = marcaResolucionExterna ?: startMark ?: TimeSource.Monotonic.markNow().also { startMark = it }
-            while (true) {
-                withFrameNanos {
-                    tiempoEnVivo = mark.elapsedNow().inWholeNanoseconds / 1_000_000_000.0
-                }
+    LaunchedEffect(marcaResolucionExterna) {
+        tiempoEnVivo = 0.0
+        val marca = marcaResolucionExterna ?: return@LaunchedEffect
+        while (true) {
+            withFrameNanos {
+                tiempoEnVivo = marca.elapsedNow().inWholeNanoseconds / 1_000_000_000.0
             }
-        } else {
-            startMark = null
+        }
+    }
+
+    fun lectura(segundos: Double): String {
+        val completo = formatoTiempo(segundos)
+        return if (precision == PrecisionAjuste.MILESIMAS) completo else completo.dropLast(1)
+    }
+
+    val progresoRecord = remember { Animatable(0f) }
+    val subrayadoResultado = remember { Animatable(0f) }
+    LaunchedEffect(resultadoEnReposo?.id, timerState.enCurso, mostrarRecordPersonal, destacarResultado) {
+        progresoRecord.snapTo(0f)
+        subrayadoResultado.snapTo(0f)
+        if (timerState.enCurso || resultadoEnReposo == null) return@LaunchedEffect
+        if (mostrarRecordPersonal) {
+            progresoRecord.animateTo(1f, tween(650))
+        } else if (destacarResultado) {
+            subrayadoResultado.animateTo(1f, tween(250, easing = LinearOutSlowInEasing))
+            if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+                delay(700)
+                subrayadoResultado.animateTo(0f, tween(450, easing = LinearOutSlowInEasing))
+            }
         }
     }
 
     val textoMostrado = when {
         timerState.estaCorriendo -> {
-            if (ocultarTiempoCorriendo) "..." else formatoTiempo(tiempoEnVivo).dropLast(1)
+            if (ocultarTiempoCorriendo) "..." else lectura(tiempoEnVivo)
         }
         timerState.enInspeccion -> {
-            if (tiempoInspeccion >= 15.0) "+2" else tiempoInspeccion.toInt().toString()
+            if (tiempoInspeccion >= 15.0) "15 +2" else tiempoInspeccion.toInt().toString()
         }
         else -> {
-            resultadoEnReposo?.texto(largo = false)
-                ?: formatoTiempo(timerState.tiempoTranscurrido).dropLast(1)
+            resultadoEnReposo?.texto(largo = false, precision = precision)
+                ?: lectura(timerState.tiempoTranscurrido)
         }
     }
 
@@ -207,113 +273,126 @@ fun TimerArea(
         animationSpec = tween(90),
     )
 
+    val accionAccesible = when {
+        timerState.estaCorriendo -> textoApp(R.string.timer_a11y_stop, "Detener cronómetro")
+        timerState.enInspeccion || !inspeccion15s -> textoApp(R.string.timer_a11y_start, "Iniciar cronómetro")
+        else -> textoApp(R.string.timer_a11y_inspect, "Iniciar inspección")
+    }
+    val descripcionAccesible = when {
+        timerState.estaCorriendo -> textoApp(R.string.timer_a11y_running, "Cronómetro en marcha")
+        timerState.enInspeccion -> textoApp(R.string.timer_a11y_inspecting, "Inspección en curso")
+        else -> textoApp(R.string.timer_a11y_result, "Cronómetro, %1\$s", textoMostrado)
+    }
+
+    val consultarTiempo = textoApp(R.string.timer_a11y_read_time, "Consultar tiempo")
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = descripcionAccesible
+                if (!timerState.enCurso && etiquetaReposo != null) stateDescription = etiquetaReposo
+                if (!gestosHabilitados) disabled()
+                if (timerState.estaCorriendo && !ocultarTiempoCorriendo) {
+                    customActions = listOf(CustomAccessibilityAction(consultarTiempo) {
+                        val elapsed = currentMarcaResolucion?.elapsedNow()?.inWholeNanoseconds
+                            ?.let { it / 1_000_000_000.0 } ?: tiempoEnVivo
+                        accessibilityView.announceForAccessibility(lectura(elapsed))
+                        true
+                    })
+                }
+                onClick(label = accionAccesible) {
+                    when {
+                        !currentGestosHabilitados -> false
+                        currentRunning -> detener()
+                        !currentInspecting && currentInspeccionActiva -> iniciarInspeccion()
+                        else -> iniciar()
+                    }
+                }
+            }
             .pointerInput(gestosHabilitados) {
                 if (!gestosHabilitados) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)
-
                     if (currentRunning) {
-                        val elapsed = (currentMarcaResolucion ?: startMark)?.elapsedNow()?.inWholeNanoseconds
-                            ?.let { it / 1_000_000_000.0 }
-                            ?: tiempoEnVivo
-                        currentOnDetener(elapsed)
+                        val up = waitForUpOrCancellation()
+                        if (up != null && (up.position - down.position).getDistance() <= viewConfiguration.touchSlop &&
+                            currentRunning && currentGestosHabilitados
+                        ) detener()
+                        return@awaitEachGesture
+                    }
+
+                    val abrirInspeccion = !currentInspecting && currentInspeccionActiva
+                    val desdeInspeccion = abrirInspeccion || currentInspecting
+                    val mantener = currentHold
+                    if (currentInspecting && !mantener) {
+                        iniciar()
                         waitForUpOrCancellation()
                         return@awaitEachGesture
                     }
-
-                    // En reposo con inspección de 15 s activa: un tap inicia la inspección
-                    if (!currentInspecting && currentInspeccionActiva) {
-                        var cancelled = false
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Main)
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                            if (change == null) {
-                                cancelled = true
-                                break
-                            }
-                            if (!change.pressed) break
+                    if (abrirInspeccion) {
+                        if (!iniciarInspeccion() || !mantener) {
+                            waitForUpOrCancellation()
+                            return@awaitEachGesture
                         }
-                        if (!cancelled) {
-                            inspectionMark = TimeSource.Monotonic.markNow()
-                            tiempoInspeccion = 0.0
-                            currentOnIniciarInspeccion()
-                        }
-                        return@awaitEachGesture
                     }
 
-                    // Durante inspección o en reposo sin inspección: esperar tiempoEspera (si mantenerParaIniciar) y arrancar al soltar
-                    val startedFromInspection = currentInspecting
                     presionando = true
                     estaPreparado = false
-                    var holdJob: Job? = null
-                    if (currentHold) {
-                        holdJob = scope.launch {
-                            delay(currentWaitMs)
-                            if (!startedFromInspection || currentInspecting) {
-                                estaPreparado = true
-                            }
+                    val contacto = TimeSource.Monotonic.markNow()
+                    val esperaMs = currentWaitMs
+                    val holdJob = if (mantener) scope.launch {
+                        delay(esperaMs)
+                        if (currentGestosHabilitados && (!desdeInspeccion || currentInspecting)) {
+                            estaPreparado = true
+                            if (currentVibracion) accessibilityView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
+                    } else null
+
+                    val solto = try {
+                        waitForUpOrCancellation() != null
+                    } finally {
+                        holdJob?.cancel()
+                        estaPreparado = false
+                        presionando = false
                     }
+                    if (!solto || !currentGestosHabilitados) return@awaitEachGesture
+                    if (mantener && contacto.elapsedNow().inWholeMilliseconds < esperaMs) return@awaitEachGesture
 
-                    var cancelled = false
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Main)
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change == null) {
-                            cancelled = true
-                            break
-                        }
-                        if (!change.pressed) break
-                    }
+                    if (desdeInspeccion && !currentInspecting) return@awaitEachGesture
+                    iniciar()
 
-                    holdJob?.cancel()
-                    val readyAtRelease = estaPreparado
-                    estaPreparado = false
-                    presionando = false
-
-                    if (cancelled) return@awaitEachGesture
-
-                    // Si expiró a DNF (> 17 s) mientras mantenía pulsado, no arrancar el solve
-                    val inspeccionTranscurrida = currentMarcaInspeccion?.elapsedNow()?.inWholeNanoseconds
-                        ?.let { it / 1_000_000_000.0 } ?: tiempoInspeccion
-                    if (startedFromInspection && (!currentInspecting || inspeccionTranscurrida >= 17.0)) {
-                        return@awaitEachGesture
-                    }
-
-                    if (!currentHold || readyAtRelease) {
-                        val penInspeccion = if (startedFromInspection && inspeccionTranscurrida >= 15.0) {
-                            PenalizacionTiempo.MAS_DOS
-                        } else {
-                            PenalizacionTiempo.NINGUNA
-                        }
-                        startMark = TimeSource.Monotonic.markNow()
-                        tiempoEnVivo = 0.0
-                        currentOnIniciar(penInspeccion)
-                    }
                 }
             },
         contentAlignment = if (retro && retroFrameRect != null) Alignment.TopStart else Alignment.Center,
     ) {
         val monoFont = LocalMonoFont.current
-        val timerTextStyle = fuenteTimer.textStyle(
-            sizeSp = tamanoEfectivo,
-            weightOverride = if (fuenteTimer == FuenteTimerAjuste.PREDETERMINADO) {
-                if (retro) FontWeight.ExtraBold else FontWeight.Bold
-            } else null,
-            monoFontOverride = monoFont,
-        ).let { base ->
-            if (retro && fuenteTimer == FuenteTimerAjuste.PREDETERMINADO) {
-                base.copy(fontFamily = monoFont, letterSpacing = (-2).sp)
-            } else base
-        }
+        val estiloIlustrado = tema.esPlumon || tema.esHorizonte
+        val timerTextStyle = fuenteTimer.estiloCronometro(
+            tema,
+            if (retro || estiloIlustrado) tamanoTimer.toFloat() else tamanoEfectivo,
+            monoFont,
+        )
 
         if (retro && retroFrameRect != null && retroFrameRect.width > 0f && retroFrameRect.height > 0f) {
             val frameWidthDp = with(density) { retroFrameRect.width.toDp() }
             val frameHeightDp = with(density) { retroFrameRect.height.toDp() }
             val cardShape = RoundedCornerShape(24.dp)
+            val textMeasurer = rememberTextMeasurer()
+            val measured = textMeasurer.measure(
+                text = AnnotatedString(textoMostrado),
+                style = timerTextStyle,
+                softWrap = false,
+                maxLines = 1,
+            ).size
+            val availableWidth = (retroFrameRect.width - with(density) { 20.dp.toPx() }).coerceAtLeast(1f)
+            val availableHeight = (retroFrameRect.height - with(density) { 12.dp.toPx() }).coerceAtLeast(1f)
+            val fittedScale = minOf(
+                1f,
+                availableWidth / (measured.width * digitScale).coerceAtLeast(1f),
+                availableHeight / (measured.height * digitScale).coerceAtLeast(1f),
+            )
+            val fittedTextStyle = timerTextStyle.copy(fontSize = timerTextStyle.fontSize * fittedScale)
 
             Box(
                 modifier = Modifier
@@ -343,28 +422,114 @@ fun TimerArea(
 
                 Text(
                     text = textoMostrado,
-                    style = timerTextStyle,
+                    style = fittedTextStyle,
                     color = colorDigitos,
                     maxLines = 1,
                     softWrap = false,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 10.dp)
+                        .offset(y = if (timerState.enCurso || frameHeightDp < 84.dp) 0.dp else (-6).dp)
                         .graphicsLayer {
                             scaleX = digitScale
                             scaleY = digitScale
                         },
                 )
             }
+        } else if (estiloIlustrado) {
+            val penalizacion = resultadoEnReposo?.penalizacion
+                ?.takeUnless { timerState.enCurso || it == PenalizacionTiempo.NINGUNA }
+            val texto = if (tema.esPlumon && penalizacion == PenalizacionTiempo.MAS_DOS) {
+                textoMostrado.removeSuffix("+")
+            } else textoMostrado
+            Column(
+                modifier = Modifier.offset(y = desplazamientoDigitos)
+                    .then(if (altoDigitos != null) Modifier.heightIn(max = altoDigitos) else Modifier)
+                    .padding(horizontal = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    BasicText(
+                        text = texto,
+                        style = timerTextStyle.copy(color = colorDigitos, textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = timerTextStyle.fontSize * .42f,
+                            maxFontSize = timerTextStyle.fontSize,
+                            stepSize = .5.sp,
+                        ),
+                        modifier = Modifier
+                            .then(if (mostrarRecordPersonal && !timerState.enCurso) {
+                                Modifier.circuloPlumon(tema.colorMejor, 3.4.dp) { progresoRecord.value }
+                            } else Modifier)
+                            .padding(horizontal = if (tema.esPlumon) 23.dp else 12.dp, vertical = if (altoDigitos == null) 8.dp else 2.dp)
+                            .graphicsLayer {
+                                scaleX = digitScale
+                                scaleY = digitScale
+                            },
+                    )
+                    if (mostrarRecordPersonal && !timerState.enCurso && progresoRecord.value >= .85f) {
+                        Row(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("★", color = tema.colorMasDos, fontSize = 13.sp)
+                            Text("PB", color = tema.colorMejor, fontFamily = tema.familiaTitulos,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                        }
+                    }
+                    if (tema.esHorizonte && destacarResultado && !timerState.enCurso) {
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).size(36.dp, 2.dp)
+                                .graphicsLayer { alpha = subrayadoResultado.value }
+                                .background(tema.acento, RoundedCornerShape(2.dp)),
+                        )
+                    }
+                }
+                if (penalizacion != null) {
+                    val dnf = penalizacion == PenalizacionTiempo.DNF
+                    val color = if (dnf) tema.colorPeligro else tema.colorMasDos
+                    Text(
+                        if (dnf) "× DNF" else "+2",
+                        color = color,
+                        fontFamily = tema.familiaTitulos,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                    if (tema.esPlumon) Box(Modifier.size(if (dnf) 42.dp else 24.dp, 4.dp).trazoPlumon(color))
+                }
+                if (!timerState.enCurso && etiquetaReposo != null) {
+                    val forma = RoundedCornerShape(12.dp)
+                    Text(
+                        etiquetaReposo,
+                        color = tema.acento,
+                        textAlign = TextAlign.Center,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp)
+                            .then(if (tema.esHorizonte) Modifier.background(tema.superficie, forma).border(.8.dp, tema.linea, forma) else Modifier)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                    if (tema.esPlumon) Box(Modifier.size(72.dp, 3.dp).trazoPlumon(tema.acento, 1.8.dp))
+                }
+            }
         } else {
-            Text(
+            BasicText(
                 text = textoMostrado,
-                style = timerTextStyle,
-                color = colorDigitos,
+                style = timerTextStyle.copy(color = colorDigitos, textAlign = TextAlign.Center),
                 maxLines = 1,
                 softWrap = false,
-                textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = timerTextStyle.fontSize * .42f,
+                    maxFontSize = timerTextStyle.fontSize,
+                    stepSize = .5.sp,
+                ),
                 modifier = Modifier
+                    .offset(y = desplazamientoDigitos)
+                    .then(if (altoDigitos != null) Modifier.heightIn(max = altoDigitos) else Modifier)
                     .padding(horizontal = 16.dp)
                     .graphicsLayer {
                         scaleX = digitScale
@@ -392,7 +557,6 @@ private fun TimerAreaRetroPreview() {
                 resultadoEnReposo = PreviewSampleData.tiemposDemo.last(),
                 onIniciarInspeccion = {},
                 onIniciar = {},
-                onInspeccionDnf = {},
                 onDetener = {},
                 modifier = Modifier.fillMaxSize(),
             )

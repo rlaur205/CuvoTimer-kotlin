@@ -3,6 +3,7 @@ package org.example.project.ui.icons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +21,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.R
+import org.example.project.platform.textoApp
+import org.example.project.domain.FtoState
 import org.example.project.domain.MegaminxState
 import org.example.project.domain.NxNCubeState
 import org.example.project.domain.PyraminxState
@@ -63,8 +68,7 @@ private val WcaMegaminxColors = arrayOf(
 )
 
 /**
- * Diagrama 2D nativo en Jetpack Compose Canvas que dibuja el estado resultante exacto
- * del puzzle tras aplicar [scramble]. Funciona offline, en 0ms y en @Preview.
+ * Dibuja el estado del puzzle en Canvas cuando se puede interpretar la mezcla completa.
  */
 @Composable
 fun ScrambleDiagramaCanvas(
@@ -75,29 +79,110 @@ fun ScrambleDiagramaCanvas(
     val tema = LocalTemaApp.current
     val bordeSticker = if (tema.esOscuro) Color(0xFF0E0E11) else Color(0xFF1F242D)
 
-    val estado = remember(scramble, categoria) {
-        when (categoria) {
-            "2x2" -> NxNCubeState(2).apply { applyScramble(scramble) }
-            "3x3", "3x3 OH", "3x3 BLD" -> NxNCubeState(3).apply { applyScramble(scramble) }
-            "4x4", "4x4 BLD" -> NxNCubeState(4).apply { applyScramble(scramble) }
-            "5x5", "5x5 BLD" -> NxNCubeState(5).apply { applyScramble(scramble) }
-            "6x6" -> NxNCubeState(6).apply { applyScramble(scramble) }
-            "7x7" -> NxNCubeState(7).apply { applyScramble(scramble) }
-            "Pyraminx" -> PyraminxState().apply { applyScramble(scramble) }
-            "Skewb" -> SkewbState().apply { applyScramble(scramble) }
-            "Square 1" -> Square1State().apply { applyScramble(scramble) }
-            "Megaminx" -> MegaminxState().apply { applyScramble(scramble) }
-            else -> NxNCubeState(3).apply { applyScramble(scramble) }
+    val estado = remember(scramble, categoria) { estadoDiagrama(scramble, categoria) }
+    val puzzleVisor = when (categoria) {
+        "Pyraminx" -> "pyraminx"
+        "Square 1" -> "square1"
+        else -> null
+    }
+    if (estado != null && puzzleVisor != null && !LocalInspectionMode.current) {
+        VisorScramble(puzzleVisor, scramble, modifier) { espacio ->
+            Canvas(modifier = espacio) { drawEstadoDiagrama(estado, bordeSticker) }
+        }
+    } else if (estado == null) {
+        Box(modifier = modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                textoApp(R.string.practica_diagrama_no_disponible, "No se pudo dibujar esta mezcla."),
+                color = tema.textoSecundario,
+            )
+        }
+    } else {
+        Canvas(modifier = modifier) {
+            drawEstadoDiagrama(estado, bordeSticker)
         }
     }
+}
 
-    Canvas(modifier = modifier) {
-        when (estado) {
-            is NxNCubeState -> drawNxNNet(estado, bordeSticker)
-            is PyraminxState -> drawPyraminxNet(estado, bordeSticker)
-            is SkewbState -> drawSkewbNet(estado, bordeSticker)
-            is Square1State -> drawSquare1Net(estado, bordeSticker)
-            is MegaminxState -> drawMegaminxNet(estado, bordeSticker)
+internal fun estadoDiagrama(scramble: String, categoria: String): Any? =
+    when (categoria) {
+        "2x2" -> NxNCubeState(2).takeIf { it.applyScramble(scramble) }
+        "3x3", "3x3 OH", "3x3 BLD" -> NxNCubeState(3).takeIf { it.applyScramble(scramble) }
+        "4x4", "4x4 BLD" -> NxNCubeState(4).takeIf { it.applyScramble(scramble) }
+        "5x5", "5x5 BLD" -> NxNCubeState(5).takeIf { it.applyScramble(scramble) }
+        "6x6" -> NxNCubeState(6).takeIf { it.applyScramble(scramble) }
+        "7x7" -> NxNCubeState(7).takeIf { it.applyScramble(scramble) }
+        "Pyraminx" -> PyraminxState().takeIf { it.applyScramble(scramble) }
+        "Skewb" -> SkewbState().takeIf { it.applyScramble(scramble) }
+        "Square 1" -> Square1State().takeIf { it.applyScramble(scramble) }
+        "Megaminx" -> MegaminxState().takeIf { it.applyScramble(scramble) }
+        "FTO" -> FtoState().takeIf { it.applyScramble(scramble) }
+        else -> null
+    }
+
+internal fun DrawScope.drawEstadoDiagrama(estado: Any, bordeSticker: Color) {
+    when (estado) {
+        is NxNCubeState -> drawNxNNet(estado, bordeSticker)
+        is PyraminxState -> drawPyraminxNet(estado, bordeSticker)
+        is SkewbState -> drawSkewbNet(estado, bordeSticker)
+        is Square1State -> drawSquare1Net(estado, bordeSticker)
+        is MegaminxState -> drawMegaminxNet(estado, bordeSticker)
+        is FtoState -> drawFtoNet(estado, bordeSticker)
+    }
+}
+
+internal fun DrawScope.drawScrambleDiagrama(scramble: String, categoria: String, bordeSticker: Color): Boolean {
+    val estado = estadoDiagrama(scramble, categoria) ?: return false
+    drawEstadoDiagrama(estado, bordeSticker)
+    return true
+}
+
+private val FtoColors = arrayOf(
+    Color(0xFFFAFAFA), Color(0xFF22C55E), Color(0xFF94A3B8), Color(0xFFFB923C),
+    Color(0xFFFACC15), Color(0xFF2563EB), Color(0xFFE53935), Color(0xFFA855F7),
+)
+
+private fun DrawScope.drawFtoNet(fto: FtoState, borderColor: Color) {
+    // The eight faces use the same unfolded orientation as the iOS FTO viewer.
+    val vertices = listOf(
+        Triple(Offset(608f, 568f), Offset(1088f, 88f), Offset(128f, 88f)),
+        Triple(Offset(608f, 648f), Offset(128f, 1128f), Offset(1088f, 1128f)),
+        Triple(Offset(1720f, 608f), Offset(1240f, 128f), Offset(1240f, 1088f)),
+        Triple(Offset(1800f, 608f), Offset(2280f, 1088f), Offset(2280f, 128f)),
+        Triple(Offset(1760f, 648f), Offset(1280f, 1128f), Offset(2240f, 1128f)),
+        Triple(Offset(1760f, 568f), Offset(2240f, 88f), Offset(1280f, 88f)),
+        Triple(Offset(648f, 608f), Offset(1128f, 1088f), Offset(1128f, 128f)),
+        Triple(Offset(568f, 608f), Offset(88f, 128f), Offset(88f, 1088f)),
+    )
+    val scale = min(size.width / 2368f, size.height / 1216f)
+    val origin = Offset((size.width - 2368f * scale) / 2f, (size.height - 1216f * scale) / 2f)
+
+    vertices.forEachIndexed { face, (tip, left, right) ->
+        fun point(row: Int, column: Int): Offset {
+            val local = tip + (left - tip) * ((row - column) / 3f) + (right - tip) * (column / 3f)
+            return origin + local * scale
+        }
+        for (row in 0..2) {
+            for (column in 0..row) {
+                val up = Path().apply {
+                    moveTo(point(row, column).x, point(row, column).y)
+                    lineTo(point(row + 1, column).x, point(row + 1, column).y)
+                    lineTo(point(row + 1, column + 1).x, point(row + 1, column + 1).y)
+                    close()
+                }
+                val index = face * 9 + row * row + column * 2
+                drawPath(up, FtoColors[fto.stickers[index]])
+                drawPath(up, borderColor, style = Stroke(width = 8f * scale))
+                if (column < row) {
+                    val down = Path().apply {
+                        moveTo(point(row, column).x, point(row, column).y)
+                        lineTo(point(row, column + 1).x, point(row, column + 1).y)
+                        lineTo(point(row + 1, column + 1).x, point(row + 1, column + 1).y)
+                        close()
+                    }
+                    drawPath(down, FtoColors[fto.stickers[index + 1]])
+                    drawPath(down, borderColor, style = Stroke(width = 8f * scale))
+                }
+            }
         }
     }
 }
@@ -309,10 +394,11 @@ private fun DrawScope.drawSquare1Layer(
         Color(0xFF22C55E), Color(0xFFE53935), Color(0xFF2563EB), Color(0xFFFB923C),
     )
 
-    var i = 0
-    while (i < 12) {
-        val piece = layer[i]
-        val span = if (i + 1 < 12 && layer[i + 1] == piece) 2 else 1
+    val inicio = if (layer.first() == layer.last()) 1 else 0
+    var i = inicio
+    while (i < inicio + layer.size) {
+        val piece = layer[i % layer.size]
+        val span = if (layer[(i + 1) % layer.size] == piece) 2 else 1
         val startDeg = -75f + i * 30f
         val endDeg = startDeg + span * 30f
 

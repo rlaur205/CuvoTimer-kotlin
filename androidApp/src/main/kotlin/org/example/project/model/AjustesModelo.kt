@@ -2,7 +2,11 @@ package org.example.project.model
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import org.example.project.R
+import org.example.project.theme.FuenteMonoCuvo
+import org.example.project.theme.FuenteRedondeada
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -27,6 +31,26 @@ enum class IdiomaAjuste(val id: String, val nombre: String, val detalle: String?
     SISTEMA("sistema", "Sistema", "Usa el idioma del dispositivo"),
     ESPANOL("espanol", "Español", null),
     ENGLISH("english", "English", null),
+    CHINO_SIMPLIFICADO("zh-Hans", "简体中文", null),
+    CHINO_TRADICIONAL("zh-Hant", "繁體中文", null),
+    PORTUGUES("pt-BR", "Português", null),
+    FRANCES("fr", "Français", null);
+
+    val languageTag: String?
+        get() = when (this) {
+            SISTEMA -> null
+            ESPANOL -> "es"
+            ENGLISH -> "en"
+            else -> id
+        }
+
+    companion object {
+        fun fromId(id: String?): IdiomaAjuste = when (id) {
+            "es" -> ESPANOL
+            "en" -> ENGLISH
+            else -> entries.firstOrNull { it.id == id } ?: SISTEMA
+        }
+    }
 }
 
 enum class TamanoScramble(val indice: Int, val nombre: String, val tamanoFuenteBase: Float) {
@@ -59,26 +83,22 @@ interface FuenteAjuste {
     val weight: FontWeight
     val letterSpacingSp: Float
     val fontStyle: FontStyle
+    val escalaHorizontal: Float get() = 1f
 
     fun textStyle(
         sizeSp: Float,
         weightOverride: FontWeight? = null,
         monoFontOverride: FontFamily? = null,
     ): TextStyle {
-        val resolvedFamily = if (fontFamily == FontFamily.Monospace && monoFontOverride != null) {
+        val resolvedFamily = if (id == "predeterminado" && fontFamily == FontFamily.Monospace && monoFontOverride != null) {
             monoFontOverride
         } else {
             fontFamily
         }
-        val baseWeight = weightOverride ?: weight
-        val resolvedWeight = when (baseWeight) {
-            FontWeight.Normal -> FontWeight.SemiBold
-            FontWeight.Medium -> FontWeight.SemiBold
-            else -> baseWeight
-        }
         return TextStyle(
             fontFamily = resolvedFamily,
-            fontWeight = resolvedWeight,
+            fontWeight = weightOverride ?: weight,
+            textGeometricTransform = androidx.compose.ui.text.style.TextGeometricTransform(scaleX = escalaHorizontal),
             fontStyle = fontStyle,
             fontSize = sizeSp.sp,
             letterSpacing = if (letterSpacingSp == 0f) TextUnit.Unspecified else letterSpacingSp.sp,
@@ -87,6 +107,11 @@ interface FuenteAjuste {
     }
 }
 
+private val fuenteGeometrica = FontFamily(Font(R.font.jost_medium, FontWeight.Medium))
+private val fuenteBarlow = FontFamily(Font(R.font.barlow_bold, FontWeight.Bold))
+private val fuenteCondensada = FontFamily(Font(R.font.barlow_condensed_bold, FontWeight.Bold))
+private val fuenteSansCuvo = FontFamily(Font(R.font.google_sans_medium, FontWeight.Medium))
+
 enum class FuenteTimerAjuste(
     override val id: String,
     override val nombre: String,
@@ -94,19 +119,20 @@ enum class FuenteTimerAjuste(
     override val weight: FontWeight,
     override val letterSpacingSp: Float = 0f,
     override val fontStyle: FontStyle = FontStyle.Normal,
+    override val escalaHorizontal: Float = 1f,
 ) : FuenteAjuste {
     PREDETERMINADO("predeterminado", "Predeterminado", FontFamily.SansSerif, FontWeight.Bold, -1.0f),
     SAN_FRANCISCO("sanFrancisco", "Sans Moderna", FontFamily.SansSerif, FontWeight.Bold, 0f),
     SF_LIGERA("sfLigera", "Sans Ligera", FontFamily.SansSerif, FontWeight.Light, 0.5f),
-    SF_REDONDEADA_MEDIA("sfRedondeadaMedia", "Sans Media", FontFamily.SansSerif, FontWeight.Medium, -0.5f),
+    SF_REDONDEADA_MEDIA("sfRedondeadaMedia", "Sans Media", FuenteRedondeada, FontWeight.Medium, -0.5f),
     SF_MONO("sfMono", "Mono Negrita", FontFamily.Monospace, FontWeight.Bold, -0.5f),
     NEW_YORK("newYork", "Serif Editorial", FontFamily.Serif, FontWeight.Bold, 0f),
-    DIN_ALTERNATE("dinAlternate", "Geométrica Fuerte", FontFamily.SansSerif, FontWeight.ExtraBold, -1.5f),
-    DIN_CONDENSED("dinCondensed", "Condensada", FontFamily.SansSerif, FontWeight.Black, -2.0f),
-    AVENIR_NEXT("avenirNext", "Avenir Bold", FontFamily.SansSerif, FontWeight.SemiBold, 0.8f),
-    AVENIR_NEXT_MEDIA("avenirNextMedia", "Avenir Media", FontFamily.SansSerif, FontWeight.Medium, 0.6f),
-    AVENIR_CONDENSED("avenirCondensed", "Avenir Compacta", FontFamily.SansSerif, FontWeight.Bold, -1.2f),
-    FUTURA("futura", "Futura", FontFamily.SansSerif, FontWeight.Normal, 1.2f),
+    DIN_ALTERNATE("dinAlternate", "Geométrica Fuerte", fuenteBarlow, FontWeight.Bold, -.6f),
+    DIN_CONDENSED("dinCondensed", "Condensada", fuenteCondensada, FontWeight.Bold, -.4f),
+    AVENIR_NEXT("avenirNext", "Avenir Bold", fuenteSansCuvo, FontWeight.Bold, .3f),
+    AVENIR_NEXT_MEDIA("avenirNextMedia", "Avenir Media", fuenteSansCuvo, FontWeight.Medium, .2f),
+    AVENIR_CONDENSED("avenirCondensed", "Avenir Compacta", fuenteSansCuvo, FontWeight.Bold, -.5f, escalaHorizontal = .85f),
+    FUTURA("futura", "Futura", fuenteGeometrica, FontWeight.Medium, .5f),
     HELVETICA_NEUE("helveticaNeue", "Helvetica Bold", FontFamily.Default, FontWeight.Bold, -0.4f),
     HELVETICA_FINA("helveticaFina", "Helvetica Fina", FontFamily.Default, FontWeight.ExtraLight, 0.4f),
     MENLO("menlo", "Menlo Mono", FontFamily.Monospace, FontWeight.SemiBold, 0f);
@@ -124,11 +150,12 @@ enum class FuenteScrambleAjuste(
     override val weight: FontWeight,
     override val letterSpacingSp: Float = 0f,
     override val fontStyle: FontStyle = FontStyle.Normal,
+    override val escalaHorizontal: Float = 1f,
 ) : FuenteAjuste {
     PREDETERMINADO("predeterminado", "Predeterminado", FontFamily.Monospace, FontWeight.Bold, 0f),
-    SF_MONO_REGULAR("sfMonoRegular", "Mono Regular", FontFamily.Monospace, FontWeight.Normal, 0f),
-    SF_MONO_MEDIA("sfMonoMedia", "Mono Media", FontFamily.Monospace, FontWeight.Medium, 0f),
-    SF_MONO_SEMINEGRITA("sfMonoSeminegrita", "Mono Seminegrita", FontFamily.Monospace, FontWeight.SemiBold, 0f),
+    SF_MONO_REGULAR("sfMonoRegular", "Mono Regular", FuenteMonoCuvo, FontWeight.Normal, 0f),
+    SF_MONO_MEDIA("sfMonoMedia", "Mono Media", FuenteMonoCuvo, FontWeight.Medium, 0f),
+    SF_MONO_SEMINEGRITA("sfMonoSeminegrita", "Mono Seminegrita", FuenteMonoCuvo, FontWeight.SemiBold, 0f),
     MENLO("menlo", "Menlo", FontFamily.Monospace, FontWeight.Normal, 0.4f),
     MENLO_NEGRITA("menloNegrita", "Menlo Negrita", FontFamily.Monospace, FontWeight.Bold, 0.4f),
     COURIER_NEW("courierNew", "Courier", FontFamily.Monospace, FontWeight.Light, 0.6f),
@@ -136,9 +163,9 @@ enum class FuenteScrambleAjuste(
     TYPEWRITER("typewriter", "Typewriter", FontFamily.Serif, FontWeight.SemiBold, 0.3f),
     TYPEWRITER_COMPACTA("typewriterCompacta", "Typewriter Compacta", FontFamily.Serif, FontWeight.Bold, -0.3f),
     SAN_FRANCISCO("sanFrancisco", "Sans Limpia", FontFamily.SansSerif, FontWeight.SemiBold, 0.2f),
-    SF_REDONDEADA("sfRedondeada", "Sans Suave", FontFamily.SansSerif, FontWeight.Medium, 0.5f),
-    AVENIR_NEXT("avenirNext", "Avenir Next", FontFamily.SansSerif, FontWeight.SemiBold, 0.8f),
-    AVENIR_COMPACTA("avenirCompacta", "Avenir Compacta", FontFamily.SansSerif, FontWeight.Bold, -0.4f),
+    SF_REDONDEADA("sfRedondeada", "Sans Suave", FuenteRedondeada, FontWeight.Medium, 0.5f),
+    AVENIR_NEXT("avenirNext", "Avenir Next", fuenteSansCuvo, FontWeight.SemiBold, .3f),
+    AVENIR_COMPACTA("avenirCompacta", "Avenir Compacta", fuenteSansCuvo, FontWeight.Bold, -.4f, escalaHorizontal = .85f),
     HELVETICA_NEUE("helveticaNeue", "Helvetica", FontFamily.Default, FontWeight.Medium, 0.1f);
 
     companion object {
@@ -170,12 +197,20 @@ enum class ColorListoAjuste(val id: String, val nombre: String) {
 
 enum class PrecisionAjuste(val id: String, val titulo: String, val ejemplo: String) {
     CENTESIMAS("centesimas", "0.00", "12.34"),
-    MILESIMAS("milesimas", "0.000", "12.345"),
+    MILESIMAS("milesimas", "0.000", "12.345");
+
+    companion object {
+        fun fromId(id: String?): PrecisionAjuste = entries.firstOrNull { it.id == id } ?: CENTESIMAS
+    }
 }
 
 data class AjustesConfig(
     // Modo de diseño (Retro Neo-Brutalismo vs Normal Minimalista)
-    val modoRetro: Boolean = true,
+    val modoRetro: Boolean = false,
+    val modoPlumon: Boolean = false,
+    val temaPlumon: TemaRetro = TemaRetro.SISTEMA,
+    val modoHorizonte: Boolean = false,
+    val temaHorizonte: TemaRetro = TemaRetro.SISTEMA,
     val temaRetro: TemaRetro = TemaRetro.SISTEMA,
     // Temas del modo Normal
     val temaDelSistema: Boolean = true,
@@ -191,16 +226,21 @@ data class AjustesConfig(
     val colorListo: ColorListoAjuste = ColorListoAjuste.AMARILLO,
     // Preferencias locales & temporizador adicionales
     val idioma: IdiomaAjuste = IdiomaAjuste.SISTEMA,
-    val inspeccion15s: Boolean = true,
+    val inspeccion15s: Boolean = false,
     val avisosInspeccion: Boolean = false,
     val ocultarTiempoCorriendo: Boolean = false,
     val precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS,
     val vibracion: Boolean = true,
     val sincronizarNube: Boolean = false,
+    val mostrarTiemposEnCuadricula: Boolean = false,
 ) {
     companion object {
         const val KEY_IDIOMA = "idiomaApp"
         const val KEY_MODO_RETRO = "modoRetro"
+        const val KEY_MODO_PLUMON = "modoPlumon"
+        const val KEY_TEMA_PLUMON = "variantePlumon"
+        const val KEY_MODO_HORIZONTE = "modoHorizonte"
+        const val KEY_TEMA_HORIZONTE = "varianteHorizonte"
         const val KEY_TEMA_RETRO = "temaRetro"
         const val KEY_TEMA_APP = "temaApp"
         const val KEY_TEMA_SISTEMA = "temaDelSistema"
@@ -215,6 +255,9 @@ data class AjustesConfig(
         const val KEY_INSPECCION_15S = "inspeccion15s"
         const val KEY_AVISOS_INSPECCION = "avisosVisualesInspeccion"
         const val KEY_OCULTAR_TIEMPO = "ocultarTiempoCorriendo"
+        const val KEY_PRECISION = "precision"
+        const val KEY_VIBRACION = "vibracion"
+        const val KEY_TIEMPOS_CUADRICULA = "mostrarTiemposEnCuadricula"
 
         val RANGO_ESPERA = 0.3..1.5
         val RANGO_TAMANO_TIMER = 40.0..100.0

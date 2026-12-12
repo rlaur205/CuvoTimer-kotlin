@@ -23,7 +23,7 @@ class ImportacionArchivosSinteticosTest {
         assertEquals(183, resultado.sesiones.first().tiempos.size)
         assertEquals(2670, resultado.sesiones.first().tiempos.first().milisegundos)
 
-        val vm = RubikViewModel(storage = InMemoryStorage())
+        val vm = rubikDePrueba(storage = InMemoryStorage())
         assertEquals(1, vm.importarSesiones(resultado.sesiones))
         assertEquals(0, vm.importarSesiones(resultado.sesiones))
     }
@@ -46,7 +46,7 @@ class ImportacionArchivosSinteticosTest {
         assertEquals(20, resultado.tiemposOmitidos)
         assertEquals(26_250, resultado.sesiones.sumOf { it.tiempos.size })
 
-        val vm = RubikViewModel(storage = InMemoryStorage())
+        val vm = rubikDePrueba(storage = InMemoryStorage())
         assertEquals(21, vm.importarSesiones(resultado.sesiones))
         assertEquals(0, vm.importarSesiones(resultado.sesiones))
     }

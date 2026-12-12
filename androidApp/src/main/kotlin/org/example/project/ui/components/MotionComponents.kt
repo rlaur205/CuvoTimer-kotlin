@@ -79,6 +79,8 @@ fun rememberAnimatedTemaVisual(target: TemaVisual): TemaVisual {
         texto = texto,
         esOscuro = target.esOscuro,
         esRetro = target.esRetro,
+        esHorizonte = target.esHorizonte,
+        esPlumon = target.esPlumon,
         bloques = bloquesAnimados,
     )
 }

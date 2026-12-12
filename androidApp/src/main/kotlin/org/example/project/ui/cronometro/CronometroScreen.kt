@@ -1,5 +1,9 @@
 package org.example.project.ui.cronometro
 
+import org.example.project.ui.horizonte.fondoHorizonte
+import org.example.project.R
+import org.example.project.platform.textoApp
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -16,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,16 +32,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +66,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.AjustesConfig
-import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PuzzleCatalog
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
@@ -78,7 +82,7 @@ import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
-import org.example.project.ui.icons.ScrambleDiagramaCanvas
+import org.example.project.viewmodel.EstadoScramble
 import org.example.project.viewmodel.RubikUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,22 +90,32 @@ import org.example.project.viewmodel.RubikUiState
 fun CronometroScreen(
     state: RubikUiState,
     onIniciarInspeccion: () -> Unit = {},
-    onIniciar: (PenalizacionTiempo) -> Unit,
-    onInspeccionDnf: () -> Unit = {},
-    onDetener: (Double) -> Unit,
-    onBorrarUltimo: () -> Unit,
+    onIniciar: () -> Unit,
+    onDetener: () -> Unit,
+    onBorrarUltimo: (String) -> Unit,
     onNuevoScramble: () -> Unit,
     modifier: Modifier = Modifier,
     dockBottomPadding: Dp = 0.dp,
     onCompetencia: () -> Unit = {},
 ) {
     val tema = LocalTemaApp.current
+    if (tema.esPlumon) {
+        PlumonCronometro(state, onIniciarInspeccion, onIniciar, onDetener,
+            onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
+        return
+    }
+    if (tema.esHorizonte) {
+        HorizonteCronometro(state, onIniciarInspeccion, onIniciar, onDetener,
+            onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
+        return
+    }
     val retro = LocalModoRetro.current
     val ajustes = state.ajustes
     val sesion = state.sesionActual
     val enCurso = state.timerState.enCurso
+    val scrambleListo = state.estadoScramble == EstadoScramble.LISTO && state.scrambleActual.isNotEmpty()
 
-    var mostrarDiagrama by remember { mutableStateOf(false) }
+    var borrarId by remember { mutableStateOf<String?>(null) }
     var mostrarPromedios by remember { mutableStateOf(false) }
     var refreshSpins by remember { mutableIntStateOf(0) }
     val refreshRotation by animateFloatAsState(
@@ -113,20 +127,33 @@ fun CronometroScreen(
     val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
 
     var rootTopLeft by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val density = LocalDensity.current
+    var arribaClasico by remember { mutableStateOf<Float?>(null) }
+    var abajoClasico by remember { mutableStateOf<Float?>(null) }
     var retroSlotRect by remember { mutableStateOf<Rect?>(null) }
     val retroChromeAlpha by animateFloatAsState(
         targetValue = if (enCurso) 0f else 1f,
         animationSpec = tween(180),
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(tema.fondo)
+            .fondoHorizonte(tema)
             .onGloballyPositioned { coords ->
                 rootTopLeft = coords.positionInRoot()
             },
     ) {
+        val resumenDesplazable = cronometroEnDosColumnas() || maxHeight < 560.dp
+        val altoResumen = maxHeight * if (resumenDesplazable) .29f else .40f
+        val arriba = arribaClasico
+        val abajo = abajoClasico
+        val huecoClasico = if (!retro && resumenDesplazable && !enCurso && arriba != null && abajo != null && abajo > arriba) {
+            with(density) { (abajo - arriba).toDp() }
+        } else null
+        val offsetClasico = if (huecoClasico != null && arriba != null) {
+            with(density) { (arriba - rootTopLeft.y).toDp() } + (huecoClasico - maxHeight) / 2
+        } else 0.dp
         // Área del cronómetro:
         // - En Modo Retro: ocupa 100% de la pantalla para capturar toques en curso, y dibuja el marco
         //   Neo-Brutalista + dígitos exactamente en el hueco central medido (0 px de salto al iniciar).
@@ -135,6 +162,8 @@ fun CronometroScreen(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
             avisosInspeccion = ajustes.avisosInspeccion,
+            precision = ajustes.precision,
+            vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
@@ -144,10 +173,14 @@ fun CronometroScreen(
             resultadoEnReposo = state.resultadoCronometro,
             onIniciarInspeccion = onIniciarInspeccion,
             onIniciar = onIniciar,
-            onInspeccionDnf = onInspeccionDnf,
             onDetener = onDetener,
+            marcaInspeccionExterna = state.marcaInspeccion,
+            marcaResolucionExterna = state.marcaResolucion,
+            gestosHabilitados = scrambleListo || state.timerState.estaCorriendo,
             retroFrameRect = if (retro) retroSlotRect else null,
             retroFrameAlpha = retroChromeAlpha,
+            desplazamientoDigitos = offsetClasico,
+            altoDigitos = huecoClasico,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -179,36 +212,58 @@ fun CronometroScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         BrutalIconButton(
-                            icon = AppIcons.Trophy, contentDescription = "Competir",
+                            icon = AppIcons.Trophy, contentDescription = textoApp(R.string.practica_competir_42506, "Competir"),
                             onClick = onCompetencia, containerColor = tema.retroCoral,
                             tint = tema.retroTintaOscura, enabled = !enCurso,
                         )
-                        BrutalStampBadge(
-                            texto = "${sesion.categoria} · ${sesion.nombre}",
-                            backgroundColor = tema.retroNaranja,
-                            textColor = tema.retroTintaOscura,
-                            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
-                        )
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(
+                                text = sesion.categoria.uppercase(),
+                                fontFamily = LocalMonoFont.current,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 21.sp,
+                                lineHeight = 23.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = tema.texto,
+                            )
+                            if (!sesion.nombre.equals(sesion.categoria, ignoreCase = true)) {
+                                Text(
+                                    text = sesion.nombre.uppercase(),
+                                    fontFamily = LocalMonoFont.current,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp,
+                                    lineHeight = 17.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = tema.textoSecundario,
+                                )
+                            }
+                        }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(start = 10.dp),
                         ) {
-                            BrutalIconButton(
-                                icon = AppIcons.Trash,
-                                contentDescription = "Eliminar último tiempo",
-                                onClick = { if (!enCurso) onBorrarUltimo() },
-                                containerColor = tema.retroCoral,
-                                tint = tema.retroTintaOscura,
-                                enabled = !enCurso && sesion.tiempos.isNotEmpty(),
-                            )
-                            BrutalIconButton(
-                                icon = AppIcons.CubeDiagram,
-                                contentDescription = "Ver diagrama",
-                                onClick = { if (!enCurso && state.scrambleActual.isNotEmpty()) mostrarDiagrama = true },
-                                containerColor = tema.retroAmarillo,
-                                tint = tema.retroTintaOscura,
-                                enabled = !enCurso,
-                            )
+                            if (sesion.tiempos.isNotEmpty()) {
+                                BrutalIconButton(
+                                    icon = AppIcons.Trash,
+                                    contentDescription = textoApp(R.string.practica_eliminar_ultimo_tiempo_fcddd, "Eliminar último tiempo"),
+                                    onClick = { if (!enCurso) borrarId = sesion.tiempos.lastOrNull()?.id },
+                                    containerColor = tema.retroCoral,
+                                    tint = tema.retroTintaOscura,
+                                    enabled = !enCurso,
+                                )
+                            }
+                            DiagramaAnclado(state, !enCurso && scrambleListo, onNuevoScramble) { abrir ->
+                                BrutalIconButton(
+                                    icon = AppIcons.CubeDiagram,
+                                    contentDescription = textoApp(R.string.practica_ver_diagrama_f8752, "Ver diagrama"),
+                                    onClick = abrir,
+                                    containerColor = tema.retroAmarillo,
+                                    tint = tema.retroTintaOscura,
+                                    enabled = !enCurso && scrambleListo,
+                                )
+                            }
                         }
                     }
 
@@ -219,7 +274,9 @@ fun CronometroScreen(
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (!ajustes.mostrarScramble) {
+                        if (!scrambleListo) {
+                            EstadoMezcla(state.estadoScramble, onNuevoScramble)
+                        } else if (!ajustes.mostrarScramble) {
                             UltimosTiemposBurbujaSuperior(
                                 tiempos = sesion.tiempos,
                                 categoria = sesion.categoria,
@@ -252,7 +309,7 @@ fun CronometroScreen(
                                             ) {
                                                 CircularProgressIndicator(strokeWidth = 2.dp, color = tema.retroTintaOscura, modifier = Modifier.width(16.dp).height(16.dp))
                                                 Text(
-                                                    "Preparando mezcla…",
+                                                    textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"),
                                                     fontFamily = LocalMonoFont.current,
                                                     color = tema.retroTintaOscura.copy(alpha = 0.72f),
                                                     fontSize = 13.sp,
@@ -292,7 +349,7 @@ fun CronometroScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(horizontal = 16.dp, vertical = if (resumenDesplazable) 4.dp else 10.dp)
                         .onGloballyPositioned { coords ->
                             val pos = coords.positionInRoot() - rootTopLeft
                             retroSlotRect = Rect(
@@ -308,6 +365,7 @@ fun CronometroScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (resumenDesplazable && !enCurso) Modifier.heightIn(max = altoResumen).verticalScroll(rememberScrollState()) else Modifier)
                         .then(
                             if (!enCurso) {
                                 Modifier.clickable(interactionSource = bottomBlocker, indication = null, onClick = {})
@@ -324,12 +382,13 @@ fun CronometroScreen(
                 }
             }
         } else {
-            // MODO NORMAL: sin cambios (capas flotantes sobre TimerArea centrado en toda la pantalla)
+            // Los controles clásicos conservan el centro libre para el cronómetro.
             AnimatedVisibility(
                 visible = !enCurso,
                 enter = fadeIn(tween(220)) + slideInVertically(MotionSpecs.smoothSpring()) { -it / 2 },
                 exit = fadeOut(tween(140)) + slideOutVertically(tween(150)) { -it / 2 },
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .onGloballyPositioned { arribaClasico = it.positionInRoot().y + it.size.height },
             ) {
                 val topBlocker = remember { MutableInteractionSource() }
                 Column(
@@ -337,56 +396,63 @@ fun CronometroScreen(
                         .fillMaxWidth()
                         .clickable(interactionSource = topBlocker, indication = null, onClick = {}),
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier.fillMaxWidth().statusBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Reserva el mismo espacio a ambos lados para centrar el nombre en pantalla.
-                        Text(
-                            text = sesion.nombre,
-                            color = tema.texto,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 128.dp),
-                        )
                         AdaptiveIconButton(
                             icon = AppIcons.Trophy,
-                            contentDescription = "Competir",
+                            contentDescription = textoApp(R.string.practica_competir_42506, "Competir"),
                             onClick = onCompetencia,
                             enabled = !enCurso,
                             tint = tema.acento,
-                            modifier = Modifier.align(Alignment.CenterStart),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tema.superficie.copy(alpha = 0.65f))
+                                .border(1.dp, tema.linea.copy(alpha = 0.7f), CircleShape),
                         )
+                        Column(
+                            modifier = Modifier.weight(1f).padding(start = 10.dp, end = 4.dp),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = sesion.nombre,
+                                color = tema.texto,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = sesion.categoria,
+                                color = tema.textoSecundario,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                            )
+                        }
                         Row(
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(tema.superficie.copy(alpha = 0.65f))
+                                .border(1.dp, tema.linea.copy(alpha = 0.7f), RoundedCornerShape(24.dp)),
+                            horizontalArrangement = Arrangement.spacedBy(0.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AdaptiveIconButton(
-                                icon = AppIcons.Trash, contentDescription = "Eliminar último tiempo",
-                                onClick = onBorrarUltimo, tint = tema.colorPeligro,
+                                icon = AppIcons.Trash, contentDescription = textoApp(R.string.practica_eliminar_ultimo_tiempo_fcddd, "Eliminar último tiempo"),
+                                onClick = { borrarId = sesion.tiempos.lastOrNull()?.id }, tint = tema.acento,
                                 enabled = sesion.tiempos.isNotEmpty(),
                             )
-                            AdaptiveIconButton(
-                                icon = AppIcons.Refresh,
-                                contentDescription = "Nuevo scramble",
-                                onClick = {
-                                    refreshSpins++
-                                    onNuevoScramble()
-                                },
-                                tint = tema.textoSecundario,
-                                iconRotation = refreshRotation,
-                            )
-                            AdaptiveIconButton(
-                                icon = AppIcons.CubeDiagram,
-                                contentDescription = "Ver diagrama",
-                                onClick = { if (state.scrambleActual.isNotEmpty()) mostrarDiagrama = true },
-                                tint = tema.acento,
-                            )
+                            DiagramaAnclado(state, scrambleListo, onNuevoScramble) { abrir ->
+                                AdaptiveIconButton(
+                                    icon = AppIcons.CubeDiagram,
+                                    contentDescription = textoApp(R.string.practica_ver_diagrama_f8752, "Ver diagrama"),
+                                    onClick = abrir,
+                                    enabled = scrambleListo,
+                                    tint = tema.acento,
+                                )
+                            }
                         }
                     }
 
@@ -400,7 +466,9 @@ fun CronometroScreen(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (!ajustes.mostrarScramble) {
+                        if (!scrambleListo) {
+                            EstadoMezcla(state.estadoScramble, onNuevoScramble)
+                        } else if (!ajustes.mostrarScramble) {
                             UltimosTiemposBurbujaSuperior(
                                 tiempos = sesion.tiempos,
                                 categoria = sesion.categoria,
@@ -420,7 +488,7 @@ fun CronometroScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         CircularProgressIndicator(strokeWidth = 2.dp, color = tema.acento, modifier = Modifier.width(16.dp).height(16.dp))
-                                        Text("Preparando mezcla…", color = tema.textoSecundario, fontSize = 13.sp)
+                                        Text(textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"), color = tema.textoSecundario, fontSize = 13.sp)
                                     }
                                 } else {
                                     val scrollModifier = if (mostrarPromedios && esMezclaLarga) {
@@ -458,12 +526,14 @@ fun CronometroScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .onGloballyPositioned { abajoClasico = it.positionInRoot().y }
                     .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier),
             ) {
                 val bottomBlocker = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (resumenDesplazable) Modifier.heightIn(max = altoResumen).verticalScroll(rememberScrollState()) else Modifier)
                         .clickable(interactionSource = bottomBlocker, indication = null, onClick = {}),
                 ) {
                     EstadisticasCronometro(
@@ -478,87 +548,44 @@ fun CronometroScreen(
         }
     }
 
-    if (mostrarDiagrama) {
-        ModalBottomSheet(
-            onDismissRequest = { mostrarDiagrama = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = if (retro) tema.fondo else tema.superficie,
-            contentColor = tema.texto,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (retro) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        BrutalPillTag(
-                            texto = "DIAGRAMA · ${sesion.categoria}",
-                            containerColor = tema.retroLila,
-                            textColor = tema.retroTintaOscura,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BrutalIconButton(
-                                icon = AppIcons.Refresh,
-                                contentDescription = "Nuevo scramble",
-                                onClick = {
-                                    refreshSpins++
-                                    onNuevoScramble()
-                                },
-                                containerColor = tema.retroMenta,
-                                tint = tema.retroTintaOscura,
-                                iconRotation = refreshRotation,
-                                size = 40.dp,
-                            )
-                            BrutalIconButton(
-                                icon = AppIcons.Close,
-                                contentDescription = "Cerrar",
-                                onClick = { mostrarDiagrama = false },
-                                containerColor = tema.retroAmarillo,
-                                tint = tema.retroTintaOscura,
-                                size = 40.dp,
-                            )
-                        }
-                    }
-                } else {
-                    Text("Diagrama · ${sesion.categoria}", color = tema.textoSecundario, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val idPorBorrar = borrarId
+    if (idPorBorrar != null) {
+        AlertDialog(
+            onDismissRequest = { borrarId = null },
+            title = { Text(textoApp(R.string.practica_eliminar_ultimo_tiempo_fcddd, "Eliminar último tiempo")) },
+            confirmButton = {
+                TextButton(onClick = { borrarId = null; onBorrarUltimo(idPorBorrar) }) {
+                    Text(textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"), color = tema.colorPeligro)
                 }
-                if (!ajustes.mostrarScramble) {
-                    AdaptiveCard(radius = 16.dp, containerColor = if (retro) tema.retroLila else tema.superficie) {
-                        SelectionContainer {
-                            Text(
-                                text = state.scrambleActual,
-                                style = ajustes.fuenteScramble.textStyle(
-                                    sizeSp = tamanoScrambleSp,
-                                    monoFontOverride = LocalMonoFont.current,
-                                ),
-                                color = if (retro) tema.retroTintaOscura else tema.texto,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            )
-                        }
-                    }
+            },
+            dismissButton = {
+                TextButton(onClick = { borrarId = null }) {
+                    Text(textoApp(R.string.practica_cancelar_84760, "Cancelar"))
                 }
-                if (retro) {
-                    BrutalCard(radius = 20.dp) {
-                        ScrambleDiagramaCanvas(
-                            scramble = state.scrambleActual,
-                            categoria = sesion.categoria,
-                            modifier = Modifier.fillMaxWidth().height(210.dp).padding(14.dp),
-                        )
-                    }
-                } else {
-                    ScrambleDiagramaCanvas(
-                        scramble = state.scrambleActual,
-                        categoria = sesion.categoria,
-                        modifier = Modifier.fillMaxWidth().height(210.dp),
-                    )
-                }
+            },
+        )
+    }
+
+
+}
+
+
+@Composable
+private fun EstadoMezcla(estado: EstadoScramble, onReintentar: () -> Unit) {
+    val tema = LocalTemaApp.current
+    val color = tema.textoSecundario
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (estado == EstadoScramble.ERROR) {
+            Text(textoApp(R.string.practica_no_se_pudo_generar_la_mezcla_92453, "No se pudo generar la mezcla."), color = color, fontSize = 13.sp)
+            TextButton(onClick = onReintentar) {
+                Text(textoApp(R.string.practica_reintentar_17965, "Reintentar"), color = if (tema.esRetro && !tema.esOscuro) tema.texto else tema.acento)
             }
+        } else {
+            CircularProgressIndicator(strokeWidth = 2.dp, color = color, modifier = Modifier.width(16.dp).height(16.dp))
+            Text(textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"), color = color, fontSize = 13.sp)
         }
     }
 }
@@ -573,7 +600,7 @@ private fun CronometroRetroPreview() {
         idTiempoMostrado = PreviewSampleData.tiemposDemo.last().id,
     )
     TimeCuberTheme(TemaVisual.RetroClaro) {
-        CronometroScreen(state, {}, {}, {}, {}, {}, {})
+        CronometroScreen(state, {}, {}, {}, {}, {})
     }
 }
 
@@ -587,7 +614,7 @@ private fun CronometroNormalPreview() {
         idTiempoMostrado = PreviewSampleData.tiemposDemo.last().id,
     )
     TimeCuberTheme(TemaApp.AZUL_NOCHE) {
-        CronometroScreen(state, {}, {}, {}, {}, {}, {})
+        CronometroScreen(state, {}, {}, {}, {}, {})
     }
 }
 
@@ -602,7 +629,7 @@ private fun CronometroRetroSinScramblePreview() {
         ajustes = AjustesConfig(mostrarScramble = false, modoRetro = true),
     )
     TimeCuberTheme(TemaVisual.RetroClaro) {
-        CronometroScreen(state, {}, {}, {}, {}, {}, {})
+        CronometroScreen(state, {}, {}, {}, {}, {})
     }
 }
 
@@ -617,6 +644,6 @@ private fun CronometroNormalSinScramblePreview() {
         ajustes = AjustesConfig(mostrarScramble = false, modoRetro = false),
     )
     TimeCuberTheme(TemaApp.AZUL_NOCHE) {
-        CronometroScreen(state, {}, {}, {}, {}, {}, {})
+        CronometroScreen(state, {}, {}, {}, {}, {})
     }
 }

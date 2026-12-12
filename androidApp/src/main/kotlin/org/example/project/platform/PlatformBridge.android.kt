@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.icu.text.DateFormat
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.WindowManager
@@ -13,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -23,7 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -37,6 +39,8 @@ object AndroidPlatformContext {
 
     internal fun contextOrNull(): Context? = appContext
 }
+
+internal const val NOMBRE_PREFERENCIAS = "timecuber_prefs"
 
 private class AndroidKeyValueStorage(
     private val context: Context,
@@ -100,17 +104,20 @@ private val fallbackStorage by lazy { InMemoryStorage() }
 
 fun platformStorage(): KeyValueStorage {
     val ctx = AndroidPlatformContext.contextOrNull() ?: return fallbackStorage
-    val prefs = ctx.getSharedPreferences("timecuber_prefs", Context.MODE_PRIVATE)
+    val prefs = ctx.getSharedPreferences(NOMBRE_PREFERENCIAS, Context.MODE_PRIVATE)
     return AndroidKeyValueStorage(ctx, prefs)
 }
 
 fun currentEpochMillis(): Long = System.currentTimeMillis()
 
-private val dateFormatLock = Any()
-private val cachedDateFormatter = SimpleDateFormat("dd/MM/yy HH:mm", Locale("es", "ES"))
-
-fun formatDateDdMmYyHhMm(epochMillis: Long): String = synchronized(dateFormatLock) {
-    cachedDateFormatter.format(Date(epochMillis))
+/** Fecha del historial en el idioma y la región de la interfaz. */
+@Composable
+internal fun fechaHistorial(epochMillis: Long, soloDia: Boolean = false): String {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val formato = remember(locale, soloDia) {
+        DateFormat.getInstanceForSkeleton(if (soloDia) "MMdd" else "yyMMddjm", locale)
+    }
+    return remember(formato, epochMillis) { formato.format(Date(epochMillis)) }
 }
 
 fun generateUuid(): String = UUID.randomUUID().toString()

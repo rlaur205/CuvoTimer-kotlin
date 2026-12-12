@@ -1,23 +1,31 @@
 package org.example.project.ui.competencia
 
+import org.example.project.R
+import org.example.project.platform.textoApp
+import org.example.project.ui.horizonte.fondoHorizonte
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.*
 import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.colorMasDos
+import org.example.project.theme.familiaTitulos
+import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.components.BrutalBox
 import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.cronometro.TimerArea
@@ -33,6 +41,7 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     DisposableEffect(Unit) { onDispose { vm.cancelarIntentoEnCurso() } }
     val activa = state.activa
     val tema = LocalTemaApp.current
+    val ilustrado = tema.esPlumon || tema.esHorizonte
     fun salir() {
         if (historial) historial = false else {
             if (state.timerState.enCurso) vm.cancelarIntentoEnCurso()
@@ -40,11 +49,14 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         }
     }
     CompetenciaBackHandler { salir() }
-    Column(Modifier.fillMaxSize().background(tema.fondo).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().fondoHorizonte(tema, intentoActivo = state.timerState.enCurso).statusBarsPadding().navigationBarsPadding().imePadding()) {
         when {
             historial -> {
                 Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    BotonCompetencia(AppIcons.Back, "Volver", tema.retroAmarillo, onClick = ::salir)
+                    BotonCompetencia(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), tema.retroAmarillo, onClick = ::salir)
+                    if (!tema.esRetro) {
+                        Text(textoApp(R.string.competir_eb6710d16f, "Historial"), Modifier.align(Alignment.Center), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    }
                 }
                 HistorialCompetenciasScreen(
                     historial = state.historial,
@@ -55,13 +67,13 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
             }
             activa == null -> {
                 Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text("Competencia", color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
+                    Text(textoApp(R.string.competir_81673611fc, "Competencia"), color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
                     Box(Modifier.align(Alignment.CenterStart)) {
-                        if (tema.esRetro) BotonCompetencia(AppIcons.Close, "Cerrar", tema.retroAmarillo, onClick = ::salir)
-                        else TextButton(onClick = ::salir) { Text("Cerrar", color = tema.texto) }
+                        if (tema.esRetro) BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_92eb39a140, "Cerrar"), tema.retroAmarillo, onClick = ::salir)
+                        else TextButton(onClick = ::salir, modifier = Modifier.background(tema.superficie.copy(alpha = 0.75f), RoundedCornerShape(50)).border(0.5.dp, tema.linea, RoundedCornerShape(50))) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.texto) }
                     }
                     Box(Modifier.align(Alignment.CenterEnd)) {
-                        BotonCompetencia(AppIcons.ClockHistory, "Historial", tema.retroLila) { historial = true }
+                        BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
                     }
                 }
                 if (state.resumen == null) ConfiguracionCompetenciaScreen(onIniciar = { vm.iniciar(it) }, modifier = Modifier.weight(1f))
@@ -69,41 +81,56 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
             else -> {
                 val ronda = activa.rondaActual
                 val listo = state.scrambleListo && !activa.listaParaConfirmar && state.intentoPendiente == null
-                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                val instruccion = if (listo && !state.timerState.enCurso) {
+                    textoApp(R.string.competir_fdc79d09f6, "Toca para iniciar la inspección")
+                } else null
+                val config = LocalConfiguration.current
+                val puedeDesplazar = config.fontScale >= 1.3f || config.screenHeightDp < 620
+                val scroll = rememberScrollState()
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp).then(
+                        if (puedeDesplazar) Modifier.verticalScroll(scroll, enabled = !state.timerState.enCurso) else Modifier,
+                    ),
+                ) {
                     if (!state.timerState.enCurso) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            BotonCompetencia(AppIcons.Close, "Pausar", tema.retroAmarillo, onClick = ::salir)
+                            BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_1127863ae4, "Pausar"), tema.retroAmarillo, onClick = ::salir)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                BotonCompetencia(AppIcons.ClockHistory, "Historial", tema.retroLila) { historial = true }
-                                BotonCompetencia(AppIcons.CubeDiagram, "Ver mezcla y diagrama", tema.retroAmarillo, enabled = activa.scramblePendiente != null) { mostrarDiagrama = true }
+                                BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
+                                BotonCompetencia(AppIcons.CubeDiagram, textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"), tema.retroAmarillo, enabled = activa.scramblePendiente != null) { mostrarDiagrama = true }
                             }
                         }
                         if (ronda != null) {
                             val forma = RoundedCornerShape(if (tema.esRetro) 10.dp else 12.dp)
                             Row(
-                                Modifier.fillMaxWidth().background(tema.superficie, forma)
-                                    .then(if (tema.esRetro) Modifier.border(1.5.dp, tema.bordeBrutal, forma) else Modifier)
+                                Modifier.fillMaxWidth().background(tema.superficie.copy(alpha = .92f), forma)
+                                    .then(when {
+                                        tema.esPlumon -> Modifier.marcoPlumon(tema.texto, 3.dp, 12.dp)
+                                        tema.esRetro -> Modifier.border(1.5.dp, tema.bordeBrutal, forma)
+                                        tema.esHorizonte -> Modifier.border(1.dp, tema.linea, forma)
+                                        else -> Modifier
+                                    })
                                     .padding(horizontal = 12.dp, vertical = 9.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(activa.configuracion.nombresRondas[ronda.indice], color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(nombreRonda(activa.configuracion.nombresRondas[ronda.indice]), color = tema.texto, fontSize = 20.sp, fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold, maxLines = 1)
                                     Text("${activa.configuracion.categoria}  ·  ${activa.configuracion.formato.titulo}", color = tema.texto, fontSize = 14.sp)
-                                    Text("Intento ${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}", color = tema.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(textoApp(R.string.competir_intento_num, "Intento %1\$d/%2\$d", minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos), activa.configuracion.formato.cantidadIntentos), color = tema.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("Meta", color = tema.textoSecundario, fontSize = 12.sp)
+                                    Text(textoApp(R.string.competir_b6755d218d, "Meta"), color = tema.textoSecundario, fontSize = 12.sp)
                                     Text(textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]), color = tema.texto, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             val guia = when (val meta = activa.metaUltimoIntento) {
-                                MetaUltimoIntento.Asegurada -> "Meta asegurada"
-                                MetaUltimoIntento.Inalcanzable -> "Meta inalcanzable"
-                                is MetaUltimoIntento.Marca -> "Necesitas ${textoMarcaCompetencia(meta.centesimas)} o menos"
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada")
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable")
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas))
                                 null -> null
                             }
                             if (guia != null) Text(guia, Modifier.fillMaxWidth().padding(top = 4.dp), color = tema.texto, textAlign = TextAlign.Center)
-                            if (ronda.intentos.isNotEmpty()) {
+                            if (!ilustrado && ronda.intentos.isNotEmpty()) {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     ronda.intentos.forEach { intento ->
                                         Text(intento.texto(largo = false), Modifier.background(tema.superficie, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), color = tema.texto, fontSize = 12.sp)
@@ -112,19 +139,24 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                             }
                         }
                         if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
-                            Text(activa.scramblePendiente ?: "Preparando mezcla…", Modifier.fillMaxWidth().padding(top = 6.dp), style = ajustes.fuenteScramble.textStyle(sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria)), color = tema.texto, textAlign = TextAlign.Center)
+                            Text(activa.scramblePendiente ?: textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), style = ajustes.fuenteScramble.textStyle(sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria), monoFontOverride = LocalMonoFont.current), color = tema.texto, textAlign = TextAlign.Center)
                         } else if (state.generandoScramble) {
-                            Text("Preparando mezcla…", Modifier.fillMaxWidth().padding(top = 6.dp), color = tema.textoSecundario, textAlign = TextAlign.Center)
+                            Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), color = tema.textoSecundario, textAlign = TextAlign.Center)
                         }
-                        if (state.scrambleError) TextButton(onClick = vm::reintentarScramble) { Text("Reintentar mezcla", color = tema.texto) }
-                        if (state.intentoPendiente != null) TextButton(onClick = vm::reintentarGuardado) { Text("Reintentar guardado", color = tema.texto) }
+                        if (state.scrambleError) TextButton(onClick = vm::reintentarScramble) { Text(textoApp(R.string.competir_80ecc56225, "Reintentar mezcla"), color = tema.texto) }
+                        if (state.intentoPendiente != null) TextButton(onClick = vm::reintentarGuardado) { Text(textoApp(R.string.competir_b276d4565d, "Reintentar guardado"), color = tema.texto) }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {
+                    val espacioCronometro = if (puedeDesplazar) Modifier.height(280.dp) else Modifier.weight(1f)
+                    Box(espacioCronometro.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {
                         if (tema.esRetro && !state.timerState.enCurso) {
                             BrutalBox(Modifier.fillMaxSize().padding(end = 3.dp, bottom = 4.dp), radius = 20.dp, borderWidth = 1.8.dp, shadowX = 3.dp, shadowY = 4.dp) {}
                         }
                         TimerArea(
                             timerState = state.timerState, inspeccion15s = true, avisosInspeccion = true,
+                            precision = ajustes.precision,
+                            vibracion = ajustes.vibracion,
+                            gestosHabilitados = listo || state.timerState.enCurso,
+                            etiquetaReposo = instruccion.takeIf { ilustrado },
                             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
                             mantenerParaIniciar = ajustes.mantenerParaIniciar,
                             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
@@ -132,20 +164,24 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
                             fuenteTimer = ajustes.fuenteTimer, resultadoEnReposo = state.resultadoCronometro,
                             onIniciarInspeccion = vm::iniciarInspeccion, onIniciar = vm::iniciarCronometro,
-                            onInspeccionDnf = vm::registrarDnfPorInspeccion, onDetener = vm::detenerYRegistrarTiempo,
+                            onDetener = vm::detenerYRegistrarTiempo,
+                            marcaInspeccionExterna = state.marcaInspeccion,
+                            marcaResolucionExterna = state.marcaResolucion,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        if (listo && !state.timerState.enCurso) Text("Toca para iniciar la inspección", Modifier.align(Alignment.Center).offset(y = 62.dp), color = tema.textoSecundario, fontSize = 13.sp, textAlign = TextAlign.Center)
-                        if (!listo && !state.timerState.enCurso) Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } })
+                        if (!ilustrado && instruccion != null) Text(instruccion, Modifier.align(Alignment.Center).offset(y = 62.dp), color = tema.textoSecundario, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    }
+                    if (ilustrado && !state.timerState.enCurso && ronda != null && ronda.intentos.isNotEmpty()) {
+                        IntentosCompetencia(ronda.intentos)
                     }
                 }
             }
         }
     }
     if (mostrarDiagrama && activa != null) AlertDialog(
-        onDismissRequest = { mostrarDiagrama = false }, title = { Text("Mezcla · ${activa.configuracion.categoria}") },
+        onDismissRequest = { mostrarDiagrama = false }, title = { Text(textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria)) },
         text = { Column { Text(activa.scramblePendiente ?: ""); ScrambleDiagramaCanvas(scramble = activa.scramblePendiente ?: "", categoria = activa.configuracion.categoria, modifier = Modifier.fillMaxWidth().height(210.dp)) } },
-        confirmButton = { TextButton(onClick = { mostrarDiagrama = false }) { Text("Cerrar", color = tema.texto) } },
+        confirmButton = { TextButton(onClick = { mostrarDiagrama = false }) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.texto) } },
     )
     if (!historial && activa != null && activa.listaParaConfirmar) {
         DialogoRondaCompetencia(competencia = activa, onPenalizar = vm::penalizar, onConfirmar = vm::confirmarRonda, onPausar = onCerrar)
@@ -153,7 +189,38 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     if (!historial && state.resumen != null) {
         DialogoResumenCompetencia(competencia = state.resumen!!, onCerrar = vm::cerrarResumen, onRepetir = { val config = state.resumen!!.configuracion; vm.cerrarResumen(); vm.iniciar(config) })
     }
-    if (state.aviso != null) AlertDialog(onDismissRequest = vm::limpiarAviso, title = { Text("Competencia") }, text = { Text(state.aviso ?: "") }, confirmButton = { TextButton(onClick = vm::limpiarAviso) { Text("Aceptar", color = tema.texto) } })
+    if (state.aviso != null) AlertDialog(onDismissRequest = vm::limpiarAviso, title = { Text(textoApp(R.string.competir_81673611fc, "Competencia")) }, text = { Text(state.aviso ?: "") }, confirmButton = { TextButton(onClick = vm::limpiarAviso) { Text(textoApp(R.string.competir_aceptar, "Aceptar"), color = tema.texto) } })
+}
+
+@Composable
+private fun IntentosCompetencia(intentos: List<Tiempo>) {
+    val tema = LocalTemaApp.current
+    val mejor = intentos.minByOrNull { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+    val forma = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp)
+            .background(tema.superficie.copy(alpha = .9f), forma)
+            .then(if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 3.dp, 12.dp) else Modifier.border(1.dp, tema.linea, forma))
+            .horizontalScroll(rememberScrollState()).padding(vertical = 7.dp, horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        intentos.forEachIndexed { indice, intento ->
+            Column(Modifier.widthIn(min = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${indice + 1}", color = tema.textoSecundario, fontSize = 11.sp, lineHeight = 13.sp)
+                Text(
+                    intento.texto(largo = false), fontFamily = tema.familiaTitulos,
+                    fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
+                    color = when {
+                        intento.penalizacion == PenalizacionTiempo.DNF -> tema.colorPeligro
+                        intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+                        intento.id == mejor?.id -> tema.colorMejor
+                        else -> tema.texto
+                    },
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -169,7 +236,14 @@ private fun BotonCompetencia(icono: ImageVector, descripcion: String, colorRetro
 @Composable
 private fun BotonIconoCompetencia(icono: ImageVector, descripcion: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val tema = LocalTemaApp.current
-    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Icon(icono, descripcion, tint = if (enabled) tema.texto else tema.textoTerciario, modifier = Modifier.size(21.dp))
+    val forma = RoundedCornerShape(if (tema.esPlumon || tema.esHorizonte) 12.dp else 50.dp)
+    val color = if (tema.esPlumon && icono != AppIcons.Close) tema.acento
+    else if (tema.esPlumon) tema.texto else tema.acento
+    IconButton(
+        onClick = onClick, enabled = enabled,
+        modifier = modifier.size(44.dp).background(tema.superficie.copy(alpha = .88f), forma)
+            .then(if (tema.esPlumon) Modifier.marcoPlumon(color, 2.8.dp, 12.dp) else Modifier.border(.8.dp, tema.linea, forma)),
+    ) {
+        Icon(icono, descripcion, tint = if (enabled) color else tema.textoTerciario, modifier = Modifier.size(21.dp))
     }
 }

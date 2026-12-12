@@ -1,45 +1,112 @@
 package org.example.project.domain
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * Cola de scrambles en memoria por categoría (hasta 5 listos por categoría),
- * con precarga en segundo plano y consumo instantáneo no bloqueante.
- */
+/** Mantiene hasta cinco mezclas preparadas por categoría fuera del hilo de interfaz. */
 class ScrambleService(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val generar: suspend (String) -> String = { ScrambleGenerator.generar(it) },
 ) {
-    private val objetivo = 5
-    private val colas = mutableMapOf<String, ArrayDeque<String>>()
+    private class Cola {
+        val mezclas = ArrayDeque<String>()
+        val cambios = MutableStateFlow(0L)
+        var error: Throwable? = null
+        var generando = false
+        var revision = 0L
+        var trabajo: Job? = null
+    }
+
+    private val lock = Any()
+    private val colas = mutableMapOf<String, Cola>()
 
     fun iniciar(categoria: String) {
+        activar(categoria)
         precargar("2x2")
+    }
+
+    fun activar(categoria: String) {
+        synchronized(lock) {
+            for ((nombre, cola) in colas) {
+                if (nombre != categoria && nombre != "2x2" && cola.generando) {
+                    cola.revision++
+                    cola.trabajo?.cancel()
+                    cola.trabajo = null
+                    cola.generando = false
+                }
+            }
+        }
         precargar(categoria)
     }
 
     fun precargar(categoria: String) {
-        scope.launch {
-            val faltantes = objetivo - (colas[categoria]?.size ?: 0)
-            if (faltantes <= 0) return@launch
-            val nuevos = List(faltantes) { ScrambleGenerator.generar(categoria) }
-            val cola = colas.getOrPut(categoria) { ArrayDeque() }
-            for (s in nuevos) {
-                if (cola.size < objetivo) cola.addLast(s)
+        synchronized(lock) {
+            val cola = colas.getOrPut(categoria) { Cola() }
+            if (cola.generando || cola.error != null || cola.mezclas.size >= 5) return
+            cola.generando = true
+            val revision = ++cola.revision
+            cola.trabajo = scope.launch {
+                try {
+                    while (true) {
+                        val mezcla = generar(categoria)
+                        require(mezcla.isNotBlank()) { "El generador devolvió una mezcla vacía" }
+                        synchronized(lock) {
+                            if (cola.revision != revision) return@launch
+                            cola.mezclas.addLast(mezcla)
+                            cola.cambios.value++
+                            if (cola.mezclas.size >= 5) {
+                                cola.generando = false
+                                return@launch
+                            }
+                        }
+                    }
+                } catch (cancelada: CancellationException) {
+                    synchronized(lock) { if (cola.revision == revision) cola.generando = false }
+                    throw cancelada
+                } catch (error: Exception) {
+                    synchronized(lock) {
+                        if (cola.revision != revision) return@launch
+                        cola.error = error
+                        cola.generando = false
+                        cola.cambios.value++
+                    }
+                }
             }
         }
     }
 
-    fun siguiente(categoria: String): String {
-        val cola = colas.getOrPut(categoria) { ArrayDeque() }
-        val resultado = if (cola.isNotEmpty()) {
-            cola.removeFirst()
-        } else {
-            ScrambleGenerator.generar(categoria)
-        }
+    suspend fun siguiente(categoria: String): String {
         precargar(categoria)
-        return resultado
+        while (true) {
+            val cola: Cola
+            val version: Long
+            synchronized(lock) {
+                cola = colas.getOrPut(categoria) { Cola() }
+                if (cola.mezclas.isNotEmpty()) {
+                    val mezcla = cola.mezclas.removeFirst()
+                    precargar(categoria)
+                    return mezcla
+                }
+                cola.error?.let { throw it }
+                version = cola.cambios.value
+            }
+            cola.cambios.first { it != version }
+        }
+    }
+
+    fun reintentar(categoria: String) {
+        synchronized(lock) { colas[categoria]?.error = null }
+        precargar(categoria)
+    }
+
+    fun cerrar() {
+        scope.cancel()
     }
 }

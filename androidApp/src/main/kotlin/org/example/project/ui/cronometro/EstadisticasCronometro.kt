@@ -1,5 +1,8 @@
 package org.example.project.ui.cronometro
 
+import org.example.project.R
+import org.example.project.platform.textoApp
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -10,16 +13,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,18 +37,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import org.example.project.theme.FuenteRedondeada
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import org.example.project.domain.avg
 import org.example.project.domain.formatoPromedio
+import org.example.project.domain.tiempoCompactoCronometro
 import org.example.project.domain.mediaTotal
 import org.example.project.domain.mejorTiempo
 import org.example.project.domain.mo3
@@ -87,42 +97,22 @@ fun EstadisticasCronometro(
  * - Si no hay DNF y hay más de 1 tiempo, el peor es el mayor tiempo válido (en empate, el más reciente).
  * - El mejor es el menor tiempo válido distinto del peor (en empate, el más reciente).
  */
-internal fun identificarMejorYPeorRecientes(ultimos: List<Tiempo>): Pair<String?, String?> {
-    if (ultimos.isEmpty()) return null to null
-
-    val ultimoDnf = ultimos.lastOrNull { it.segundosValidos == null }
-    val peorId: String? = when {
-        ultimoDnf != null -> ultimoDnf.id
-        ultimos.size > 1 -> {
-            var maxVal = Double.NEGATIVE_INFINITY
-            var maxId: String? = null
-            for (t in ultimos) {
-                val seg = t.segundosValidos ?: continue
-                if (seg >= maxVal) {
-                    maxVal = seg
-                    maxId = t.id
-                }
-            }
-            maxId
+internal fun identificarMejorYPeorRecientes(ultimos: List<Tiempo>): Pair<Set<String>, Set<String>> {
+    val validos = ultimos.mapNotNull { it.segundosValidos }
+    val mejor = validos.minOrNull()
+    val peor = validos.maxOrNull()
+    val hayDnf = validos.size != ultimos.size
+    val mejores = mutableSetOf<String>()
+    val peores = mutableSetOf<String>()
+    for (tiempo in ultimos) {
+        val segundos = tiempo.segundosValidos
+        when {
+            segundos == null -> peores.add(tiempo.id)
+            segundos == mejor -> mejores.add(tiempo.id)
+            !hayDnf && segundos == peor -> peores.add(tiempo.id)
         }
-        else -> null
     }
-
-    val mejorId: String? = if (ultimos.size > 1) {
-        var minVal = Double.POSITIVE_INFINITY
-        var minId: String? = null
-        for (t in ultimos) {
-            if (t.id == peorId) continue
-            val seg = t.segundosValidos ?: continue
-            if (seg <= minVal) {
-                minVal = seg
-                minId = t.id
-            }
-        }
-        minId
-    } else null
-
-    return mejorId to peorId
+    return mejores to peores
 }
 
 @Composable
@@ -134,7 +124,7 @@ fun UltimosTiemposBurbujaSuperior(
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     val ultimos = remember(tiempos) { tiempos.takeLast(5) }
-    val (mejorId, peorId) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
+    val (mejores, peores) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
 
     if (retro) {
         if (ultimos.isEmpty()) {
@@ -148,7 +138,7 @@ fun UltimosTiemposBurbujaSuperior(
                 ) {
                     IconoPuzzle(categoria = categoria, size = 20.dp, tint = tema.textoSecundario)
                     Text(
-                        text = "  ÚLTIMOS 5 · ${categoria.uppercase()}",
+                        text = textoApp(R.string.practica_ultimos_5_1_s_11856, "Últimos 5 · %1\$s", categoria).uppercase(),
                         fontFamily = LocalMonoFont.current,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -160,8 +150,8 @@ fun UltimosTiemposBurbujaSuperior(
         } else {
             FilaRecientesRetro(
                 ultimos = ultimos,
-                mejorId = mejorId,
-                peorId = peorId,
+                mejores = mejores,
+                peores = peores,
                 modifier = modifier,
             )
         }
@@ -171,27 +161,59 @@ fun UltimosTiemposBurbujaSuperior(
             radius = 20.dp,
             modifier = modifier,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ultimos.asReversed().forEach { tiempo ->
-                    val color by animateColorAsState(
-                        targetValue = when (tiempo.id) {
-                            peorId -> tema.colorPeligro
-                            mejorId -> tema.colorMejor
-                            else -> tema.texto
-                        },
-                        animationSpec = MotionSpecs.colorTween(),
-                    )
-                    TextoAjustado(
-                        text = tiempo.texto(largo = false), color = color,
-                        fontSize = 17.25f, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            FilaRecientesClasico(ultimos, mejores, peores, Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+internal fun recientesDesplazables(): Boolean = LocalConfiguration.current.fontScale >= 1.3f
+
+@Composable
+internal fun cronometroEnDosColumnas(): Boolean =
+    recientesDesplazables() || LocalConfiguration.current.screenWidthDp < 320
+
+@Composable
+internal fun escalaMetricasCronometro(): Float {
+    // Android usa una curva de escala no lineal para fuentes grandes. Da más espacio
+    // visual a las cifras del resumen sin cambiar el tamaño elegido para el cronómetro.
+    val escalaSistema = LocalConfiguration.current.fontScale
+    return (1f + (escalaSistema - 1.3f) * .50f).coerceIn(1f, 1.4f)
+}
+
+@Composable
+private fun FilaRecientesClasico(
+    ultimos: List<Tiempo>,
+    mejores: Set<String>,
+    peores: Set<String>,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val desplazable = recientesDesplazables()
+    Row(
+        modifier = modifier.fillMaxWidth().then(
+            if (desplazable) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ultimos.asReversed().forEach { tiempo ->
+            val color by animateColorAsState(
+                targetValue = when (tiempo.id) {
+                    in peores -> tema.colorPeligro
+                    in mejores -> tema.colorMejor
+                    else -> tema.texto
+                },
+                animationSpec = MotionSpecs.colorTween(),
+            )
+            TextoAjustado(
+                text = tiempoCompactoCronometro(tiempo.texto(largo = false)),
+                color = color,
+                fontSize = 19f,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FuenteRedondeada,
+                modifier = if (desplazable) Modifier.width(94.dp) else Modifier.weight(1f),
+            )
         }
     }
 }
@@ -199,18 +221,21 @@ fun UltimosTiemposBurbujaSuperior(
 @Composable
 private fun FilaRecientesRetro(
     ultimos: List<Tiempo>,
-    mejorId: String?,
-    peorId: String?,
+    mejores: Set<String>,
+    peores: Set<String>,
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
+    val desplazable = recientesDesplazables()
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(
+            if (desplazable) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
+        ),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         ultimos.asReversed().forEach { tiempo ->
-            val isPeor = tiempo.id == peorId
-            val isMejor = tiempo.id == mejorId
+            val isPeor = tiempo.id in peores
+            val isMejor = tiempo.id in mejores
             val bg by animateColorAsState(
                 targetValue = when {
                     isPeor -> tema.retroCoral
@@ -227,26 +252,19 @@ private fun FilaRecientesRetro(
                 animationSpec = MotionSpecs.colorTween(),
             )
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (desplazable) Modifier.width(94.dp) else Modifier.weight(1f))
                     .clip(RoundedCornerShape(11.dp))
                     .background(bg)
                     .border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(11.dp))
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .padding(vertical = 7.dp, horizontal = 3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = tiempo.texto(largo = false),
-                    style = TextStyle(
-                        fontFamily = LocalMonoFont.current,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFeatureSettings = "tnum",
-                    ),
+                TextoAjustado(
+                    text = tiempoCompactoCronometro(tiempo.texto(largo = false)),
                     color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+                    fontSize = 15.5f,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = LocalMonoFont.current,
                 )
             }
         }
@@ -263,14 +281,14 @@ private fun EstadisticasCronometroRetro(
 ) {
     val tema = LocalTemaApp.current
     val ultimos = remember(tiempos) { tiempos.takeLast(5) }
-    val (mejorId, peorId) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
+    val (mejores, peores) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
 
     val base = remember(tiempos) {
         listOf(
-            "Solves" to "${tiempos.size}",
-            "Media" to formatoPromedio(mediaTotal(tiempos)),
-            "Mejor" to (mejorTiempo(tiempos)?.texto(largo = false) ?: "—"),
-            "Peor" to (peorTiempo(tiempos)?.texto(largo = false) ?: "—"),
+            textoApp(R.string.practica_solves_a3b22, "Solves") to "${tiempos.size}",
+            textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(tiempos)),
+            textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(tiempos)?.texto(largo = false) ?: "—"),
+            textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(tiempos)?.texto(largo = false) ?: "—"),
         )
     }
     val extra = remember(tiempos) {
@@ -282,6 +300,7 @@ private fun EstadisticasCronometroRetro(
         )
     }
 
+    val estadoResumen = if (mostrarPromedios) textoApp(R.string.timer_a11y_expanded, "Expandido") else textoApp(R.string.timer_a11y_collapsed, "Contraído")
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -289,12 +308,13 @@ private fun EstadisticasCronometroRetro(
         if (mostrarRecientes && ultimos.isNotEmpty()) {
             FilaRecientesRetro(
                 ultimos = ultimos,
-                mejorId = mejorId,
-                peorId = peorId,
+                mejores = mejores,
+                peores = peores,
             )
         }
 
         BrutalCard(
+            modifier = Modifier.semantics { stateDescription = estadoResumen },
             radius = 22.dp,
             containerColor = tema.retroMenta,
             shadowX = 2.dp,
@@ -326,35 +346,36 @@ private fun FilaMetricasRetroMenta(
     metricas: List<Pair<String, String>>,
     inkColor: Color,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        metricas.forEach { (titulo, valor) ->
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+    val escala = escalaMetricasCronometro()
+    val porFila = if (cronometroEnDosColumnas()) 2 else 4
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        metricas.chunked(porFila).forEach { fila ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = titulo,
-                    color = inkColor,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-                Text(
-                    text = valor,
-                    style = TextStyle(
-                        fontFamily = LocalMonoFont.current,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = inkColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                fila.forEach { (titulo, valor) ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = titulo,
+                            color = inkColor,
+                            fontSize = (12.5f * escala).sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        TextoAjustado(
+                            text = tiempoCompactoCronometro(valor),
+                            color = inkColor,
+                            fontSize = 18f * escala,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = LocalMonoFont.current,
+                        )
+                    }
+                }
             }
         }
     }
@@ -372,14 +393,14 @@ private fun EstadisticasCronometroNormal(
     val estiloResumen = tema.estilo(BloqueTema.RESUMEN)
 
     val ultimos = remember(tiempos) { tiempos.takeLast(5) }
-    val (mejorId, peorId) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
+    val (mejores, peores) = remember(ultimos) { identificarMejorYPeorRecientes(ultimos) }
 
     val metricasBase = remember(tiempos) {
         listOf(
-            "Solves" to "${tiempos.size}",
-            "Media" to formatoPromedio(mediaTotal(tiempos)),
-            "Mejor" to (mejorTiempo(tiempos)?.texto(largo = false) ?: "—"),
-            "Peor" to (peorTiempo(tiempos)?.texto(largo = false) ?: "—"),
+            textoApp(R.string.practica_solves_a3b22, "Solves") to "${tiempos.size}",
+            textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(tiempos)),
+            textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(tiempos)?.texto(largo = false) ?: "—"),
+            textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(tiempos)?.texto(largo = false) ?: "—"),
         )
     }
     val metricasExtra = remember(tiempos) {
@@ -391,31 +412,13 @@ private fun EstadisticasCronometroNormal(
         )
     }
 
+    val estadoResumen = if (mostrarPromedios) textoApp(R.string.timer_a11y_expanded, "Expandido") else textoApp(R.string.timer_a11y_collapsed, "Contraído")
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (mostrarRecientes && ultimos.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ultimos.asReversed().forEach { tiempo ->
-                    val color by animateColorAsState(
-                        targetValue = when (tiempo.id) {
-                            peorId -> tema.colorPeligro
-                            mejorId -> tema.colorMejor
-                            else -> tema.texto
-                        },
-                        animationSpec = MotionSpecs.colorTween(),
-                    )
-                    TextoAjustado(
-                        text = tiempo.texto(largo = false), color = color,
-                        fontSize = 17.25f, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            FilaRecientesClasico(ultimos, mejores, peores, Modifier.padding(horizontal = 4.dp))
         }
 
         val normalCardSource = remember { MutableInteractionSource() }
@@ -423,6 +426,7 @@ private fun EstadisticasCronometroNormal(
             estilo = estiloResumen,
             radius = 20.dp,
             modifier = Modifier
+                .semantics { stateDescription = estadoResumen }
                 .tactilePressScale(0.98f, normalCardSource)
                 .clickable(
                     interactionSource = normalCardSource,
@@ -453,21 +457,27 @@ private fun EstadisticasCronometroNormal(
 @Composable
 private fun FilaMetricasNormal(metricas: List<Pair<String, String>>) {
     val tema = LocalTemaApp.current
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        metricas.forEach { (titulo, valor) ->
-            val valorColor = when {
-                titulo == "Mejor" -> tema.colorMejor
-                titulo == "Peor" -> tema.colorPeligro
-                titulo.startsWith("Ao") -> tema.acento
-                else -> tema.texto
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                TextoAjustado(titulo, tema.textoSecundario, 13.8f, FontWeight.SemiBold)
-                TextoAjustado(valor, valorColor, 18.4f, FontWeight.Bold)
+    val escala = escalaMetricasCronometro()
+    val porFila = if (cronometroEnDosColumnas()) 2 else 4
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        metricas.chunked(porFila).forEach { fila ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                fila.forEach { (titulo, valor) ->
+                    val valorColor = when {
+                        titulo == textoApp(R.string.practica_mejor_d802d, "Mejor") -> tema.colorMejor
+                        titulo == textoApp(R.string.practica_peor_ea991, "Peor") -> tema.colorPeligro
+                        titulo.startsWith("Ao") -> tema.acento
+                        else -> tema.texto
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        TextoAjustado(titulo, tema.textoSecundario, 13.8f * escala, FontWeight.SemiBold)
+                        TextoAjustado(tiempoCompactoCronometro(valor), valorColor, 19f * escala, FontWeight.Bold, fontFamily = FuenteRedondeada)
+                    }
+                }
             }
         }
     }
@@ -481,29 +491,30 @@ internal fun TextoAjustado(
     fontSize: Float,
     fontWeight: FontWeight,
     modifier: Modifier = Modifier,
+    fontFamily: FontFamily = FontFamily.Default,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    ocupaAncho: Boolean = true,
 ) {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val maxWidthPx = with(density) { maxWidth.toPx() }
-        var size = fontSize
-        while (size > 1f && measurer.measure(
-                text = text,
-                style = TextStyle(fontSize = size.sp, fontWeight = fontWeight, fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                softWrap = false,
-            ).size.width > maxWidthPx) {
-            size = (size - 0.5f).coerceAtLeast(1f)
-        }
-        Text(
-            text = text,
-            style = TextStyle(fontSize = size.sp, fontWeight = fontWeight, fontFeatureSettings = "tnum"),
+    BasicText(
+        text = text,
+        modifier = if (ocupaAncho) modifier.fillMaxWidth() else modifier,
+        style = TextStyle(
             color = color,
-            maxLines = 1,
-            softWrap = false,
+            fontSize = fontSize.sp,
+            lineHeight = lineHeight,
+            fontFamily = fontFamily,
+            fontWeight = fontWeight,
+            fontFeatureSettings = "tnum",
             textAlign = TextAlign.Center,
-        )
-    }
+        ),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 1.sp,
+            maxFontSize = fontSize.sp,
+            stepSize = .5.sp,
+        ),
+    )
 }
 
 @Preview(showBackground = true)

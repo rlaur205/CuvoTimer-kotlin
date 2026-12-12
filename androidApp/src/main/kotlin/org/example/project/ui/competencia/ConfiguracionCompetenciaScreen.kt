@@ -1,5 +1,9 @@
 package org.example.project.ui.competencia
 
+import org.example.project.R
+import org.example.project.platform.textoApp
+import org.example.project.ui.plumon.marcoPlumon
+import org.example.project.ui.plumon.divisorPlumon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,12 +15,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,6 +38,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,19 +62,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
 import org.example.project.model.ConfiguracionCompetencia
 import org.example.project.model.parsearMetaCompetencia
 import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalMonoFont
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalCard
 
 private fun finalidadMeta(nombres: List<String>, indice: Int): String =
-    if (indice == nombres.lastIndex) "Para ganar la final" else when (nombres[indice + 1]) {
-        "Segunda ronda" -> "Para pasar a la segunda ronda"
-        "Semifinal" -> "Para pasar a la semifinal"
-        else -> "Para pasar a la final"
+    if (indice == nombres.lastIndex) textoApp(R.string.competir_a26416b0e2, "Para ganar la final") else when (nombres[indice + 1]) {
+        "Segunda ronda" -> textoApp(R.string.competir_f6ed2750bd, "Para pasar a la segunda ronda")
+        "Semifinal" -> textoApp(R.string.competir_c66275e9e5, "Para pasar a la semifinal")
+        else -> textoApp(R.string.competir_e33962248e, "Para pasar a la final")
     }
 
 @Composable
@@ -86,18 +95,21 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
     }
 
     Column(
-        modifier.fillMaxSize().background(tema.fondo).verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        BloqueConfiguracion("Categoría", tema.retroLila) {
+        BloqueConfiguracion(textoApp(R.string.competir_624c6b241d, "Categoría"), tema.retroLila) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Box {
                     Row(
-                        Modifier.heightIn(min = 48.dp).clickable { menu = true }.padding(horizontal = 8.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { menu = true }.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(categoria, color = tema.texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
-                        CompositionLocalProvider(LocalContentColor provides tema.texto) {
+                        if (!tema.esRetro && !tema.esHorizonte) {
+                            Text(textoApp(R.string.competir_624c6b241d, "Categoría"), Modifier.weight(1f), color = tema.texto, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Text(categoria, color = if (tema.esRetro) tema.texto else tema.acento, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
+                        CompositionLocalProvider(LocalContentColor provides if (tema.esRetro) tema.texto else tema.acento) {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = menu)
                         }
                     }
@@ -107,18 +119,25 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Formato", color = tema.texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
-                    Text(ConfiguracionCompetencia(categoria, List(cantidad) { 100L }).formato.titulo, color = tema.texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
+                if (tema.esPlumon) Box(Modifier.fillMaxWidth().height(9.dp).divisorPlumon(tema.linea, 413))
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(textoApp(R.string.competir_db2a3791ec, "Formato"), color = tema.texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
+                    Text(ConfiguracionCompetencia(categoria, List(cantidad) { 100L }).formato.titulo, color = tema.texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
                 }
             }
         }
-        BloqueConfiguracion("Rondas", tema.retroAmarillo) {
+        BloqueConfiguracion(textoApp(R.string.competir_006d62764c, "Rondas"), tema.retroAmarillo) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().selectableGroup().then(
+                        if (tema.esRetro || tema.esPlumon) Modifier
+                        else Modifier.background(tema.texto.copy(alpha = 0.08f), RoundedCornerShape(50)),
+                    ),
+                    horizontalArrangement = if (tema.esRetro || tema.esPlumon) Arrangement.spacedBy(6.dp) else Arrangement.Start,
+                ) {
                     (1..4).forEach { numero ->
                         val activo = cantidad == numero
-                        FilterChip(
+                        if (tema.esRetro) FilterChip(
                             selected = activo,
                             onClick = { cantidad = numero },
                             modifier = Modifier.weight(1f),
@@ -133,19 +152,28 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                                 enabled = true, selected = activo,
                                 borderColor = tema.linea, selectedBorderColor = tema.rellenoInvertido,
                             ),
-                        )
+                        ) else Box(
+                            Modifier.weight(1f).padding(2.dp).height(38.dp)
+                                .background(if (activo) tema.superficie else Color.Transparent, RoundedCornerShape(50))
+                                .then(if (tema.esPlumon) Modifier.marcoPlumon(if (activo) tema.acento else tema.linea, if (activo) 2.3.dp else 1.3.dp, 9.dp) else Modifier)
+                                .selectable(selected = activo, role = Role.RadioButton) { cantidad = numero },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("$numero", color = if (activo && tema.esPlumon) tema.acento else tema.texto, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
-                Text(nombres.joinToString(" · "), color = tema.textoSecundario, style = MaterialTheme.typography.bodySmall)
+                if (tema.esPlumon) Box(Modifier.fillMaxWidth().height(9.dp).divisorPlumon(tema.linea, 427))
+                Text(nombres.joinToString(" · ") { nombreRonda(it) }, color = tema.textoSecundario, style = MaterialTheme.typography.bodySmall)
             }
         }
-        BloqueConfiguracion("Metas en segundos", tema.retroMenta) {
+        BloqueConfiguracion(textoApp(R.string.competir_01de4b2dd1, "Metas en segundos"), tema.retroMenta) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 CompositionLocalProvider(LocalTextSelectionColors provides seleccion) {
                     nombres.forEachIndexed { i, _ ->
                         val finalidad = finalidadMeta(nombres, i)
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(finalidad, modifier = Modifier.weight(1f), color = tema.texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Normal)
+                            Text(finalidad, modifier = Modifier.weight(1f), color = tema.texto, style = if (tema.esRetro) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
                             BasicTextField(
                                 value = entradas[finalidad].orEmpty(),
                                 onValueChange = { entradas[finalidad] = it; error = false },
@@ -156,18 +184,25 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (i == nombres.lastIndex) ImeAction.Done else ImeAction.Next),
                                 keyboardActions = KeyboardActions(onNext = { foco.moveFocus(FocusDirection.Next) }, onDone = { foco.clearFocus() }),
                                 decorationBox = { campo ->
-                                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+                                    Box(Modifier.fillMaxWidth().heightIn(min = if (tema.esPlumon) 39.dp else 44.dp)
+                                        .then(if (tema.esPlumon) Modifier.marcoPlumon(tema.linea, 1.6.dp, 12.dp) else Modifier)
+                                        .padding(end = if (tema.esPlumon) 10.dp else 0.dp),
+                                        contentAlignment = Alignment.CenterEnd) {
                                         if (entradas[finalidad].isNullOrEmpty()) Text("0.00", color = tema.textoSecundario, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
                                         campo()
                                     }
                                 },
                             )
                         }
+                        if (i < nombres.lastIndex) {
+                            if (tema.esPlumon) Box(Modifier.fillMaxWidth().height(9.dp).divisorPlumon(tema.linea, 440 + i))
+                            else if (!tema.esRetro) HorizontalDivider(color = tema.linea, thickness = 1.dp)
+                        }
                     }
                 }
             }
         }
-        if (error) Text("Escribe una meta positiva por ronda con hasta dos decimales.", color = if (tema.esRetro && !tema.esOscuro) Color(0xFF9B1C1C) else MaterialTheme.colorScheme.error)
+        if (error) Text(textoApp(R.string.competir_9484ea122b, "Escribe una meta positiva por ronda con hasta dos decimales."), color = if (tema.esRetro && !tema.esOscuro) Color(0xFF9B1C1C) else MaterialTheme.colorScheme.error)
         val iniciar = {
             foco.clearFocus()
             val metas = nombres.indices.mapNotNull { parsearMetaCompetencia(entradas[finalidadMeta(nombres, it)].orEmpty()) }
@@ -180,14 +215,30 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
             BrutalCard(radius = 12.dp, containerColor = tema.retroLima, onClick = iniciar) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Icon(AppIcons.Play, contentDescription = null, tint = tema.retroTintaOscura, modifier = Modifier.size(18.dp))
-                    Text("  Iniciar competencia", color = tema.retroTintaOscura, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold)
+                    Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.retroTintaOscura, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold)
                 }
             }
+        } else if (tema.esPlumon) {
+            Row(Modifier.fillMaxWidth().marcoPlumon(tema.acento, 2.dp).clickable(onClick = iniciar).heightIn(min = 48.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.Play, contentDescription = null, tint = tema.acento, modifier = Modifier.size(18.dp))
+                Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.acento, fontWeight = FontWeight.Bold)
+            }
+        } else if (tema.esHorizonte) {
+            Row(
+                Modifier.fillMaxWidth().background(tema.acento, RoundedCornerShape(10.dp))
+                    .clickable(onClick = iniciar).heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(AppIcons.Play, contentDescription = null, tint = tema.textoSobreAcento, modifier = Modifier.size(18.dp))
+                Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.textoSobreAcento, fontWeight = FontWeight.Bold)
+            }
         } else {
-            Box(Modifier.fillMaxWidth().background(tema.rellenoInvertido, RoundedCornerShape(12.dp)).clickable(onClick = iniciar).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(AppIcons.Play, contentDescription = null, tint = tema.textoInvertido, modifier = Modifier.size(18.dp))
-                    Text("  Iniciar competencia", color = tema.textoInvertido, fontWeight = FontWeight.Bold)
+            AdaptiveCard(radius = 24.dp) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp).background(tema.acento, RoundedCornerShape(50)).clickable(onClick = iniciar).heightIn(min = 42.dp), contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(AppIcons.Play, contentDescription = null, tint = tema.textoSobreAcento, modifier = Modifier.size(18.dp))
+                        Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.textoSobreAcento, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -200,9 +251,14 @@ private fun BloqueConfiguracion(titulo: String, colorTag: Color, contenido: @Com
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (tema.esRetro) {
             Text(titulo, modifier = Modifier.background(colorTag, RoundedCornerShape(8.dp)).border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp), color = tema.retroTintaOscura, fontFamily = LocalMonoFont.current, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+        } else if (tema.esHorizonte) {
+            Text(titulo.uppercase(), Modifier.padding(start = 2.dp, top = 5.dp), color = tema.textoSecundario,
+                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
         } else {
-            Text(titulo, color = tema.texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(titulo, Modifier.padding(start = if (tema.esPlumon) 2.dp else 20.dp, top = 8.dp),
+                color = tema.texto, fontFamily = tema.familiaTitulos, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
-        AdaptiveCard(radius = 16.dp, content = contenido)
+        if (tema.esPlumon) Column(Modifier.fillMaxWidth().marcoPlumon(tema.texto, 3.dp, 12.dp), content = contenido)
+        else AdaptiveCard(radius = if (tema.esRetro) 16.dp else if (tema.esHorizonte) 10.dp else 24.dp, content = contenido)
     }
 }

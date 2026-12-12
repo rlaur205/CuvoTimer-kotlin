@@ -1,7 +1,10 @@
 package org.example.project.ui.ajustes
 
+import org.example.project.platform.textoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,20 +20,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.R
 import org.example.project.model.IdiomaAjuste
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveCard
-import org.example.project.ui.components.AdaptiveEmptyState
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
@@ -64,14 +69,14 @@ fun IdiomaSelectorContent(
     val retro = LocalModoRetro.current
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (retro) BrutalPillTag(texto = "IDIOMA") else Text("Idioma", color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (retro) BrutalPillTag(texto = textoApp(R.string.base_5c3e641b77, "IDIOMA")) else Text(textoApp(R.string.base_d62a3259ec, "Idioma"), color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onDismiss) {
-                Text(if (retro) "LISTO" else "Listo", color = tema.acento, fontWeight = FontWeight.Bold)
+                Text(if (retro) textoApp(R.string.base_81c3320691, "LISTO") else textoApp(R.string.base_8ddd8d8839, "Listo"), color = tema.acento, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -91,11 +96,11 @@ fun IdiomaSelectorContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(idioma.nombre, color = fg, fontSize = 15.sp, fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold)
-                        if (idioma.detalle != null) Text(idioma.detalle, color = subFg, fontSize = 12.sp)
+                        Text(nombreIdioma(idioma), color = fg, fontSize = 15.sp, fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold)
+                        if (idioma == IdiomaAjuste.SISTEMA) Text(textoApp(R.string.base_idioma_sistema_detalle, "Usa el idioma del dispositivo"), color = subFg, fontSize = 12.sp)
                     }
                     if (selected) {
-                        Icon(AppIcons.Check, "Seleccionado", tint = if (retro) tema.textoInvertido else tema.acento, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.Check, textoApp(R.string.base_e553553741, "Seleccionado"), tint = if (retro) tema.textoInvertido else tema.acento, modifier = Modifier.size(16.dp))
                     }
                 }
                 if (idx < IdiomaAjuste.entries.lastIndex) {
@@ -104,41 +109,40 @@ fun IdiomaSelectorContent(
             }
         }
 
-        Text(
-            text = "La selección es una preferencia local de esta pantalla y no cambia el idioma de la app.",
-            fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
-            color = tema.textoSecundario,
-            fontSize = if (retro) 11.sp else 12.sp,
-            lineHeight = 16.sp,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
     }
 }
+
+internal fun nombreIdioma(idioma: IdiomaAjuste): String =
+    if (idioma == IdiomaAjuste.SISTEMA) textoApp(R.string.base_idioma_sistema, "Sistema") else idioma.nombre
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicenciasSheet(onDismiss: () -> Unit) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
+    val context = LocalContext.current
+    val licencias = remember(context) {
+        listOf(R.raw.fto_solver_mit, R.raw.cubesmith_mit, R.raw.nunito_ofl, R.raw.jost_ofl, R.raw.barlow_ofl).map { recurso ->
+            context.resources.openRawResource(recurso).bufferedReader().use { it.readText() }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = if (retro) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (retro) BrutalPillTag(texto = "LICENCIAS DE TERCEROS") else Text("Licencias de terceros", color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (retro) BrutalPillTag(texto = textoApp(R.string.base_7b10c717e6, "LICENCIAS DE TERCEROS")) else Text(textoApp(R.string.base_361116e169, "Licencias de terceros"), color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) {
-                    Text(if (retro) "LISTO" else "Listo", color = tema.acento, fontWeight = FontWeight.Bold)
+                    Text(if (retro) textoApp(R.string.base_81c3320691, "LISTO") else textoApp(R.string.base_8ddd8d8839, "Listo"), color = tema.acento, fontWeight = FontWeight.Bold)
                 }
             }
-            AdaptiveEmptyState(
-                icon = AppIcons.Document,
-                titulo = "Licencias de terceros",
-                descripcion = "El listado de dependencias y sus licencias se incorporará en una próxima versión.",
-            )
+            licencias.forEach { licencia ->
+                Text(licencia, color = tema.texto, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 package org.example.project.domain.exportacion
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -25,7 +27,8 @@ class ExportacionException(message: String) : Exception(message)
  */
 object ExportadorTiempos {
 
-    private const val ERROR_DATOS = "El historial incluye datos que el formato elegido no admite."
+    private val ERROR_DATOS: String
+        get() = textoApp(R.string.base_ffd48fd3a8, "El historial incluye datos que el formato elegido no admite.")
     private const val MAX_SEGUNDOS_CS_TIMER = 253_402_300_799L
     private const val MAX_MILIS_TWISTY = Int.MAX_VALUE.toLong()
     private const val MAX_MILIS_CS_TIMER = Int.MAX_VALUE.toLong() / 2 - 1

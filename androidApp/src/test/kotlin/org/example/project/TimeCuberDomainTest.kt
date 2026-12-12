@@ -4,6 +4,11 @@ import org.example.project.domain.NxNCubeState
 import org.example.project.domain.PyraminxState
 import org.example.project.domain.ResultadoPromedio
 import org.example.project.domain.ScrambleGenerator
+import org.example.project.domain.ScrambleService
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.time.TestTimeSource
+import kotlin.time.Duration.Companion.seconds
 import org.example.project.domain.SkewbState
 import org.example.project.domain.Square1State
 import org.example.project.domain.avg
@@ -73,6 +78,8 @@ class TimeCuberDomainTest {
         // Dos DNFs en Ao5 => DNF
         val dosDnf = listOf(t(10.0), t(11.0, PenalizacionTiempo.DNF), t(12.0), t(13.0, PenalizacionTiempo.DNF), t(14.0))
         assertEquals(ResultadoPromedio.Dnf, avg(dosDnf, 5))
+        assertEquals(dosDnf[1].id, extremosDePromedio(dosDnf).peor?.id)
+        assertEquals(dosDnf[0].id, extremosDePromedio(dosDnf).mejor?.id)
 
         // PB Ao5 encuentra la mejor ventana
         val serie = listOf(t(20.0), t(19.0), t(18.0), t(12.0), t(12.5), t(13.0), t(12.2), t(12.8))
@@ -110,11 +117,11 @@ class TimeCuberDomainTest {
         assertEquals(PenalizacionTiempo.DNF, extremosDnf.peor?.penalizacion)
         assertEquals("12.00", peorTiempo(conDnf)?.texto(largo = false))
 
-        // Si hay varios DNF, se usa el más reciente (lastOrNull)
+        // Si hay varios DNF, se usa el primero de la ventana cronológica.
         val dnfAnterior = t(8.0, PenalizacionTiempo.DNF)
         val dnfReciente = t(9.0, PenalizacionTiempo.DNF)
         val conDosDnf = listOf(dnfAnterior, t(9.5), dnfReciente, t(12.0))
-        assertEquals(dnfReciente.id, extremosDePromedio(conDosDnf).peor?.id)
+        assertEquals(dnfAnterior.id, extremosDePromedio(conDosDnf).peor?.id)
 
         // c) Todos DNF: no hay mejor y el peor es un DNF
         val todosDnf = listOf(
@@ -172,28 +179,34 @@ class TimeCuberDomainTest {
     }
 
     @Test
-    fun generadorDeTodasLasCategorias() {
-        val rng = Random(42)
-        val todas = PuzzleCatalog.puzzles.flatMap { it.eventos.map { e -> e.id } }
-        assertEquals(14, todas.size)
-        for (cat in todas) {
-            val s = ScrambleGenerator.generar(cat, rng)
-            assertTrue(s.isNotBlank(), "Scramble vacío para $cat")
-        }
+    fun todasLasCategoriasTienenGeneradorConfigurado() {
+        val categorias = PuzzleCatalog.puzzles.flatMap { puzzle -> puzzle.eventos.map { it.id } }
+        assertEquals(15, categorias.size)
+        categorias.forEach { categoria -> assertTrue(ScrambleGenerator.evento(categoria).isNotBlank()) }
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
-    fun viewModelPersistenciaOrdenYBorradoSesion() {
+    fun viewModelPersistenciaOrdenYBorradoSesion() = runTest {
         val storage = InMemoryStorage()
-        val vm = RubikViewModel(storage = storage)
+        val clock = TestTimeSource()
+        fun modelo() = RubikViewModel(storage, ScrambleService(backgroundScope) { "R U R' U'" }, backgroundScope, clock)
+        val vm = modelo()
 
         assertTrue(vm.crearSesion("Practica", "3x3"))
         val practica = vm.uiState.value.sesiones.last()
         vm.seleccionarSesion(practica)
+        runCurrent()
 
+        vm.iniciarCronometro()
         vm.detenerYRegistrarTiempo(14.50)
+        runCurrent()
+        vm.iniciarCronometro()
         vm.detenerYRegistrarTiempo(11.20)
+        runCurrent()
+        vm.iniciarCronometro()
         vm.detenerYRegistrarTiempo(13.00)
+        runCurrent()
         assertEquals(3, vm.uiState.value.sesionActual.tiempos.size)
 
         // Orden ascendente se mantiene correctamente
@@ -211,7 +224,7 @@ class TimeCuberDomainTest {
         assertEquals(totalAntes - 1, vm.uiState.value.sesiones.size)
 
         // Recargar nuevo VM desde el mismo storage confirma persistencia
-        val vm2 = RubikViewModel(storage = storage)
+        val vm2 = modelo()
         assertEquals(totalAntes - 1, vm2.uiState.value.sesiones.size)
 
         // Modo Retro y Tema Retro persisten correctamente
@@ -219,7 +232,8 @@ class TimeCuberDomainTest {
         vm2.setTemaRetro(org.example.project.model.TemaRetro.OSCURO)
         vm2.setInspeccion15s(true)
         vm2.setOcultarTiempoCorriendo(true)
-        val vm3 = RubikViewModel(storage = storage)
+        val vm3 = modelo()
+        runCurrent()
         assertEquals(false, vm3.uiState.value.ajustes.modoRetro)
         assertEquals(org.example.project.model.TemaRetro.OSCURO, vm3.uiState.value.ajustes.temaRetro)
         assertEquals(true, vm3.uiState.value.ajustes.inspeccion15s)
@@ -230,13 +244,16 @@ class TimeCuberDomainTest {
         assertTrue(vm3.uiState.value.timerState.enInspeccion)
         assertTrue(vm3.uiState.value.timerState.enCurso)
 
+        clock += 15.seconds
         vm3.iniciarCronometro(PenalizacionTiempo.MAS_DOS)
         assertTrue(vm3.uiState.value.timerState.estaCorriendo)
         assertEquals(false, vm3.uiState.value.timerState.enInspeccion)
         vm3.detenerYRegistrarTiempo(10.0)
         assertEquals("12.00+", vm3.uiState.value.resultadoCronometro?.texto(largo = false))
 
+        runCurrent()
         vm3.iniciarInspeccion()
+        clock += 17.seconds
         vm3.registrarDnfPorInspeccion()
         assertEquals(false, vm3.uiState.value.timerState.enCurso)
         assertEquals("DNF", vm3.uiState.value.resultadoCronometro?.texto(largo = false))
@@ -285,7 +302,7 @@ class TimeCuberDomainTest {
 
         // Deduplicación al importar dos veces el mismo respaldo en RubikViewModel
         val storage = InMemoryStorage()
-        val vm = RubikViewModel(storage = storage)
+        val vm = rubikDePrueba(storage = storage)
         val antes = vm.uiState.value.sesiones.size
         assertEquals(2, vm.importarSesiones(resultado.sesiones))
         assertEquals(antes + 2, vm.uiState.value.sesiones.size)
@@ -333,29 +350,19 @@ class TimeCuberDomainTest {
     }
 
     @Test
-    fun ultimosCincoSoloUnMejorYUnPeorConMultiplesDnfYEmpates() {
-        // Caso 1: múltiples DNF -> solo el último DNF es rojo y solo el mejor válido es amarillo
-        val dnf1 = t(10.0, PenalizacionTiempo.DNF)
-        val tMejor = t(8.5)
-        val dnf2 = t(12.0, PenalizacionTiempo.DNF)
-        val tAlto = t(15.0)
-        val tMedio = t(11.0)
-        val (mejor1, peor1) = identificarMejorYPeorRecientes(listOf(dnf1, tMejor, dnf2, tAlto, tMedio))
-        assertEquals(tMejor.id, mejor1)
-        assertEquals(dnf2.id, peor1)
-
-        // Caso 2: 1 solo DNF -> ese DNF es el peor y el menor válido es el mejor
-        val (mejor2, peor2) = identificarMejorYPeorRecientes(listOf(tAlto, dnf1, tMejor, tMedio))
-        assertEquals(tMejor.id, mejor2)
-        assertEquals(dnf1.id, peor2)
-
-        // Caso 3: empates sin DNF -> exactamente 1 mejor y 1 peor (los más recientes)
-        val a = t(10.0)
-        val b = t(10.0)
-        val c = t(14.0)
-        val d = t(14.0)
-        val (mejor3, peor3) = identificarMejorYPeorRecientes(listOf(a, b, c, d))
-        assertEquals(b.id, mejor3)
-        assertEquals(d.id, peor3)
+    fun recientesMarcanCadaDnfYLosExtremosEmpatados() {
+        val dnfA = t(10.0, PenalizacionTiempo.DNF)
+        val dnfB = t(12.0, PenalizacionTiempo.DNF)
+        val a = t(8.5)
+        val b = t(8.5)
+        val c = t(15.0)
+        val d = t(15.0)
+        assertEquals(setOf(a.id, b.id) to setOf(dnfA.id, dnfB.id),
+            identificarMejorYPeorRecientes(listOf(c, a, dnfA, b, dnfB)))
+        assertEquals(setOf(a.id, b.id) to setOf(c.id, d.id),
+            identificarMejorYPeorRecientes(listOf(a, d, b, c)))
+        assertEquals(setOf(a.id, b.id) to emptySet(), identificarMejorYPeorRecientes(listOf(a, b)))
+        assertEquals(setOf(a.id) to emptySet(), identificarMejorYPeorRecientes(listOf(a)))
+        assertEquals(emptySet<String>() to setOf(dnfA.id), identificarMejorYPeorRecientes(listOf(dnfA)))
     }
 }

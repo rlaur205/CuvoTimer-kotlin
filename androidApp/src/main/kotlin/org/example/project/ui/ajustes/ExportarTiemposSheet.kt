@@ -1,5 +1,7 @@
 package org.example.project.ui.ajustes
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,15 +57,15 @@ fun ExportarTiemposSheet(
                 guardar(TextoExportable(nombre, mime, contenido)) { resultado ->
                     ocupado = false
                     mensaje = resultado.fold(
-                        onSuccess = { if (it) "Archivo exportado." else null },
-                        onFailure = { "No se pudo guardar el archivo. ${it.message.orEmpty()}" },
+                        onSuccess = { if (it) textoApp(R.string.base_327f9e04ae, "Archivo exportado.") else null },
+                        onFailure = { textoApp(R.string.base_fmt_guardar_archivo_error, "No se pudo guardar el archivo. %1\$s", it.message.orEmpty()) },
                     )
                 }
             } catch (cancelado: CancellationException) {
                 throw cancelado
             } catch (error: Exception) {
                 ocupado = false
-                mensaje = "No se pudo preparar el archivo. ${error.message.orEmpty()}"
+                mensaje = textoApp(R.string.base_fmt_preparar_archivo_error, "No se pudo preparar el archivo. %1\$s", error.message.orEmpty())
             }
         }
     }
@@ -78,23 +80,23 @@ fun ExportarTiemposSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Exportar tiempos", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(if (total == 0) "No hay tiempos para exportar." else "Historial completo de $total tiempos")
+            Text(textoApp(R.string.base_8c1e61c21a, "Exportar tiempos"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (total == 0) textoApp(R.string.base_9d48637cc1, "No hay tiempos para exportar.") else textoApp(R.string.base_fmt_historial_completo, "Historial completo de %1\$s tiempos", total))
             TextButton(
                 enabled = total > 0 && !ocupado,
                 onClick = { exportar(FormatoExportacion.CS_TIMER, "CuvoTimer-csTimer.txt", "text/plain") },
-            ) { Text("csTimer · JSON (.txt)") }
+            ) { Text(textoApp(R.string.base_e69f3863aa, "csTimer · JSON (.txt)")) }
             TextButton(
                 enabled = total > 0 && !ocupado,
                 onClick = { exportar(FormatoExportacion.CSV, "CuvoTimer-tiempos.csv", "text/csv") },
-            ) { Text("Hoja de cálculo · CSV") }
+            ) { Text(textoApp(R.string.base_bae01aa1e3, "Hoja de cálculo · CSV")) }
             TextButton(
                 enabled = total > omitidos && !ocupado,
                 onClick = { exportar(FormatoExportacion.TWISTY_TIMER, "CuvoTimer-TwistyTimer.txt", "text/plain") },
-            ) { Text("Respaldo Twisty Timer · CSV (.txt)") }
-            if (omitidos > 0) Text("El respaldo de Twisty Timer omite $omitidos tiempos de puzzles incompatibles.")
+            ) { Text(textoApp(R.string.base_f0f6df0db8, "Respaldo Twisty Timer · CSV (.txt)")) }
+            if (omitidos > 0) Text(textoApp(R.string.base_fmt_tiempos_omitidos, "El respaldo de Twisty Timer omite %1\$s tiempos de puzzles incompatibles.", omitidos))
             mensaje?.let { Text(it, color = tema.textoSecundario) }
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text(textoApp(R.string.base_92eb39a140, "Cerrar")) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package org.example.project.ui.ajustes
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,10 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.FuenteAjuste
 import org.example.project.model.FuenteScrambleAjuste
+import org.example.project.model.FuenteTimerAjuste
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.theme.estiloCronometro
+import org.example.project.theme.familiaTitulos
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
@@ -89,10 +94,15 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (retro) BrutalPillTag(texto = titulo) else Text(titulo, color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
+            if (retro) {
+                BrutalPillTag(texto = titulo)
+                Spacer(Modifier.weight(1f))
+            } else {
+                Text(titulo, Modifier.weight(1f), color = tema.texto, fontSize = 22.sp,
+                    fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold)
+            }
             TextButton(onClick = onDismiss) {
-                Text(if (retro) "CERRAR" else "Cerrar", color = tema.acento, fontWeight = FontWeight.Bold)
+                Text(if (retro) textoApp(R.string.base_73a3ed0d9b, "CERRAR") else textoApp(R.string.base_92eb39a140, "Cerrar"), color = tema.acento, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -103,7 +113,11 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
             ) {
                 itemsIndexed(opciones, key = { _, o -> o.id }) { idx, opcion ->
                     val active = opcion == seleccion
-                    val rowBg = if (active && retro) tema.rellenoInvertido else tema.superficie
+                    val rowBg = when {
+                        active && retro -> tema.rellenoInvertido
+                        active -> tema.acento.copy(alpha = .10f)
+                        else -> tema.superficie
+                    }
                     val titleFg = if (active && retro) tema.textoInvertido else tema.texto
                     val sampleFg = if (active && retro) tema.textoInvertido.copy(alpha = 0.85f) else tema.textoSecundario
 
@@ -117,19 +131,22 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         val monoFont = LocalMonoFont.current
+                        val estiloMuestra = if (opcion is FuenteTimerAjuste) {
+                            opcion.estiloCronometro(tema, 20f, monoFont)
+                        } else opcion.textStyle(sizeSp = 14f, monoFontOverride = monoFont)
                         Text(
-                            text = opcion.nombre,
+                            text = nombreFuente(opcion),
                             style = opcion.textStyle(sizeSp = 15f, monoFontOverride = monoFont),
                             color = titleFg,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(ejemplo, style = opcion.textStyle(sizeSp = 14f, monoFontOverride = monoFont), color = sampleFg, maxLines = 1)
+                        Text(ejemplo, style = estiloMuestra, color = sampleFg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (active) {
                             Icon(
                                 imageVector = AppIcons.Check,
-                                contentDescription = "Seleccionado",
+                                contentDescription = textoApp(R.string.base_e553553741, "Seleccionado"),
                                 tint = if (retro) tema.textoInvertido else tema.acento,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -149,7 +166,7 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
 private fun FuenteSelectorPreview() {
     TimeCuberTheme(TemaVisual.RetroClaro) {
         Column(modifier = Modifier.background(TemaVisual.RetroClaro.fondo).padding(top = 12.dp)) {
-            FuenteSelectorContent("Fuente del scramble", FuenteScrambleAjuste.entries, FuenteScrambleAjuste.PREDETERMINADO, "R U2 F′", {}, {})
+            FuenteSelectorContent(textoApp(R.string.base_2354b5dc51, "Fuente del scramble"), FuenteScrambleAjuste.entries, FuenteScrambleAjuste.PREDETERMINADO, "R U2 F′", {}, {})
         }
     }
 }

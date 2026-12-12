@@ -16,6 +16,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.withTimeoutOrNull
 import org.example.project.BuildConfig
+import org.example.project.R
+import org.example.project.platform.textoApp
 
 internal class CuentaGoogleException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -35,10 +37,10 @@ internal suspend fun limpiarCredencialGoogle(context: Context) {
 
 internal suspend fun obtenerTokenGoogle(context: Context, webClientId: String, nonce: String): String? {
     if (webClientId.isBlank()) {
-        throw CuentaGoogleException("El inicio de sesión con Google aún no está configurado.")
+        throw CuentaGoogleException(textoApp(R.string.base_google_sin_configurar, "El inicio de sesión con Google aún no está configurado."))
     }
     if (nonce.isBlank()) {
-        throw CuentaGoogleException("No se pudo preparar el inicio de sesión con Google.")
+        throw CuentaGoogleException(textoApp(R.string.base_google_preparar_error, "No se pudo preparar el inicio de sesión con Google."))
     }
 
     val option = GetSignInWithGoogleOption.Builder(webClientId)
@@ -54,21 +56,21 @@ internal suspend fun obtenerTokenGoogle(context: Context, webClientId: String, n
         return null
     } catch (error: NoCredentialException) {
         diagnosticarCuenta("selector: sin credenciales")
-        throw CuentaGoogleException("Añade una cuenta de Google en el dispositivo y vuelve a intentarlo.", error)
+        throw CuentaGoogleException(textoApp(R.string.base_google_sin_cuenta, "Añade una cuenta de Google en el dispositivo y vuelve a intentarlo."), error)
     } catch (error: GetCredentialException) {
         diagnosticarCuenta("selector: error de credenciales")
-        throw CuentaGoogleException("No se pudo iniciar sesión con Google. Inténtalo de nuevo.", error)
+        throw CuentaGoogleException(textoApp(R.string.base_google_inicio_error, "No se pudo iniciar sesión con Google. Inténtalo de nuevo."), error)
     }
 
     if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
         diagnosticarCuenta("selector: credencial no válida")
-        throw CuentaGoogleException("Google devolvió una credencial no válida.")
+        throw CuentaGoogleException(textoApp(R.string.base_google_credencial_invalida, "Google devolvió una credencial no válida."))
     }
     return try {
         GoogleIdTokenCredential.createFrom(credential.data).idToken.takeIf { it.isNotBlank() }
-            ?: throw CuentaGoogleException("Google devolvió una credencial no válida.")
+            ?: throw CuentaGoogleException(textoApp(R.string.base_google_credencial_invalida, "Google devolvió una credencial no válida."))
     } catch (error: GoogleIdTokenParsingException) {
         diagnosticarCuenta("selector: respuesta no válida")
-        throw CuentaGoogleException("Google devolvió una credencial no válida.", error)
+        throw CuentaGoogleException(textoApp(R.string.base_google_credencial_invalida, "Google devolvió una credencial no válida."), error)
     }
 }

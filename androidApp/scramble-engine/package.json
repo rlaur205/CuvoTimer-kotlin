@@ -1,0 +1,16 @@
+{
+  "name": "cuvotimer-scramble-engine",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild index.js --bundle --minify --format=iife --target=chrome52 --outfile=../src/main/assets/scramble-engine/engine.js && esbuild fto-source.js --minify --target=chrome52 --outfile=../src/main/assets/scramble-engine/fto.js",
+    "build:viewer": "esbuild viewer.js --bundle --minify --legal-comments=linked --format=iife --target=chrome105 --outfile=../src/main/assets/scramble-viewer/viewer.js"
+  },
+  "dependencies": {
+    "@cubesmith/scrambler": "0.15.0",
+    "cubing": "0.66.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

@@ -1,5 +1,7 @@
 package org.example.project.domain.importacion
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import org.example.project.model.PenalizacionTiempo
 
 /**
@@ -8,13 +10,13 @@ import org.example.project.model.PenalizacionTiempo
  */
 object ImportadorTwistyTimer {
 
-    private const val ERROR_NOMBRE_ARCHIVO =
-        "Conserva el nombre original del archivo Solves de Twisty Timer. Ahí vienen el puzzle y la sesión."
-    private const val ERROR_FORMATO =
-        "Elige una exportación de una sesión de Twisty Timer con tiempos."
+    private val ERROR_NOMBRE_ARCHIVO: String
+        get() = textoApp(R.string.base_2cf4d18428, "Conserva el nombre original del archivo Solves de Twisty Timer. Ahí vienen el puzzle y la sesión.")
+    private val ERROR_FORMATO: String
+        get() = textoApp(R.string.base_a9f4a07b50, "Elige una exportación de una sesión de Twisty Timer con tiempos.")
 
     private fun errorFila(numero: Int): ImportacionException =
-        ImportacionException("El tiempo de la línea $numero del archivo de Twisty Timer no es válido.")
+        ImportacionException(textoApp(R.string.base_fmt_error_linea, "El tiempo de la línea %1\$s del archivo de Twisty Timer no es válido.", numero))
 
     // Archivos puede añadir « (1)» al descargar una segunda copia.
     private val PATRON_NOMBRE =

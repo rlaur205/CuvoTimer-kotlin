@@ -1,5 +1,7 @@
 package org.example.project.ui.ajustes
 
+import org.example.project.R
+import org.example.project.platform.textoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,7 +121,7 @@ fun ImportarTiemposContent(
                     }
                     importacion = resultado
                 } catch (e: Exception) {
-                    error = e.message ?: "No se pudo leer el archivo seleccionado."
+                    error = e.message ?: textoApp(R.string.base_e73e2989f0, "No se pudo leer el archivo seleccionado.")
                 } finally {
                     leyendo = false
                 }
@@ -150,7 +152,7 @@ fun ImportarTiemposContent(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Importar tiempos",
+                text = textoApp(R.string.base_163047ff71, "Importar tiempos"),
                 color = tema.texto,
                 fontSize = if (retro) 28.sp else 20.sp,
                 fontWeight = if (retro) FontWeight.Black else FontWeight.Bold,
@@ -159,7 +161,7 @@ fun ImportarTiemposContent(
             if (retro) {
                 BrutalIconButton(
                     icon = AppIcons.Close,
-                    contentDescription = "Cerrar",
+                    contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
                     onClick = onDismiss,
                     containerColor = tema.retroAmarillo,
                     tint = tema.retroTintaOscura,
@@ -167,7 +169,7 @@ fun ImportarTiemposContent(
                 )
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text("Cerrar", color = tema.acento, fontWeight = FontWeight.SemiBold)
+                    Text(textoApp(R.string.base_92eb39a140, "Cerrar"), color = tema.acento, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -184,14 +186,14 @@ fun ImportarTiemposContent(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = "IMPORTACIÓN COMPLETADA",
+                                text = textoApp(R.string.base_8da0ba8783, "IMPORTACIÓN COMPLETADA"),
                                 fontFamily = LocalMonoFont.current,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = tema.retroTintaOscura.copy(alpha = 0.78f),
                             )
                             Text(
-                                text = "Sesiones creadas: ${formatoEntero(creadas)}",
+                                text = textoApp(R.string.base_fmt_sesiones_creadas, "Sesiones creadas: %1\$s", formatoEntero(creadas)),
                                 fontFamily = LocalMonoFont.current,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Black,
@@ -206,13 +208,13 @@ fun ImportarTiemposContent(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "Sesiones creadas: ${formatoEntero(creadas)}",
+                                text = textoApp(R.string.base_fmt_sesiones_creadas, "Sesiones creadas: %1\$s", formatoEntero(creadas)),
                                 color = tema.texto,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Ya puedes seleccionarlas en la pestaña Sesiones.",
+                                text = textoApp(R.string.base_ab29d0db64, "Ya puedes seleccionarlas en la pestaña Sesiones."),
                                 color = tema.textoSecundario,
                                 fontSize = 13.sp,
                             )
@@ -221,7 +223,7 @@ fun ImportarTiemposContent(
                 }
 
                 AdaptiveActionButton(
-                    texto = "Listo",
+                    texto = textoApp(R.string.base_8ddd8d8839, "Listo"),
                     containerColor = if (retro) tema.retroLima else tema.acento,
                     textColor = if (retro) tema.retroTintaOscura else tema.textoSobreAcento,
                     onClick = onDismiss,
@@ -241,7 +243,7 @@ fun ImportarTiemposContent(
                             modifier = Modifier.size(22.dp),
                         )
                         Text(
-                            text = if (guardando) "Guardando sesiones…" else "Leyendo respaldo…",
+                            text = if (guardando) textoApp(R.string.base_ae03adc316, "Guardando sesiones…") else textoApp(R.string.base_503083ca00, "Leyendo respaldo…"),
                             fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -257,7 +259,7 @@ fun ImportarTiemposContent(
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AdaptiveSectionHeader(
-                        titulo = "Archivo de ${fuente.titulo}",
+                        titulo = textoApp(R.string.base_fmt_archivo_de, "Archivo de %1\$s", fuente.titulo),
                         retroContainerColor = tema.retroCielo,
                     )
                     AdaptiveCard(radius = if (retro) 22.dp else 16.dp) {
@@ -265,21 +267,21 @@ fun ImportarTiemposContent(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            FilaResumenImportacion("Sesiones nuevas", formatoEntero(sesionesNuevas.size))
-                            FilaResumenImportacion("Tiempos a importar", formatoEntero(cantidadTiempos))
+                            FilaResumenImportacion(textoApp(R.string.base_783144380e, "Sesiones nuevas"), formatoEntero(sesionesNuevas.size))
+                            FilaResumenImportacion(textoApp(R.string.base_9374fb4a80, "Tiempos a importar"), formatoEntero(cantidadTiempos))
                             if (resultado.sesionesOmitidas > 0) {
-                                FilaResumenImportacion("Puzzles no compatibles", formatoEntero(resultado.sesionesOmitidas))
-                                FilaResumenImportacion("Tiempos omitidos", formatoEntero(resultado.tiemposOmitidos))
+                                FilaResumenImportacion(textoApp(R.string.base_4b4eba8cfd, "Puzzles no compatibles"), formatoEntero(resultado.sesionesOmitidas))
+                                FilaResumenImportacion(textoApp(R.string.base_80a75aabe0, "Tiempos omitidos"), formatoEntero(resultado.tiemposOmitidos))
                             }
                             if (repetidas > 0) {
-                                FilaResumenImportacion("Sesiones ya importadas", formatoEntero(repetidas))
+                                FilaResumenImportacion(textoApp(R.string.base_b9eb77abe7, "Sesiones ya importadas"), formatoEntero(repetidas))
                             }
                         }
                     }
 
                     if (fuente == FuenteImportacion.TWISTY_TIMER && sesionesNuevas.isNotEmpty()) {
                         Text(
-                            text = "Twisty Timer exporta los +2 incluidos en el tiempo final.",
+                            text = textoApp(R.string.base_ba7483b93b, "Twisty Timer exporta los +2 incluidos en el tiempo final."),
                             fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
                             color = tema.textoSecundario,
                             fontSize = 12.sp,
@@ -290,31 +292,28 @@ fun ImportarTiemposContent(
 
                 // Botones de acción
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val habilitarImportar = sesionesNuevas.isNotEmpty()
-                    Box(modifier = Modifier.alpha(if (habilitarImportar) 1f else 0.45f)) {
-                        AdaptiveActionButton(
-                            texto = "Importar sesiones",
-                            containerColor = if (retro) tema.retroLima else tema.acento,
-                            textColor = if (retro) tema.retroTintaOscura else tema.textoSobreAcento,
-                            onClick = {
-                                if (!habilitarImportar) return@AdaptiveActionButton
-                                guardando = true
-                                error = null
-                                scope.launch {
-                                    try {
-                                        val total = withContext(Dispatchers.Default) {
-                                            onImportarSesiones(sesionesNuevas)
-                                        }
-                                        sesionesCreadas = total
-                                    } catch (e: Exception) {
-                                        error = "No se pudieron guardar las sesiones. ${e.message ?: ""}".trim()
-                                    } finally {
-                                        guardando = false
+                    AdaptiveActionButton(
+                        enabled = sesionesNuevas.isNotEmpty(),
+                        texto = textoApp(R.string.base_05f95a53b5, "Importar sesiones"),
+                        containerColor = if (retro) tema.retroLima else tema.acento,
+                        textColor = if (retro) tema.retroTintaOscura else tema.textoSobreAcento,
+                        onClick = {
+                            guardando = true
+                            error = null
+                            scope.launch {
+                                try {
+                                    val total = withContext(Dispatchers.Default) {
+                                        onImportarSesiones(sesionesNuevas)
                                     }
+                                    sesionesCreadas = total
+                                } catch (e: Exception) {
+                                    error = textoApp(R.string.base_fmt_guardar_sesiones_error, "No se pudieron guardar las sesiones. %1\$s", e.message.orEmpty()).trim()
+                                } finally {
+                                    guardando = false
                                 }
-                            },
-                        )
-                    }
+                            }
+                        },
+                    )
 
                     if (retro) {
                         BrutalCard(
@@ -329,7 +328,7 @@ fun ImportarTiemposContent(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "ELEGIR OTRO ARCHIVO",
+                                    text = textoApp(R.string.base_e0a0233e09, "ELEGIR OTRO ARCHIVO"),
                                     fontFamily = LocalMonoFont.current,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Black,
@@ -342,7 +341,7 @@ fun ImportarTiemposContent(
                             onClick = { abrirPicker() },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Elegir otro archivo", color = tema.acento, fontWeight = FontWeight.SemiBold)
+                            Text(textoApp(R.string.base_c0298c1d9d, "Elegir otro archivo"), color = tema.acento, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -351,7 +350,7 @@ fun ImportarTiemposContent(
                 if (sesionesNuevas.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdaptiveSectionHeader(
-                            titulo = "Sesiones (${sesionesNuevas.size})",
+                            titulo = textoApp(R.string.base_fmt_sesiones, "Sesiones (%1\$s)", sesionesNuevas.size),
                             retroContainerColor = tema.retroLila,
                         )
                         AdaptiveCard(radius = if (retro) 22.dp else 16.dp) {
@@ -422,7 +421,7 @@ fun ImportarTiemposContent(
                 // Paso 1: Elegir origen (csTimer, CubeTime, Twisty Timer)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AdaptiveSectionHeader(
-                        titulo = "Importar desde",
+                        titulo = textoApp(R.string.base_ef027c2eb7, "Importar desde"),
                         retroContainerColor = tema.retroLima,
                     )
                     if (retro) {
@@ -473,7 +472,7 @@ fun ImportarTiemposContent(
                                     if (opcion.disponible) {
                                         Icon(AppIcons.Folder, null, tint = tema.acento, modifier = Modifier.size(20.dp))
                                     } else {
-                                        Text("Próximamente", color = tema.textoSecundario, fontSize = 12.sp)
+                                        Text(textoApp(R.string.base_6be60f8255, "Próximamente"), color = tema.textoSecundario, fontSize = 12.sp)
                                     }
                                 }
                                 if (idx < FuenteImportacion.entries.lastIndex) {
@@ -549,10 +548,10 @@ private fun FilaFuenteRetro(
                 modifier = Modifier.weight(1f),
             )
             if (opcion.disponible) {
-                Icon(AppIcons.Folder, "Seleccionar archivo", tint = fg, modifier = Modifier.size(20.dp))
+                Icon(AppIcons.Folder, textoApp(R.string.base_922b4e32db, "Seleccionar archivo"), tint = fg, modifier = Modifier.size(20.dp))
             } else {
                 BrutalPillTag(
-                    texto = "PRONTO",
+                    texto = textoApp(R.string.base_pronto, "PRONTO"),
                     containerColor = tema.superficie,
                     textColor = tema.textoSecundario,
                 )

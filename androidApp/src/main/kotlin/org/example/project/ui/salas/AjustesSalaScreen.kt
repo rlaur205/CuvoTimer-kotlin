@@ -1,5 +1,9 @@
 package org.example.project.ui.salas
 
+import org.example.project.ui.ajustes.nombreTema
+import org.example.project.R
+import org.example.project.platform.textoApp
+import org.example.project.ui.horizonte.fondoHorizonte
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -9,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.plumon.marcoPlumon
+import org.example.project.ui.plumon.circuloPlumon
 import org.example.project.theme.TemaApp
 import org.example.project.ui.ajustes.TemaSelectorSheet
 import org.example.project.ui.components.AdaptiveCard
@@ -51,7 +59,7 @@ internal fun NavegacionSala(actual: PestanaSala, onSeleccionar: (PestanaSala) ->
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     val iconos = listOf(AppIcons.Stopwatch, AppIcons.ChartBar, AppIcons.Settings)
-    val nombres = listOf("Cronómetro", "Estadísticas", "Ajustes")
+    val nombres = listOf(textoApp(R.string.competir_389d93a0c7, "Cronómetro"), textoApp(R.string.competir_f66aff29ba, "Estadísticas"), textoApp(R.string.competir_9b8c5566f1, "Ajustes"))
     if (retro) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -67,6 +75,37 @@ internal fun NavegacionSala(actual: PestanaSala, onSeleccionar: (PestanaSala) ->
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(iconos[indice], contentDescription = nombre, tint = if (actual == pestana) tema.textoSobre(tema.retroLima) else tema.texto)
+                }
+            }
+        }
+    } else if (tema.esPlumon || tema.esHorizonte) {
+        val forma = RoundedCornerShape(26.dp)
+        val acento = tema.acento
+        val iconosTema = if (tema.esHorizonte) {
+            listOf(AppIcons.NavigationStopwatchFilled, AppIcons.NavigationChartFilled, AppIcons.NavigationSettingsFilled)
+        } else listOf(AppIcons.Stopwatch, AppIcons.NavigationChart, AppIcons.NavigationSettings)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
+                .background(tema.superficie, forma)
+                .then(if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 3.3.dp, 26.dp) else Modifier.border(1.dp, tema.linea, forma))
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+        ) {
+            PestanaSala.entries.forEachIndexed { indice, pestana ->
+                val elegida = actual == pestana
+                androidx.compose.foundation.layout.Box(
+                    Modifier.weight(1f).heightIn(min = 46.dp)
+                        .selectable(selected = elegida, role = Role.Tab) { onSeleccionar(pestana) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (elegida) {
+                        androidx.compose.foundation.layout.Box(
+                            if (tema.esPlumon) Modifier.size(48.dp, 36.dp).circuloPlumon(acento, 2.2.dp)
+                            else Modifier.size(90.dp, 38.dp).background(acento, forma),
+                        )
+                    }
+                    Icon(iconosTema[indice], nombres[indice],
+                        tint = if (elegida && tema.esHorizonte) tema.textoSobreAcento else if (elegida) acento else tema.texto,
+                        modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -103,53 +142,53 @@ internal fun AjustesSalaScreen(
     val retro = LocalModoRetro.current
     var mostrarSelector by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().background(tema.fondo).statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().fondoHorizonte(tema).statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Ajustes", color = tema.texto, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(textoApp(R.string.competir_9b8c5566f1, "Ajustes"), color = tema.texto, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         AdaptiveCard(radius = 18.dp) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TituloAjusteSala("Apariencia", AppIcons.Settings)
-                Text("Tema de la sala", color = tema.texto)
+                TituloAjusteSala(textoApp(R.string.competir_e3f16d429e, "Apariencia"), AppIcons.Settings)
+                Text(textoApp(R.string.competir_a15ee51583, "Tema de la sala"), color = tema.texto)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(TemaSala.CLARO to "Claro", TemaSala.OSCURO to "Oscuro", TemaSala.SISTEMA to "Sistema").forEach { (id, nombre) ->
+                    listOf(TemaSala.CLARO to textoApp(R.string.competir_abfd24adfe, "Claro"), TemaSala.OSCURO to textoApp(R.string.competir_e453a886a3, "Oscuro"), TemaSala.SISTEMA to textoApp(R.string.competir_b431d1485a, "Sistema")).forEach { (id, nombre) ->
                         val seleccionado = seleccionTema == id
-                        val fondo = if (seleccionado) { if (retro) tema.retroLima else tema.acento.copy(alpha = .14f) } else tema.superficie
+                        val fondo = if (seleccionado) { if (retro) tema.retroLima else tema.acento } else if (retro) tema.superficie else tema.fondo
                         OutlinedButton(
                             onClick = { onSeleccionTema(id) }, modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(if (retro) 1.5.dp else 1.dp, if (retro) tema.bordeBrutal else tema.linea),
+                            border = BorderStroke(if (retro) 1.5.dp else 1.dp, if (retro) tema.bordeBrutal else tema.linea.copy(alpha = .3f)),
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = fondo),
                             contentPadding = PaddingValues(horizontal = 4.dp),
                         ) {
-                            Text(if (seleccionado) "✓ $nombre" else nombre, color = if (retro && seleccionado) tema.textoSobre(fondo) else tema.texto, maxLines = 1, fontSize = 12.sp)
+                            Text(if (seleccionado) "✓ $nombre" else nombre, color = if (seleccionado) { if (retro) tema.textoSobre(fondo) else tema.textoSobreAcento } else tema.texto, maxLines = 1, fontSize = 12.sp)
                         }
                     }
                 }
                 TextButton(onClick = { onSeleccionTema(TemaSala.CRONOMETRO) }) {
-                    Text(if (seleccionTema == TemaSala.CRONOMETRO) "✓ Tema del cronómetro" else "Tema del cronómetro", color = tema.texto)
+                    Text((if (seleccionTema == TemaSala.CRONOMETRO) "✓ " else "") + textoApp(R.string.competir_3b6917dc2c, "Tema del cronómetro"), color = tema.texto)
                 }
-                if (!retro) TextButton(onClick = { mostrarSelector = true }) {
-                    Text("Más temas" + if (seleccionTema == TemaSala.PERSONALIZADO) ": ${temaPersonalizado.nombre}" else "", color = tema.texto)
+                if (!retro && !tema.esHorizonte && !tema.esPlumon) TextButton(onClick = { mostrarSelector = true }) {
+                    Text(textoApp(R.string.competir_ecbbc116b7, "Más temas") + if (seleccionTema == TemaSala.PERSONALIZADO) ": ${nombreTema(temaPersonalizado)}" else "", color = tema.texto)
                 }
             }
         }
         AdaptiveCard(radius = 18.dp) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                TituloAjusteSala("Cronómetro", AppIcons.Stopwatch)
+                TituloAjusteSala(textoApp(R.string.competir_389d93a0c7, "Cronómetro"), AppIcons.Stopwatch)
                 Row(
                     Modifier.fillMaxWidth().toggleable(value = mostrarScramble, role = Role.Switch, onValueChange = onMostrarScramble),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Mostrar scramble", color = tema.texto, modifier = Modifier.weight(1f))
+                    Text(textoApp(R.string.competir_bd6d0f9706, "Mostrar scramble"), color = tema.texto, modifier = Modifier.weight(1f))
                     Switch(checked = mostrarScramble, onCheckedChange = null)
                 }
             }
         }
         AdaptiveCard(radius = 18.dp) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TituloAjusteSala("Reglas de la sala", AppIcons.CubeDiagram)
-                Text("Categoría · ${categoria ?: "Pendiente de confirmar"}", color = tema.texto)
+                TituloAjusteSala(textoApp(R.string.competir_e5e128762d, "Reglas de la sala"), AppIcons.CubeDiagram)
+                Text(textoApp(R.string.competir_categoria_punto, "Categoría · %1\$s", categoria ?: textoApp(R.string.competir_965549180b, "Pendiente de confirmar")), color = tema.texto)
                 Row(
                     Modifier.fillMaxWidth().toggleable(
                         value = inspeccionSiguiente,
@@ -159,30 +198,29 @@ internal fun AjustesSalaScreen(
                     ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Inspección", color = tema.texto, modifier = Modifier.weight(1f))
+                    Text(textoApp(R.string.competir_8621ab4d64, "Inspección"), color = tema.texto, modifier = Modifier.weight(1f))
                     Switch(checked = inspeccionSiguiente, onCheckedChange = null, enabled = puedeCambiarInspeccion)
                 }
-                Text("Los cambios se aplican en la siguiente ronda.", color = tema.textoSecundario, fontSize = 12.sp)
+                Text(textoApp(R.string.competir_f2bda8e46c, "Los cambios se aplican en la siguiente ronda."), color = tema.textoSecundario, fontSize = 12.sp)
             }
         }
         AdaptiveCard(radius = 18.dp) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TituloAjusteSala("Invitar amigos", AppIcons.User)
-                Text("Código de sala", color = tema.textoSecundario)
+                TituloAjusteSala(textoApp(R.string.competir_828bf4c36b, "Invitar amigos"), AppIcons.User)
+                Text(textoApp(R.string.competir_f19fd478b3, "Código de sala"), color = tema.textoSecundario)
                 Text(codigo, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Row {
-                    TextButton(onClick = onCopiar) { Text("Copiar código", color = tema.texto) }
-                    TextButton(onClick = onCompartir) { Text("Compartir", color = tema.texto) }
+                    TextButton(onClick = onCopiar) { Text(textoApp(R.string.competir_c442b95bfa, "Copiar código"), color = tema.texto) }
+                    TextButton(onClick = onCompartir) { Text(textoApp(R.string.competir_fba5ba0a6d, "Compartir"), color = tema.texto) }
                 }
             }
         }
-        OutlinedButton(onClick = onSalir, modifier = Modifier.fillMaxWidth()) { Text("Salir de la sala") }
+        OutlinedButton(onClick = onSalir, modifier = Modifier.fillMaxWidth()) { Text(textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala")) }
     }
     if (mostrarSelector) TemaSelectorSheet(
         temaElegido = temaPersonalizado.takeIf { seleccionTema == TemaSala.PERSONALIZADO },
         onSelect = { if (it != null) onTemaPersonalizado(it) else onSeleccionTema(TemaSala.SISTEMA); mostrarSelector = false },
         onDismiss = { mostrarSelector = false },
-        enIngles = false,
     )
 }
 

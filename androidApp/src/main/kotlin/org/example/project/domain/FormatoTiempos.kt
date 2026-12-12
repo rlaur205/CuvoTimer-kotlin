@@ -25,6 +25,13 @@ fun formatoTiempo(segundosTotales: Double): String {
     }
 }
 
+/** Abrevia los tiempos con minutos únicamente en los resúmenes del cronómetro. */
+internal fun tiempoCompactoCronometro(texto: String): String {
+    val punto = texto.indexOf('.')
+    if (':' !in texto || punto < 0) return texto
+    return texto.substring(0, punto) + texto.substring(punto + 1).dropWhile(Char::isDigit)
+}
+
 fun formatoPromedio(resultado: ResultadoPromedio): String = when (resultado) {
     ResultadoPromedio.Insuficiente -> "—"
     is ResultadoPromedio.Valor -> formatoTiempo(resultado.segundos).dropLast(1)

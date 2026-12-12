@@ -38,7 +38,7 @@ data class ExtremosPromedio(
 fun extremosDePromedio(tiempos: List<Tiempo>): ExtremosPromedio =
     ExtremosPromedio(
         mejor = mejorTiempo(tiempos),
-        peor = tiempos.lastOrNull { it.penalizacion == PenalizacionTiempo.DNF }
+        peor = tiempos.firstOrNull { it.penalizacion == PenalizacionTiempo.DNF }
             ?: peorTiempo(tiempos),
     )
 
