@@ -110,6 +110,16 @@ fun CronometroScreen(
             onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
         return
     }
+    if (tema.esTerminal) {
+        TerminalCronometro(state, onIniciarInspeccion, onIniciar, onDetener,
+            onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
+        return
+    }
+    if (tema.esDiario) {
+        DiarioCronometro(state, onIniciarInspeccion, onIniciar, onDetener,
+            onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
+        return
+    }
     val retro = LocalModoRetro.current
     val ajustes = state.ajustes
     val sesion = state.sesionActual

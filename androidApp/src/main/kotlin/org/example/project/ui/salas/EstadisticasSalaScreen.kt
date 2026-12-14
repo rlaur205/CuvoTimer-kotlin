@@ -56,6 +56,19 @@ import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.terminalOro
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.font.FontFamily
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
 
 @Composable
 internal fun EstadisticasSalaScreen(
@@ -77,14 +90,73 @@ internal fun EstadisticasSalaScreen(
         onDispose { onDetenerCargaRecientes() }
     }
 
-    Column(Modifier.fillMaxSize().fondoHorizonte(tema).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (detalle != null) {
-                AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"), onCerrarDetalle, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
-                Text(textoApp(R.string.competir_0a1cad2b10, "Jugador"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
-            } else {
-                Text(textoApp(R.string.competir_f66aff29ba, "Estadísticas"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                AdaptiveIconButton(AppIcons.Close, textoApp(R.string.competir_452813eac0, "Volver al cronómetro"), onVolver, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier.fondoHorizonte(tema))
+            .then(if (tema.esTerminal) Modifier else Modifier.statusBarsPadding())
+            .navigationBarsPadding(),
+    ) {
+        if (tema.esTerminal) {
+            TerminalTopTabBar(
+                titulo = if (detalle != null) textoApp(R.string.competir_0a1cad2b10, "Jugador") else textoApp(R.string.competir_f66aff29ba, "Estadísticas"),
+                leading = if (detalle != null) {
+                    {
+                        TerminalToolbarButton(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"),
+                            onClick = onCerrarDetalle,
+                            tint = tema.acento,
+                        )
+                    }
+                } else null,
+                trailing = if (detalle == null) {
+                    {
+                        TerminalToolbarButton(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.competir_452813eac0, "Volver al cronómetro"),
+                            onClick = onVolver,
+                            tint = tema.texto,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esDiario) {
+            DiarioTopMasthead(
+                titulo = if (detalle != null) textoApp(R.string.competir_0a1cad2b10, "Jugador") else textoApp(R.string.competir_f66aff29ba, "Estadísticas"),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                leading = if (detalle != null) {
+                    {
+                        DiarioSelloPrensa(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"),
+                            tint = tema.texto,
+                            fillColor = tema.superficie,
+                            onClick = onCerrarDetalle,
+                        )
+                    }
+                } else null,
+                trailing = if (detalle == null) {
+                    {
+                        DiarioSelloPrensa(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.competir_452813eac0, "Volver al cronómetro"),
+                            tint = tema.texto,
+                            fillColor = tema.superficie,
+                            onClick = onVolver,
+                        )
+                    }
+                } else null,
+            )
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (detalle != null) {
+                    AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"), onCerrarDetalle, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
+                    Text(textoApp(R.string.competir_0a1cad2b10, "Jugador"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                } else {
+                    Text(textoApp(R.string.competir_f66aff29ba, "Estadísticas"), color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    AdaptiveIconButton(AppIcons.Close, textoApp(R.string.competir_452813eac0, "Volver al cronómetro"), onVolver, retroContainerColor = tema.retroAmarillo, escala = tema.escalaBotonSuperior)
+                }
             }
         }
         if (detalle == null) {
@@ -96,8 +168,19 @@ internal fun EstadisticasSalaScreen(
             ) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(textoApp(R.string.competir_a8e917a841, "Clasificación"), color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = { porPuntos = !porPuntos }) { Text(if (porPuntos) textoApp(R.string.competir_c62c8763f9, "Orden: Puntos") else textoApp(R.string.competir_1379112676, "Orden: Media")) }
+                        Text(
+                            textoApp(R.string.competir_a8e917a841, "Clasificación"),
+                            color = tema.texto,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = if (tema.esDiario) FontFamily.Serif else null,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = { porPuntos = !porPuntos },
+                            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
+                            border = if (tema.esDiario) BorderStroke(1.5.dp, tema.linea) else null,
+                        ) { Text(if (porPuntos) textoApp(R.string.competir_c62c8763f9, "Orden: Puntos") else textoApp(R.string.competir_1379112676, "Orden: Media")) }
                     }
                 }
                 if (jugadores.isEmpty()) item { Text(textoApp(R.string.competir_9931b98320, "Aún no hay jugadores en esta ronda."), color = tema.textoSecundario) }
@@ -133,19 +216,48 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
     } else if (jugador.recentResults.isEmpty() && (jugador.lastIsDnf || jugador.lastMilliseconds != null)) {
         listOf(if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds))
     } else emptyList()
-    AdaptiveCard(radius = 16.dp, onClick = onClick) {
+    AdaptiveCard(radius = if (tema.esDiario) 8.dp else 16.dp, onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val fondoPuesto = if (retro) { if (puesto == 1) tema.retroAmarillo else tema.retroMenta } else tema.acento.copy(alpha = .12f)
+                val fondoPuesto = when {
+                    retro -> if (puesto == 1) tema.retroAmarillo else tema.retroMenta
+                    tema.esTerminal -> tema.fondo
+                    tema.esDiario -> if (puesto == 1) tema.diarioOcre else tema.superficie
+                    else -> tema.acento.copy(alpha = .12f)
+                }
+                val shapePuesto = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 10.dp)
                 Box(
-                    Modifier.padding(end = 12.dp).size(40.dp).background(fondoPuesto, RoundedCornerShape(10.dp))
-                        .then(if (retro) Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(10.dp)) else Modifier),
+                    Modifier.padding(end = 12.dp).size(40.dp).background(fondoPuesto, shapePuesto)
+                        .then(
+                            when {
+                                retro -> Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(10.dp))
+                                tema.esTerminal -> Modifier.border(1.dp, if (puesto == 1) tema.terminalOro else tema.linea)
+                                tema.esDiario -> Modifier.border(1.5.dp, tema.linea, shapePuesto)
+                                else -> Modifier
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("$puesto", color = if (retro) tema.textoSobre(fondoPuesto) else tema.acento, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        "$puesto",
+                        color = when {
+                            retro -> tema.textoSobre(fondoPuesto)
+                            tema.esDiario -> if (puesto == 1) tema.diarioTextoSobreOcre else tema.texto
+                            else -> tema.acento
+                        },
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else null,
+                    )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(jugador.nombre + if (esLocal) textoApp(R.string.competir_tu, " · Tú") else "", color = tema.texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        jugador.nombre + if (esLocal) textoApp(R.string.competir_tu, " · Tú") else "",
+                        color = tema.texto,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else null,
+                    )
                     Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario, fontSize = 12.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -159,12 +271,24 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 fichas.forEachIndexed { indice, resultado ->
                     val destacado = indice == fichas.lastIndex
-                    val colorFondo = if (retro) {
-                        if (destacado) tema.retroLima else tema.superficie
-                    } else tema.acento.copy(alpha = if (destacado) .17f else .06f)
+                    val colorFondo = when {
+                        retro -> if (destacado) tema.retroLima else tema.superficie
+                        tema.esTerminal -> tema.fondo
+                        tema.esDiario -> if (destacado) tema.diarioCobaltoFondo else tema.fondo
+                        else -> tema.acento.copy(alpha = if (destacado) .17f else .06f)
+                    }
+                    val shapeFicha = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 8.dp)
                     Box(
-                        modifier = Modifier.weight(1f).background(colorFondo, RoundedCornerShape(8.dp))
-                            .then(if (retro) Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(8.dp)) else Modifier)
+                        modifier = Modifier.weight(1f)
+                            .background(colorFondo, shapeFicha)
+                            .then(
+                                when {
+                                    retro -> Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(8.dp))
+                                    tema.esTerminal -> Modifier.border(1.dp, if (destacado) tema.acento else tema.linea)
+                                    tema.esDiario -> Modifier.border(1.dp, tema.linea, shapeFicha)
+                                    else -> Modifier
+                                },
+                            )
                             .padding(horizontal = 2.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -190,15 +314,28 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            AdaptiveCard(radius = 16.dp) {
+            AdaptiveCard(radius = if (tema.esDiario) 8.dp else 16.dp) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    val fondoIcono = if (retro) tema.retroLila else tema.acento.copy(alpha = .12f)
-                    Box(Modifier.size(48.dp).background(fondoIcono, RoundedCornerShape(12.dp))
-                        .then(if (retro) Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(12.dp)) else Modifier), contentAlignment = Alignment.Center) {
-                        Icon(AppIcons.User, contentDescription = null, tint = if (retro) tema.textoSobre(fondoIcono) else tema.acento)
+                    val fondoIcono = when {
+                        retro -> tema.retroLila
+                        tema.esTerminal -> tema.fondo
+                        tema.esDiario -> tema.diarioBermellon
+                        else -> tema.acento.copy(alpha = .12f)
+                    }
+                    val shapeIcono = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 12.dp)
+                    Box(Modifier.size(48.dp).background(fondoIcono, shapeIcono)
+                        .then(
+                            when {
+                                retro -> Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(12.dp))
+                                tema.esTerminal -> Modifier.border(1.dp, tema.acento)
+                                tema.esDiario -> Modifier.border(1.5.dp, tema.linea, shapeIcono)
+                                else -> Modifier
+                            },
+                        ), contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.User, contentDescription = null, tint = if (tema.esDiario) tema.diarioTextoSobreTinta else if (retro) tema.textoSobre(fondoIcono) else tema.acento)
                     }
                     Column {
-                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else null)
                         Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario)
                     }
                 }
@@ -229,7 +366,7 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
             }
         }
         itemsIndexed(detalle.resultados, key = { _, resultado -> resultado.numeroRonda }) { _, resultado ->
-            AdaptiveCard(radius = 12.dp) {
+            AdaptiveCard(radius = if (tema.esDiario) 8.dp else 12.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(textoApp(R.string.competir_solve_num, "Solve %1\$d", resultado.numeroRonda), color = tema.texto, fontWeight = FontWeight.SemiBold)
@@ -247,19 +384,20 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
 private fun DatoSala(titulo: String, valor: String, fondo: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
+    val shapeDato = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 10.dp)
     Column(
-        modifier.background(fondo, RoundedCornerShape(10.dp))
+        modifier.background(fondo, shapeDato)
             .border(
-                if (retro) 1.5.dp else 1.dp,
-                if (retro) tema.bordeBrutal else tema.linea.copy(alpha = .25f),
-                RoundedCornerShape(10.dp),
+                if (retro || tema.esDiario) 1.5.dp else 1.dp,
+                if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario) tema.linea else tema.linea.copy(alpha = .25f),
+                shapeDato,
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val colorTexto = if (retro) tema.textoSobre(fondo) else tema.texto
         Text(titulo, color = colorTexto, fontSize = 12.sp, textAlign = TextAlign.Center)
-        Text(valor, color = colorTexto, fontWeight = FontWeight.Bold)
+        Text(valor, color = colorTexto, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else null)
     }
 }
 

@@ -36,6 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -81,11 +82,30 @@ import org.example.project.theme.FuenteMonoCuvo
 import org.example.project.theme.FuenteRedondeada
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.diario.DiarioEncabezadoSeccion
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioCiruela
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioEsmeraldaFondo
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.recortePrensaDiario
+import org.example.project.ui.diario.rememberHalftoneDotBrush
 import org.example.project.ui.icons.AppIcons
 import org.example.project.R
 import org.example.project.platform.textoApp
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.circuloPlumon
+import org.example.project.ui.terminal.TerminalPaneHeader
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
 
 enum class AppTab(
     val tituloNormal: String,
@@ -139,8 +159,12 @@ fun TimeCuberTheme(
     }
 
     val baseTypography = MaterialTheme.typography
-    val chunkyTypography = remember(baseTypography, tema.esPlumon) {
-        val familia = if (tema.esPlumon) FuenteRedondeada else null
+    val chunkyTypography = remember(baseTypography, tema.esPlumon, tema.esTerminal) {
+        val familia = when {
+            tema.esPlumon -> FuenteRedondeada
+            tema.esTerminal -> FuenteMonoCuvo
+            else -> null
+        }
         Typography(
             displayLarge = baseTypography.displayLarge.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
             displayMedium = baseTypography.displayMedium.copy(fontFamily = familia, fontWeight = FontWeight.Bold),
@@ -159,6 +183,29 @@ fun TimeCuberTheme(
             labelSmall = baseTypography.labelSmall.copy(fontFamily = familia, fontWeight = FontWeight.SemiBold),
         )
     }
+    val baseShapes = MaterialTheme.shapes
+    val themeShapes = remember(baseShapes, tema.esTerminal, tema.esDiario) {
+        when {
+            tema.esTerminal -> {
+                val zero = RoundedCornerShape(0.dp)
+                Shapes(
+                    extraSmall = zero,
+                    small = zero,
+                    medium = zero,
+                    large = zero,
+                    extraLarge = zero,
+                )
+            }
+            tema.esDiario -> Shapes(
+                extraSmall = RoundedCornerShape(4.dp),
+                small = RoundedCornerShape(6.dp),
+                medium = RoundedCornerShape(8.dp),
+                large = RoundedCornerShape(12.dp),
+                extraLarge = RoundedCornerShape(14.dp),
+            )
+            else -> baseShapes
+        }
+    }
 
     CompositionLocalProvider(
         LocalTemaApp provides animatedTema,
@@ -168,6 +215,7 @@ fun TimeCuberTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = chunkyTypography,
+            shapes = themeShapes,
             content = content,
         )
     }
@@ -489,11 +537,29 @@ fun MinimalCard(
     borderColor: Color = LocalTemaApp.current.linea.copy(alpha = 0.55f),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tema = LocalTemaApp.current
+    if (tema.esDiario) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .recortePrensaDiario(
+                    tema = tema,
+                    radio = 8.dp,
+                    fondo = containerColor,
+                    dobleFilete = false,
+                    sombraOffset = 3.dp,
+                ),
+            content = content,
+        )
+        return
+    }
+    val resolvedRadius = if (tema.esTerminal) 0.dp else radius
+    val resolvedBorder = if (tema.esTerminal) tema.linea else borderColor
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(radius),
+        shape = RoundedCornerShape(resolvedRadius),
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(1.dp, resolvedBorder),
         shadowElevation = 0.dp,
     ) {
         Column(content = content)
@@ -608,7 +674,42 @@ fun AdaptiveCard(
                 .tactilePressScale(0.97f, interactionSource)
                 .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
         } else Modifier
-        if (tema.esPlumon) {
+        if (tema.esTerminal) {
+            val pressed by interactionSource.collectIsPressedAsState()
+            val bg = if (onClick != null && pressed) tema.terminalElevado else containerColor
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .background(bg)
+                    .border(1.dp, tema.linea)
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                content = content,
+            )
+        } else if (tema.esDiario) {
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .recortePrensaDiario(
+                        tema = tema,
+                        radio = 8.dp,
+                        fondo = containerColor,
+                        dobleFilete = false,
+                        sombraOffset = 3.5.dp,
+                    )
+                    .then(clickMod),
+                content = content,
+            )
+        } else if (tema.esPlumon) {
             val shape = RoundedCornerShape(radius)
             Column(
                 modifier.fillMaxWidth()
@@ -639,6 +740,26 @@ fun AdaptiveTopBar(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
+    if (tema.esTerminal) {
+        TerminalTopTabBar(
+            titulo = title,
+            modifier = modifier,
+            subtitulo = subtitle,
+            leading = leading,
+            trailing = trailing,
+        )
+        return
+    }
+    if (tema.esDiario) {
+        DiarioTopMasthead(
+            titulo = title,
+            modifier = modifier,
+            subtitulo = subtitle,
+            leading = leading,
+            trailing = trailing,
+        )
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -705,6 +826,27 @@ fun AdaptiveIconButton(
             enabled = enabled,
             iconRotation = iconRotation,
         )
+    } else if (LocalTemaApp.current.esTerminal) {
+        TerminalToolbarButton(
+            icon = icon,
+            contentDescription = contentDescription,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            tint = tint,
+            iconRotation = iconRotation,
+        )
+    } else if (LocalTemaApp.current.esDiario) {
+        val tema = LocalTemaApp.current
+        DiarioSelloPrensa(
+            icon = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            fillColor = if (tint == tema.texto) tema.superficie else tint.copy(alpha = if (tema.esOscuro) 0.18f else 0.12f),
+            onClick = onClick,
+            modifier = modifier.graphicsLayer { rotationZ = iconRotation },
+            enabled = enabled,
+        )
     } else {
         val interactionSource = remember { MutableInteractionSource() }
         IconButton(
@@ -736,6 +878,18 @@ fun AdaptiveSectionHeader(
             modifier = modifier,
             containerColor = retroContainerColor,
             textColor = tema.textoSobre(retroContainerColor),
+        )
+    } else if (tema.esTerminal) {
+        TerminalPaneHeader(
+            titulo = titulo,
+            modifier = modifier,
+        )
+    } else if (tema.esDiario) {
+        DiarioEncabezadoSeccion(
+            titulo = titulo,
+            colorAcento = tema.diarioCobalto,
+            colorTextoTab = tema.diarioTextoSobreTinta,
+            modifier = modifier,
         )
     } else {
         Text(
@@ -797,6 +951,97 @@ fun AdaptiveActionButton(
                     letterSpacing = 1.2.sp,
                 )
             }
+        }
+    } else if (tema.esTerminal) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val borderColor = if (containerColor == tema.superficie) tema.linea else containerColor
+        val fillColor = if (pressed && enabled && containerColor == tema.superficie) tema.terminalElevado else containerColor
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .alpha(if (enabled) 1f else 0.42f)
+                .background(fillColor)
+                .border(1.dp, borderColor)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = texto.uppercase(),
+                color = textColor,
+                fontFamily = LocalMonoFont.current,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else if (tema.esDiario) {
+        val shape = RoundedCornerShape(6.dp)
+        val pressed by interactionSource.collectIsPressedAsState()
+        val isNeutral = containerColor == tema.superficie
+        val borderColor = if (isNeutral) tema.linea.copy(alpha = 0.72f) else containerColor
+        val fillColor = containerColor
+        val effectiveTextColor = when {
+            isNeutral -> tema.texto
+            containerColor == tema.diarioOcre -> tema.diarioTextoSobreOcre
+            else -> textColor
+        }
+        val halftone = rememberHalftoneDotBrush(
+            color = (if (isNeutral) tema.linea else containerColor).copy(alpha = 0.38f),
+            tilePx = 8,
+            radiusRatio = 0.28f,
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.42f)
+                .padding(end = 3.dp, bottom = 3.dp)
+                .drawBehind {
+                    val off = 3.dp.toPx()
+                    val r = 6.dp.toPx()
+                    drawRoundRect(
+                        brush = halftone,
+                        topLeft = Offset(off, off),
+                        size = size,
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                }
+                .height(50.dp)
+                .graphicsLayer {
+                    val s = if (pressed && enabled) 0.98f else 1f
+                    scaleX = s
+                    scaleY = s
+                }
+                .clip(shape)
+                .background(fillColor)
+                .border(1.5.dp, borderColor, shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = texto.uppercase(),
+                color = effectiveTextColor,
+                fontFamily = LocalMonoFont.current,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     } else {
         Button(
@@ -865,6 +1110,62 @@ fun AdaptiveSwitch(
                     .background(thumbColor),
             )
         }
+    } else if (tema.esTerminal) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        Box(
+            modifier = modifier
+                .size(width = 48.dp, height = 26.dp)
+                .background(if (checked) tema.acento.copy(alpha = 0.22f) else tema.fondo)
+                .border(1.dp, if (checked) tema.acento else tema.linea)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(18.dp)
+                    .background(if (checked) tema.acento else tema.textoSecundario),
+            )
+        }
+    } else if (tema.esDiario) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        val shape = RoundedCornerShape(6.dp)
+        val thumbShape = RoundedCornerShape(4.dp)
+        Box(
+            modifier = modifier
+                .size(width = 48.dp, height = 26.dp)
+                .clip(shape)
+                .background(if (checked) tema.diarioEsmeraldaFondo else tema.fondo)
+                .border(1.4.dp, if (checked) tema.diarioEsmeralda else tema.linea.copy(alpha = 0.65f), shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(18.dp)
+                    .clip(thumbShape)
+                    .background(if (checked) tema.diarioEsmeralda else tema.textoSecundario),
+            )
+        }
     } else {
         Switch(
             checked = checked,
@@ -895,6 +1196,87 @@ fun <T> AdaptiveSegmentedControl(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
+    if (tema.esTerminal) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .background(tema.superficie)
+                .border(1.dp, tema.linea),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                if (index > 0) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(tema.terminalDivisorSuave))
+                }
+                val isSelected = item == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (isSelected) tema.fondo else tema.superficie)
+                        .drawBehind {
+                            if (isSelected) {
+                                drawRect(
+                                    color = tema.acento,
+                                    size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+                                )
+                            }
+                        }
+                        .clickableNoRipple { onSelect(item) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    label(item, isSelected)
+                }
+            }
+        }
+        return
+    }
+    if (tema.esDiario) {
+        val outerShape = RoundedCornerShape(6.dp)
+        val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
+        BoxWithConstraints(
+            modifier = modifier
+                .clip(outerShape)
+                .background(tema.superficie)
+                .border(1.4.dp, tema.linea.copy(alpha = 0.68f), outerShape)
+                .padding(3.dp)
+                .height(38.dp),
+        ) {
+            val count = items.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / count
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = MotionSpecs.snappySpring(),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(tema.diarioBermellon),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickableNoRipple { onSelect(item) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        label(item, isSelected)
+                    }
+                }
+            }
+        }
+        return
+    }
     val outerShape = RoundedCornerShape(12.dp)
     val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
 
@@ -970,6 +1352,242 @@ fun AdaptiveBottomBar(
     val retro = LocalModoRetro.current
     val tabs = AppTab.entries
     val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+
+    if (tema.esTerminal) {
+        val dockShape = RoundedCornerShape(8.dp)
+        val keycapShape = RoundedCornerShape(5.dp)
+        val dockBlocker = remember { MutableInteractionSource() }
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color.Transparent)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = dockShape,
+                        ambientColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.55f else 0.14f),
+                        spotColor = Color.Black.copy(alpha = if (tema.esOscuro) 0.65f else 0.16f),
+                    )
+                    .clip(dockShape)
+                    .background(tema.superficie)
+                    .border(1.dp, tema.linea, dockShape)
+                    .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
+                    .height(58.dp)
+                    .padding(4.dp),
+            ) {
+                val slotWidth = maxWidth / tabs.size
+                val indicatorOffset by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex,
+                    animationSpec = MotionSpecs.snappySpring(),
+                )
+
+                // Keycap deslizante estilo teclado mecánico / IDE command bar
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .clip(keycapShape)
+                        .background(tema.fondo)
+                        .border(1.dp, tema.linea, keycapShape)
+                        .drawBehind {
+                            drawRect(
+                                color = tema.acento,
+                                size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+                            )
+                        },
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val active = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.88f else 1f,
+                            animationSpec = MotionSpecs.bouncySpring(),
+                        )
+                        val contentTint by animateColorAsState(
+                            targetValue = if (active) tema.acento else tema.textoSecundario,
+                            animationSpec = MotionSpecs.colorTween(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(keycapShape)
+                                .selectable(
+                                    selected = active,
+                                    role = Role.Tab,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { onSelect(tab) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = tab.icono,
+                                contentDescription = when (tab) {
+                                    AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                    AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                    AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                    AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                    AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                                },
+                                tint = contentTint,
+                                modifier = Modifier
+                                    .size(23.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esDiario) {
+        val dockShape = RoundedCornerShape(8.dp)
+        val tabShape = RoundedCornerShape(6.dp)
+        val dockBlocker = remember { MutableInteractionSource() }
+        val sectionColorTarget = when (selectedTab) {
+            AppTab.CRONOMETRO -> tema.diarioBermellon
+            AppTab.TIEMPOS -> tema.diarioCobalto
+            AppTab.ESTADISTICAS -> tema.diarioEsmeralda
+            AppTab.SESIONES -> tema.diarioOcre
+            AppTab.AJUSTES -> tema.diarioCiruela
+        }
+        val activeTabColor by animateColorAsState(
+            targetValue = sectionColorTarget,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+        val rimColor = tema.linea.copy(alpha = if (tema.esOscuro) 0.78f else 0.72f)
+        val halftoneBrush = rememberHalftoneDotBrush(
+            color = tema.linea.copy(alpha = if (tema.esOscuro) 0.52f else 0.30f),
+            tilePx = 9,
+            radiusRatio = 0.28f,
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color.Transparent)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 3.5.dp, bottom = 3.5.dp)
+                    .drawBehind {
+                        val off = 3.5.dp.toPx()
+                        val r = 8.dp.toPx()
+                        drawRoundRect(
+                            brush = halftoneBrush,
+                            topLeft = Offset(off, off),
+                            size = size,
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                    }
+                    .clip(dockShape)
+                    .background(tema.superficie)
+                    .border(1.6.dp, rimColor, dockShape)
+                    .clickable(interactionSource = dockBlocker, indication = null, onClick = {}),
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .padding(horizontal = 5.dp, vertical = 5.dp),
+                ) {
+                    val slotWidth = maxWidth / tabs.size
+                    val indicatorOffset by animateDpAsState(
+                        targetValue = slotWidth * selectedIndex,
+                        animationSpec = MotionSpecs.snappySpring(),
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorOffset)
+                            .width(slotWidth)
+                            .fillMaxHeight()
+                            .clip(tabShape)
+                            .background(activeTabColor),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        tabs.forEach { tab ->
+                            val active = tab == selectedTab
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val pressed by interactionSource.collectIsPressedAsState()
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (pressed) 0.88f else 1f,
+                                animationSpec = MotionSpecs.bouncySpring(),
+                            )
+                            val activeContentTint = if (tab == AppTab.SESIONES) {
+                                tema.diarioTextoSobreOcre
+                            } else {
+                                tema.diarioTextoSobreTinta
+                            }
+                            val contentTint by animateColorAsState(
+                                targetValue = if (active) activeContentTint else tema.texto.copy(alpha = 0.76f),
+                                animationSpec = MotionSpecs.colorTween(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(tabShape)
+                                    .selectable(
+                                        selected = active,
+                                        role = Role.Tab,
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        onClick = { onSelect(tab) },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = tab.icono,
+                                    contentDescription = when (tab) {
+                                        AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                        AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                        AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                        AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                        AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                                    },
+                                    tint = contentTint,
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Box(
         modifier = modifier
@@ -1220,11 +1838,86 @@ fun AdaptiveEmptyState(
                 }
             }
         }
+    } else if (tema.esTerminal) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 28.dp)
+                .background(tema.superficie)
+                .border(1.dp, tema.linea)
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(tema.fondo)
+                    .border(1.dp, tema.linea),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.acento, modifier = Modifier.size(22.dp))
+            }
+            Text(
+                text = titulo,
+                color = tema.texto,
+                fontFamily = LocalMonoFont.current,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontFamily = LocalMonoFont.current,
+                fontSize = 12.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else if (tema.esDiario) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 28.dp)
+                .recortePrensaDiario(tema, radio = 8.dp)
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(tema.diarioCobaltoFondo)
+                    .border(1.4.dp, tema.diarioCobalto.copy(alpha = 0.65f), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.diarioCobalto, modifier = Modifier.size(22.dp))
+            }
+            Text(
+                text = titulo,
+                color = tema.texto,
+                fontFamily = FontFamily.Serif,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
     } else {
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 36.dp, vertical = 48.dp)
+                .padding(horizontal = 32.dp, vertical = 48.dp)
                 .staggeredEntrance(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1232,15 +1925,25 @@ fun AdaptiveEmptyState(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tema.superficie)
-                    .border(1.dp, tema.linea.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
+                    .background(tema.acento.copy(alpha = 0.1f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, null, tint = tema.acento, modifier = Modifier.size(26.dp))
             }
-            Text(titulo, color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            Text(descripcion, color = tema.textoSecundario, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+            Text(
+                text = titulo,
+                color = tema.texto,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

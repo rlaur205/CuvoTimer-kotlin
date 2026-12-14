@@ -62,6 +62,7 @@ import org.example.project.cuenta.obtenerTokenGoogle
 import org.example.project.model.AjustesConfig
 import org.example.project.model.TemaRetro
 import org.example.project.ui.horizonte.fondoHorizonte
+import org.example.project.ui.terminal.fondoTerminal
 import org.example.project.platform.GuardarTextoExportable
 import org.example.project.platform.KeepScreenOnEffect
 import org.example.project.salas.SalasHttpApi
@@ -161,6 +162,20 @@ fun App(
             TemaRetro.SISTEMA -> sistemaOscuro
         }
         if (oscuro) TemaVisual.HorizonteOscuro else TemaVisual.HorizonteClaro
+    } else if (ajustes.modoTerminal) {
+        val oscuro = when (ajustes.temaTerminal) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.TerminalOscuro else TemaVisual.TerminalClaro
+    } else if (ajustes.modoDiario) {
+        val oscuro = when (ajustes.temaDiario) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.DiarioOscuro else TemaVisual.DiarioClaro
     } else if (ajustes.modoRetro) {
         when (ajustes.temaRetro) {
             TemaRetro.CLARO -> TemaVisual.RetroClaro
@@ -191,6 +206,10 @@ fun App(
             if (oscuro) TemaVisual.PlumonOscuro else TemaVisual.PlumonClaro
         } else if (ajustes.modoHorizonte) {
             if (oscuro) TemaVisual.HorizonteOscuro else TemaVisual.HorizonteClaro
+        } else if (ajustes.modoTerminal) {
+            if (oscuro) TemaVisual.TerminalOscuro else TemaVisual.TerminalClaro
+        } else if (ajustes.modoDiario) {
+            if (oscuro) TemaVisual.DiarioOscuro else TemaVisual.DiarioClaro
         } else if (ajustes.modoRetro) {
             if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
         } else {
@@ -230,13 +249,18 @@ fun App(
             }
         }
         val temaAnimado = LocalTemaApp.current
-        val dockReservation = if (temaAnimado.esHorizonte || temaAnimado.esRetro) 78.dp else 74.dp
+        val dockReservation = when {
+            temaAnimado.esTerminal || temaAnimado.esDiario -> 76.dp
+            temaAnimado.esHorizonte || temaAnimado.esRetro -> 78.dp
+            else -> 74.dp
+        }
         val dockContentPadding = dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val tabModifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .fondoHorizonte(temaAnimado, intentoActivo = !mostrarCompetencia && !mostrarSalas && state.timerState.enCurso),
+                .fondoHorizonte(temaAnimado, intentoActivo = !mostrarCompetencia && !mostrarSalas && state.timerState.enCurso)
+                .fondoTerminal(temaAnimado, intentoActivo = !mostrarCompetencia && !mostrarSalas && state.timerState.enCurso),
         ) {
             if (mostrarCuenta) {
                 val cuenta by cuentaVm.uiState.collectAsStateWithLifecycle()
@@ -313,7 +337,7 @@ fun App(
                             )
                         }
                     }
-                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte)) {
+                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario)) {
                         Box(Modifier.navigationBarsPadding()) {
                             NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
                                 if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
@@ -425,6 +449,10 @@ fun App(
                         onTemaPlumon = vm::setTemaPlumon,
                         onModoHorizonte = vm::setModoHorizonte,
                         onTemaHorizonte = vm::setTemaHorizonte,
+                        onModoTerminal = vm::setModoTerminal,
+                        onTemaTerminal = vm::setTemaTerminal,
+                        onModoDiario = vm::setModoDiario,
+                        onTemaDiario = vm::setTemaDiario,
                         onTemaRetro = vm::setTemaRetro,
                         onTemaDelSistema = vm::setTemaDelSistema,
                         onTemaElegido = vm::setTemaElegido,
@@ -481,16 +509,20 @@ fun App(
         if (confirmarSalidaSala) {
             AlertDialog(
                 onDismissRequest = { confirmarSalidaSala = false },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (temaAnimado.esTerminal) 0.dp else if (temaAnimado.esDiario) 12.dp else 28.dp),
+                containerColor = temaAnimado.superficie,
+                titleContentColor = temaAnimado.texto,
+                textContentColor = temaAnimado.textoSecundario,
                 title = { Text(textoApp(R.string.base_d126b13032, "¿Salir de la sala?")) },
                 text = { Text(if (sala.resultadoPendiente) textoApp(R.string.base_2129a685af, "Si sales ahora, se descartará el resultado pendiente de envío.") else textoApp(R.string.base_1d55f9d04e, "Saldrás de esta sala.")) },
-                confirmButton = { TextButton(onClick = cerrarSala) { Text(textoApp(R.string.base_9151c0eb84, "Salir")) } },
-                dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text(textoApp(R.string.base_quedarme, "Quedarme")) } },
+                confirmButton = { TextButton(onClick = cerrarSala) { Text(textoApp(R.string.base_9151c0eb84, "Salir"), color = temaAnimado.colorPeligro) } },
+                dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text(textoApp(R.string.base_quedarme, "Quedarme"), color = temaAnimado.texto) } },
             )
         }
         if (preguntarCompetencia) {
             val activa = competenciaState.activa != null
             Dialog(onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) {
-                AdaptiveCard(radius = 18.dp, containerColor = temaAnimado.superficie) {
+                AdaptiveCard(radius = if (temaAnimado.esTerminal) 0.dp else if (temaAnimado.esDiario) 8.dp else 18.dp, containerColor = temaAnimado.superficie) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

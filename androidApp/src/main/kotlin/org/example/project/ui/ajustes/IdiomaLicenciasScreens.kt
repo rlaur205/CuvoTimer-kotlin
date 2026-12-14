@@ -4,8 +4,10 @@ import org.example.project.platform.textoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,11 +36,16 @@ import org.example.project.model.IdiomaAjuste
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.diario.DiarioDragHandle
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioReglaSuave
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,8 +59,23 @@ fun IdiomaSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (retro) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
         contentColor = tema.texto,
+        dragHandle = {
+            if (tema.esTerminal) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         IdiomaSelectorContent(idiomaActual, onSelect, onDismiss)
     }
@@ -83,7 +105,12 @@ fun IdiomaSelectorContent(
         AdaptiveCard(radius = 16.dp) {
             IdiomaAjuste.entries.forEachIndexed { idx, idioma ->
                 val selected = idioma == idiomaActual
-                val rowBg = if (selected && retro) tema.rellenoInvertido else tema.superficie
+                val rowBg = when {
+                    selected && retro -> tema.rellenoInvertido
+                    selected && tema.esTerminal -> tema.terminalElevado
+                    selected && tema.esDiario -> tema.diarioCobaltoFondo
+                    else -> tema.superficie
+                }
                 val fg = if (selected && retro) tema.textoInvertido else tema.texto
                 val subFg = if (selected && retro) tema.textoInvertido.copy(alpha = 0.78f) else tema.textoSecundario
 
@@ -104,7 +131,7 @@ fun IdiomaSelectorContent(
                     }
                 }
                 if (idx < IdiomaAjuste.entries.lastIndex) {
-                    HorizontalDivider(color = tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
+                    HorizontalDivider(color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
                 }
             }
         }
@@ -129,8 +156,23 @@ fun LicenciasSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (retro) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
         contentColor = tema.texto,
+        dragHandle = {
+            if (tema.esTerminal) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -114,6 +114,8 @@ fun TimerArea(
     modifier: Modifier = Modifier,
     retroFrameRect: Rect? = null,
     retroFrameAlpha: Float = 1f,
+    terminalFrameRect: Rect? = null,
+    terminalFrameAlpha: Float = 1f,
     avisosInspeccion: Boolean = false,
     marcaInspeccionExterna: TimeMark? = null,
     marcaResolucionExterna: TimeMark? = null,
@@ -364,13 +366,13 @@ fun TimerArea(
 
                 }
             },
-        contentAlignment = if (retro && retroFrameRect != null) Alignment.TopStart else Alignment.Center,
+        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
     ) {
         val monoFont = LocalMonoFont.current
         val estiloIlustrado = tema.esPlumon || tema.esHorizonte
         val timerTextStyle = fuenteTimer.estiloCronometro(
             tema,
-            if (retro || estiloIlustrado) tamanoTimer.toFloat() else tamanoEfectivo,
+            if (retro || estiloIlustrado || tema.esTerminal || tema.esDiario) tamanoTimer.toFloat() else tamanoEfectivo,
             monoFont,
         )
 
@@ -435,6 +437,126 @@ fun TimerArea(
                             scaleY = digitScale
                         },
                 )
+            }
+        } else if ((tema.esTerminal || tema.esDiario) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
+            val frameWidthDp = with(density) { terminalFrameRect.width.toDp() }
+            val frameHeightDp = with(density) { terminalFrameRect.height.toDp() }
+            val penalizacion = resultadoEnReposo?.penalizacion
+                ?.takeUnless { timerState.enCurso || it == PenalizacionTiempo.NINGUNA }
+            val textoTerminal = when (penalizacion) {
+                PenalizacionTiempo.DNF -> "DNF"
+                PenalizacionTiempo.MAS_DOS -> textoMostrado.removeSuffix("+")
+                PenalizacionTiempo.NINGUNA, null -> textoMostrado
+            }
+            val colorTextoTerminal = when {
+                !timerState.enCurso && penalizacion == PenalizacionTiempo.DNF -> tema.colorPeligro
+                else -> colorDigitos
+            }
+
+            val textMeasurer = rememberTextMeasurer()
+            val measured = textMeasurer.measure(
+                text = AnnotatedString(textoTerminal),
+                style = timerTextStyle,
+                softWrap = false,
+                maxLines = 1,
+            ).size
+            val availableWidth = (terminalFrameRect.width - with(density) { 32.dp.toPx() }).coerceAtLeast(1f)
+            val availableHeight = (terminalFrameRect.height - with(density) { 40.dp.toPx() }).coerceAtLeast(1f)
+            val fittedScale = minOf(
+                1f,
+                availableWidth / (measured.width * digitScale).coerceAtLeast(1f),
+                availableHeight / (measured.height * digitScale).coerceAtLeast(1f),
+            )
+            val fittedTextStyle = timerTextStyle.copy(fontSize = timerTextStyle.fontSize * fittedScale)
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(terminalFrameRect.left.roundToInt(), terminalFrameRect.top.roundToInt()) }
+                    .size(width = frameWidthDp, height = frameHeightDp),
+                contentAlignment = Alignment.Center,
+            ) {
+                // Dígitos principales centrados sin salto
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    Text(
+                        text = textoTerminal,
+                        style = fittedTextStyle,
+                        color = colorTextoTerminal,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = digitScale
+                            scaleY = digitScale
+                        },
+                    )
+
+                    if (presionando && currentHold && !timerState.estaCorriendo) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = if (estaPreparado) 72.dp else 36.dp, height = 2.dp)
+                                .background(if (estaPreparado) colorListo else tema.textoSecundario),
+                        )
+                    } else if (!timerState.enCurso && (penalizacion != null || mostrarRecordPersonal)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (penalizacion != null) {
+                                val dnf = penalizacion == PenalizacionTiempo.DNF
+                                val c = if (dnf) tema.colorPeligro else tema.colorMasDos
+                                Text(
+                                    text = if (dnf) "DNF" else "+2",
+                                    fontFamily = monoFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = c,
+                                    modifier = Modifier
+                                        .background(c.copy(alpha = 0.14f))
+                                        .border(1.dp, c.copy(alpha = 0.5f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                            if (mostrarRecordPersonal) {
+                                Text(
+                                    text = "PB",
+                                    fontFamily = monoFont,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tema.colorMejor,
+                                    modifier = Modifier
+                                        .background(tema.colorMejor.copy(alpha = 0.14f))
+                                        .border(1.dp, tema.colorMejor.copy(alpha = 0.5f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Barra de progreso de inspección pegada al borde inferior (0 dp)
+                if (timerState.enInspeccion) {
+                    val frac = (tiempoInspeccion / 15.0).toFloat().coerceIn(0f, 1f)
+                    val barColor = when {
+                        tiempoInspeccion >= 12.0 -> tema.colorPeligro
+                        tiempoInspeccion >= 8.0 -> tema.colorMasDos
+                        else -> tema.acento
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(tema.linea),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(frac)
+                                .height(2.dp)
+                                .background(barColor),
+                        )
+                    }
+                }
             }
         } else if (estiloIlustrado) {
             val penalizacion = resultadoEnReposo?.penalizacion

@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioCobaltoFondo
 import androidx.compose.ui.unit.sp
 import org.example.project.model.OrdenLista
 import org.example.project.theme.LocalModoRetro
@@ -41,6 +43,7 @@ import org.example.project.R
 import org.example.project.platform.textoApp
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.terminalElevado
 
 /**
  * Botón de orden compartido: ancla un [DropdownMenu] al propio botón y mantiene
@@ -80,11 +83,16 @@ fun <C : Any> MenuOrden(
         DropdownMenu(
             expanded = expandido,
             onDismissRequest = { expandido = false },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
             containerColor = tema.superficie,
             tonalElevation = 0.dp,
-            shadowElevation = if (retro) 0.dp else 8.dp,
-            border = if (retro) BorderStroke(1.5.dp, tema.bordeBrutal) else null,
+            shadowElevation = if (retro || tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
+            border = when {
+                retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
+                tema.esTerminal -> BorderStroke(1.dp, tema.linea)
+                tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
+                else -> null
+            },
         ) {
             criterios.forEach { criterio ->
                 val activo = criterio == ordenActual.criterio
@@ -92,12 +100,15 @@ fun <C : Any> MenuOrden(
                 val textoVisible = if (retro) textoCriterio.uppercase() else textoCriterio
                 val colorTexto = when {
                     activo && retro -> tema.textoInvertido
+                    activo && tema.esDiario -> tema.diarioCobalto
                     activo -> tema.acento
                     else -> tema.texto
                 }
-                val formaFila = RoundedCornerShape(8.dp)
+                val formaFila = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 8.dp)
                 val fondoFila = when {
                     activo && retro -> tema.rellenoInvertido
+                    activo && tema.esTerminal -> tema.terminalElevado
+                    activo && tema.esDiario -> tema.diarioCobaltoFondo
                     activo -> tema.acento.copy(alpha = 0.14f)
                     else -> Color.Transparent
                 }
@@ -110,10 +121,11 @@ fun <C : Any> MenuOrden(
                                 .clip(formaFila)
                                 .background(fondoFila)
                                 .then(
-                                    if (activo && retro) {
-                                        Modifier.border(1.dp, tema.bordeBrutal, formaFila)
-                                    } else {
-                                        Modifier
+                                    when {
+                                        activo && retro -> Modifier.border(1.dp, tema.bordeBrutal, formaFila)
+                                        activo && tema.esTerminal -> Modifier.border(1.dp, tema.acento, formaFila)
+                                        activo && tema.esDiario -> Modifier.border(1.dp, tema.diarioCobalto.copy(alpha = 0.65f), formaFila)
+                                        else -> Modifier
                                     },
                                 )
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
@@ -130,8 +142,12 @@ fun <C : Any> MenuOrden(
                             Text(
                                 text = textoVisible,
                                 color = colorTexto,
-                                fontFamily = if (retro) monoFont else FontFamily.Default,
-                                fontSize = 14.sp,
+                                fontFamily = when {
+                                    retro || tema.esTerminal -> monoFont
+                                    tema.esDiario -> FontFamily.Serif
+                                    else -> FontFamily.Default
+                                },
+                                fontSize = if (tema.esTerminal) 13.sp else 14.sp,
                                 fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
                                 maxLines = 1,
                             )

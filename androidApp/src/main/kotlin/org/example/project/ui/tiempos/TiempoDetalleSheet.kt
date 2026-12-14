@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,7 +65,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,6 +91,21 @@ import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.AdaptiveSectionHeader
 import org.example.project.ui.components.BrutalCard
+import org.example.project.ui.diario.DiarioBandaHalftone
+import org.example.project.ui.diario.DiarioDragHandle
+import org.example.project.ui.diario.DiarioEtiquetaImpresa
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.colorearScrambleDiario
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioReglaSuave
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.marcasCortePrensa
+import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
@@ -96,6 +115,12 @@ import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.horizonte.fondoHorizonte
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.ScrambleDiagramaCanvas
+import org.example.project.ui.terminal.TerminalPaneHeader
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.colorearScrambleOneDark
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
+import org.example.project.ui.terminal.terminalOro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,11 +140,30 @@ fun TiempoDetalleSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 26.dp),
         dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
-            )
+            if (tema.esTerminal) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tema.superficie)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(3.dp)
+                            .background(tema.linea),
+                    )
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                BottomSheetDefaults.DragHandle(
+                    color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
+                )
+            }
         },
     ) {
         TiempoDetalleContent(
@@ -378,6 +422,36 @@ fun TiempoDetalleContent(
                 }
             }
         }
+        return
+    }
+
+    if (tema.esTerminal) {
+        TiempoDetalleTerminal(
+            tiempo = tiempo,
+            categoria = categoria,
+            compartir = compartir,
+            compartiendo = compartiendo,
+            onAplicarPenalizacion = onAplicarPenalizacion,
+            onEliminar = onEliminar,
+            onCerrar = onCerrar,
+            soloLectura = soloLectura,
+            modifier = modifier,
+        )
+        return
+    }
+
+    if (tema.esDiario) {
+        TiempoDetalleDiario(
+            tiempo = tiempo,
+            categoria = categoria,
+            compartir = compartir,
+            compartiendo = compartiendo,
+            onAplicarPenalizacion = onAplicarPenalizacion,
+            onEliminar = onEliminar,
+            onCerrar = onCerrar,
+            soloLectura = soloLectura,
+            modifier = modifier,
+        )
         return
     }
 
@@ -664,6 +738,491 @@ private fun TiempoDetalleIlustrado(
             ) {
                 Icon(AppIcons.Trash, contentDescription = null, modifier = Modifier.size(17.dp))
                 Text(textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"), Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TiempoDetalleTerminal(
+    tiempo: Tiempo,
+    categoria: String,
+    compartir: () -> Unit,
+    compartiendo: Boolean,
+    onAplicarPenalizacion: (PenalizacionTiempo) -> Unit,
+    onEliminar: () -> Unit,
+    onCerrar: (() -> Unit)?,
+    soloLectura: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val valorColor by animateColorAsState(
+        targetValue = when (tiempo.penalizacion) {
+            PenalizacionTiempo.DNF -> tema.colorPeligro
+            PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+            PenalizacionTiempo.NINGUNA -> tema.texto
+        },
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+    val scrambleColoreado = remember(tiempo.scramble, tema) {
+        colorearScrambleOneDark(tiempo.scramble, tema)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .background(tema.fondo)
+            .padding(bottom = 24.dp),
+    ) {
+        // Cabecera plana de barra de editor
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .background(tema.superficie),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = categoria,
+                    fontFamily = mono,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tema.terminalOro,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "·",
+                    fontFamily = mono,
+                    fontSize = 12.sp,
+                    color = tema.textoTerciario,
+                )
+                Text(
+                    text = fechaHistorial(tiempo.fechaEpochMillis),
+                    fontFamily = mono,
+                    fontSize = 11.5.sp,
+                    color = tema.textoSecundario,
+                    maxLines = 1,
+                )
+            }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(tema.linea))
+            TerminalToolbarButton(
+                icon = AppIcons.Share,
+                contentDescription = textoApp(R.string.practica_compartir_fba5b, "Compartir"),
+                onClick = compartir,
+                enabled = !compartiendo,
+                tint = tema.acento,
+            )
+            if (onCerrar != null) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(tema.linea))
+                TerminalToolbarButton(
+                    icon = AppIcons.Close,
+                    contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                    onClick = onCerrar,
+                    tint = tema.texto,
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+        // Tiempo principal centrado
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(tema.fondo)
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AnimatedContent(
+                targetState = valorLimpio,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = MotionSpecs.bouncySpring()))
+                        .togetherWith(fadeOut(tween(120)))
+                },
+                label = "detalleTimeTerminal",
+            ) { formatted ->
+                Text(
+                    text = formatted,
+                    style = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum, zero",
+                    ),
+                    color = valorColor,
+                )
+            }
+            if (tiempo.penalizacion == PenalizacionTiempo.MAS_DOS) {
+                Box(
+                    modifier = Modifier
+                        .background(tema.colorMasDos.copy(alpha = 0.14f))
+                        .border(1.dp, tema.colorMasDos.copy(alpha = 0.6f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "+2",
+                        fontFamily = mono,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.colorMasDos,
+                    )
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+        if (tiempo.scramble.isNotEmpty()) {
+            TerminalPaneHeader(
+                titulo = textoApp(R.string.practica_scramble_8a789, "Scramble"),
+                acento = tema.acento,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tema.superficie),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = scrambleColoreado,
+                        fontFamily = mono,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(tema.terminalDivisorSuave))
+                ScrambleDiagramaCanvas(
+                    scramble = tiempo.scramble,
+                    categoria = categoria,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(188.dp)
+                        .padding(vertical = 10.dp),
+                )
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+        }
+
+        if (!soloLectura) {
+            TerminalPaneHeader(
+                titulo = textoApp(R.string.competir_81ec86338a, "Penalización"),
+                acento = tema.terminalOro,
+            )
+            val opciones = listOf(PenalizacionTiempo.NINGUNA, PenalizacionTiempo.MAS_DOS, PenalizacionTiempo.DNF)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(tema.superficie),
+            ) {
+                opciones.forEachIndexed { index, pen ->
+                    if (index > 0) {
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(tema.linea))
+                    }
+                    val seleccionado = tiempo.penalizacion == pen
+                    val color = when (pen) {
+                        PenalizacionTiempo.DNF -> tema.colorPeligro
+                        PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+                        PenalizacionTiempo.NINGUNA -> tema.colorMejor
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(if (seleccionado) tema.fondo else tema.superficie)
+                            .drawBehind {
+                                if (seleccionado) {
+                                    drawRect(
+                                        color = color,
+                                        size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+                                    )
+                                }
+                            }
+                            .selectable(
+                                selected = seleccionado,
+                                role = Role.RadioButton,
+                                enabled = !tiempo.esDnfDeInspeccion,
+                            ) { onAplicarPenalizacion(pen) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = when (pen) {
+                                PenalizacionTiempo.DNF -> "DNF"
+                                PenalizacionTiempo.MAS_DOS -> "+2"
+                                PenalizacionTiempo.NINGUNA -> textoApp(R.string.practica_opcion_normal, "Normal")
+                            },
+                            fontFamily = mono,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
+                            color = if (seleccionado) color else tema.textoSecundario,
+                        )
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .height(46.dp)
+                    .background(tema.superficie)
+                    .border(1.dp, tema.colorPeligro)
+                    .clickable(role = Role.Button, onClick = onEliminar),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(AppIcons.Trash, contentDescription = null, tint = tema.colorPeligro, modifier = Modifier.size(17.dp))
+                    Text(
+                        text = textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo").uppercase(),
+                        fontFamily = mono,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = tema.colorPeligro,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TiempoDetalleDiario(
+    tiempo: Tiempo,
+    categoria: String,
+    compartir: () -> Unit,
+    compartiendo: Boolean,
+    onAplicarPenalizacion: (PenalizacionTiempo) -> Unit,
+    onEliminar: () -> Unit,
+    onCerrar: (() -> Unit)?,
+    soloLectura: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val valorColor by animateColorAsState(
+        targetValue = when (tiempo.penalizacion) {
+            PenalizacionTiempo.DNF -> tema.diarioBermellon
+            PenalizacionTiempo.MAS_DOS -> tema.diarioOcre
+            PenalizacionTiempo.NINGUNA -> tema.texto
+        },
+        animationSpec = MotionSpecs.colorTween(),
+    )
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = true) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                DiarioEtiquetaImpresa(
+                    texto = categoria,
+                    colorFondo = tema.diarioBermellon,
+                    colorTexto = tema.diarioTextoSobreTinta,
+                )
+                Text(
+                    text = fechaHistorial(tiempo.fechaEpochMillis),
+                    fontFamily = mono,
+                    fontSize = 11.5.sp,
+                    color = tema.textoSecundario,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiarioSelloPrensa(
+                    icon = AppIcons.Share,
+                    contentDescription = textoApp(R.string.practica_compartir_fba5b, "Compartir"),
+                    tint = tema.diarioCobalto,
+                    fillColor = tema.diarioCobaltoFondo,
+                    onClick = compartir,
+                    enabled = !compartiendo,
+                )
+                if (onCerrar != null) {
+                    DiarioSelloPrensa(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                        tint = tema.texto,
+                        fillColor = tema.superficie,
+                        onClick = onCerrar,
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .recortePrensaDiario(tema, radio = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            DiarioBandaHalftone(
+                etiqueta = tiempo.categoria?.ifBlank { "3x3" } ?: "3x3",
+                colorBanda = when (tiempo.penalizacion) {
+                    PenalizacionTiempo.DNF -> tema.diarioBermellon
+                    PenalizacionTiempo.MAS_DOS -> tema.diarioOcre
+                    PenalizacionTiempo.NINGUNA -> tema.diarioCobalto
+                },
+                textoBanda = if (tiempo.penalizacion == PenalizacionTiempo.MAS_DOS) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AnimatedContent(
+                    targetState = valorLimpio,
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = MotionSpecs.bouncySpring()))
+                            .togetherWith(fadeOut(tween(120)))
+                    },
+                    label = "detalleTimeDiario",
+                ) { formatted ->
+                    Text(
+                        text = formatted,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 46.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = valorColor,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        if (!soloLectura) {
+            val opciones = listOf(
+                Triple(PenalizacionTiempo.NINGUNA, textoApp(R.string.practica_opcion_normal, "Normal"), tema.diarioEsmeralda),
+                Triple(PenalizacionTiempo.MAS_DOS, "+2", tema.diarioOcre),
+                Triple(PenalizacionTiempo.DNF, "DNF", tema.diarioBermellon),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                opciones.forEach { (pen, label, color) ->
+                    val activo = tiempo.penalizacion == pen
+                    val shape = RoundedCornerShape(6.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(shape)
+                            .background(if (activo) color else tema.superficie)
+                            .border(1.4.dp, if (activo) color else tema.linea.copy(alpha = 0.65f), shape)
+                            .clickable { onAplicarPenalizacion(pen) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label.uppercase(),
+                            fontFamily = mono,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            letterSpacing = 0.8.sp,
+                            color = when {
+                                !activo -> tema.texto
+                                color == tema.diarioOcre -> tema.diarioTextoSobreOcre
+                                else -> tema.diarioTextoSobreTinta
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (tiempo.scramble.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .recortePrensaDiario(tema, radio = 8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .marcasCortePrensa(tema.diarioReglaSuave)
+                        .padding(16.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = colorearScrambleDiario(tiempo.scramble, tema),
+                                fontFamily = mono,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 21.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        ScrambleDiagramaCanvas(
+                            scramble = tiempo.scramble,
+                            categoria = categoria,
+                            modifier = Modifier.fillMaxWidth().height(156.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            org.example.project.ui.components.AdaptiveActionButton(
+                texto = textoApp(R.string.practica_compartir_fba5b, "Compartir"),
+                onClick = compartir,
+                enabled = !compartiendo,
+                containerColor = tema.diarioCobalto,
+                textColor = tema.diarioTextoSobreTinta,
+                modifier = Modifier.weight(1f),
+            )
+            if (!soloLectura) {
+                org.example.project.ui.components.AdaptiveActionButton(
+                    texto = textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
+                    onClick = onEliminar,
+                    containerColor = tema.diarioBermellon,
+                    textColor = tema.diarioTextoSobreTinta,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

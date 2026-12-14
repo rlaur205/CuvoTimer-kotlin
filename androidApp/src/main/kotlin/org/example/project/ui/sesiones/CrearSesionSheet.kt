@@ -86,11 +86,23 @@ import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.brutalShadow
+import org.example.project.ui.diario.DiarioDragHandle
+import org.example.project.ui.diario.DiarioEncabezadoSeccion
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioBermellonFondo
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.components.rememberBrutalPressOffset
 import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.horizonte.fondoHorizonte
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.IconoPuzzle
+import org.example.project.ui.terminal.TerminalPaneHeader
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalOro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,6 +117,24 @@ fun CrearSesionSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        dragHandle = {
+            if (tema.esTerminal) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tema.superficie)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(width = 36.dp, height = 3.dp).background(tema.linea))
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         CrearSesionContent(onCrear = onCrear, onDismiss = onDismiss)
     }
@@ -127,7 +157,44 @@ fun CrearSesionContent(
     val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
     val ilustrado = tema.esPlumon || tema.esHorizonte
 
-    if (retro) {
+    if (tema.esTerminal) {
+        CrearSesionTerminal(
+            nombre = nombre,
+            onNombreChange = { nombre = limitarNombreSesion(it) },
+            puzzleIdx = puzzleIdx,
+            eventoId = eventoId,
+            onSelectPuzzle = { idx ->
+                if (puzzleIdx != idx) {
+                    puzzleIdx = idx
+                    eventoId = PuzzleCatalog.puzzles[idx].eventos.first().id
+                }
+            },
+            onSelectEvento = { eventoId = it },
+            onCrear = {
+                if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+            },
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
+    } else if (tema.esDiario) {
+        CrearSesionDiario(
+            nombre = nombre,
+            onNombreChange = { nombre = limitarNombreSesion(it) },
+            puzzleIdx = puzzleIdx,
+            eventoId = eventoId,
+            onSelectPuzzle = { idx ->
+                if (puzzleIdx != idx) {
+                    puzzleIdx = idx
+                    eventoId = PuzzleCatalog.puzzles[idx].eventos.first().id
+                }
+            },
+            onSelectEvento = { eventoId = it },
+            onCrear = {
+                if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+            },
+            modifier = modifier,
+        )
+    } else if (retro) {
         val puedeCrear = nombre.trim().isNotEmpty()
         Column(
             modifier = modifier
@@ -527,6 +594,7 @@ fun CrearSesionContent(
     if (mostrarAlertaInvalido) {
         AlertDialog(
             onDismissRequest = { mostrarAlertaInvalido = false },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
@@ -712,6 +780,400 @@ private fun PuzzleGridCellAdaptive(
     }
 }
 
+@Composable
+private fun CrearSesionTerminal(
+    nombre: String,
+    onNombreChange: (String) -> Unit,
+    puzzleIdx: Int,
+    eventoId: String,
+    onSelectPuzzle: (Int) -> Unit,
+    onSelectEvento: (String) -> Unit,
+    onCrear: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+    val puedeCrear = nombre.trim().isNotEmpty()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .animateContentSize(MotionSpecs.smoothSpring())
+            .background(tema.fondo)
+            .padding(bottom = 24.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .background(tema.superficie),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                fontFamily = mono,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = tema.texto,
+                modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
+            )
+            Box(Modifier.size(width = 1.dp, height = 46.dp).background(tema.linea))
+            TerminalToolbarButton(
+                icon = AppIcons.Close,
+                contentDescription = textoApp(R.string.practica_cerrar_92eb3, "Cerrar"),
+                onClick = onDismiss,
+                tint = tema.texto,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+        TerminalPaneHeader(
+            titulo = textoApp(R.string.practica_nombre_c5afe, "Nombre"),
+            acento = tema.terminalOro,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(tema.superficie)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tema.fondo)
+                    .border(1.dp, tema.linea)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            ) {
+                if (nombre.isEmpty()) {
+                    Text(
+                        text = textoApp(R.string.practica_nombre_de_la_sesion_3e80d, "Nombre de la sesión"),
+                        fontFamily = mono,
+                        fontSize = 14.sp,
+                        color = tema.textoTerciario,
+                    )
+                }
+                BasicTextField(
+                    value = nombre,
+                    onValueChange = onNombreChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.texto,
+                    ),
+                    cursorBrush = SolidColor(tema.acento),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Text(
+                text = "${contarCaracteresNombreSesion(nombre)}/$LIMITE_NOMBRE_SESION",
+                fontFamily = mono,
+                fontSize = 11.sp,
+                color = if (contarCaracteresNombreSesion(nombre) >= LIMITE_NOMBRE_SESION) tema.colorPeligro else tema.textoSecundario,
+                modifier = Modifier.align(Alignment.End),
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+        TerminalPaneHeader(
+            titulo = textoApp(R.string.practica_puzzle_78947, "Puzzle"),
+            acento = tema.acento,
+        )
+        Column(modifier = Modifier.fillMaxWidth().background(tema.superficie)) {
+            PuzzleCatalog.puzzles.chunked(4).forEachIndexed { rowIndex, fila ->
+                if (rowIndex > 0) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(tema.terminalDivisorSuave))
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    for (col in 0 until 4) {
+                        if (col > 0) {
+                            Box(Modifier.size(width = 1.dp, height = 66.dp).background(tema.terminalDivisorSuave))
+                        }
+                        val puzzle = fila.getOrNull(col)
+                        if (puzzle != null) {
+                            val idx = rowIndex * 4 + col
+                            val selected = idx == puzzleIdx
+                            val label = if (puzzle.display.firstOrNull()?.isDigit() == true) {
+                                puzzle.display.replace("x", "×")
+                            } else {
+                                puzzle.display
+                            }
+                            val fg = if (selected) tema.acento else tema.texto
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(66.dp)
+                                    .background(if (selected) tema.fondo else tema.superficie)
+                                    .drawBehind {
+                                        if (selected) {
+                                            drawRect(
+                                                color = tema.acento,
+                                                size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+                                            )
+                                        }
+                                    }
+                                    .clickable { onSelectPuzzle(idx) }
+                                    .padding(horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                            ) {
+                                IconoPuzzle(categoria = puzzle.id, size = 22.dp, tint = fg)
+                                Text(
+                                    text = label,
+                                    fontFamily = mono,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = fg,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else {
+                            Box(Modifier.weight(1f).height(66.dp).background(tema.superficie))
+                        }
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+
+        AnimatedVisibility(
+            visible = puzzleActual.eventos.size > 1,
+            enter = fadeIn(tween(180)) + expandVertically(MotionSpecs.smoothSpring()),
+            exit = fadeOut(tween(140)) + shrinkVertically(MotionSpecs.smoothSpring()),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth().height(44.dp).background(tema.superficie)) {
+                    puzzleActual.eventos.forEachIndexed { index, ev ->
+                        if (index > 0) {
+                            Box(Modifier.size(width = 1.dp, height = 44.dp).background(tema.linea))
+                        }
+                        val activo = ev.id == eventoId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .background(if (activo) tema.fondo else tema.superficie)
+                                .drawBehind {
+                                    if (activo) {
+                                        drawRect(
+                                            color = tema.terminalOro,
+                                            size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+                                        )
+                                    }
+                                }
+                                .clickable { onSelectEvento(ev.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = nombreEvento(ev),
+                                fontFamily = mono,
+                                fontSize = 12.sp,
+                                fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium,
+                                color = if (activo) tema.terminalOro else tema.textoSecundario,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        AdaptiveActionButton(
+            texto = textoApp(R.string.practica_crear_sesion_69479, "Crear sesión"),
+            onClick = onCrear,
+            enabled = puedeCrear,
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
+    }
+}
+
+@Composable
+private fun CrearSesionDiario(
+    nombre: String,
+    onNombreChange: (String) -> Unit,
+    puzzleIdx: Int,
+    eventoId: String,
+    onSelectPuzzle: (Int) -> Unit,
+    onSelectEvento: (String) -> Unit,
+    onCrear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+    val puedeCrear = nombre.trim().isNotEmpty()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+            fontFamily = FontFamily.Serif,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Black,
+            color = tema.texto,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DiarioEncabezadoSeccion(
+                titulo = textoApp(R.string.practica_nombre_de_la_sesion_3e80d, "Nombre de la sesión"),
+                colorAcento = tema.diarioCobalto,
+                colorTextoTab = tema.diarioTextoSobreTinta,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .recortePrensaDiario(tema, radio = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+            ) {
+                BasicTextField(
+                    value = nombre,
+                    onValueChange = onNombreChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.texto,
+                    ),
+                    cursorBrush = SolidColor(tema.diarioBermellon),
+                    decorationBox = { inner ->
+                        if (nombre.isEmpty()) {
+                            Text(
+                                text = textoApp(R.string.practica_nombre_4777b, "Nombre"),
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 16.sp,
+                                color = tema.textoTerciario,
+                            )
+                        }
+                        inner()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DiarioEncabezadoSeccion(
+                titulo = textoApp(R.string.practica_puzzle_78947, "Puzzle"),
+                colorAcento = tema.diarioBermellon,
+                colorTextoTab = tema.diarioTextoSobreTinta,
+            )
+            val filas = PuzzleCatalog.puzzles.chunked(3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                filas.forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        fila.forEach { puzzle ->
+                            val idx = PuzzleCatalog.puzzles.indexOf(puzzle)
+                            val sel = idx == puzzleIdx
+                            val shape = RoundedCornerShape(6.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(shape)
+                                    .background(if (sel) tema.diarioBermellonFondo else tema.superficie)
+                                    .border(
+                                        width = if (sel) 1.5.dp else 1.dp,
+                                        color = if (sel) tema.diarioBermellon else tema.linea.copy(alpha = 0.45f),
+                                        shape = shape,
+                                    )
+                                    .clickable { onSelectPuzzle(idx) }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                IconoPuzzle(
+                                    categoria = puzzle.eventos.first().id,
+                                    size = 24.dp,
+                                    tint = if (sel) tema.diarioBermellon else tema.texto,
+                                    multiplicadorTrazo = 1.25f,
+                                )
+                                Text(
+                                    text = puzzle.display.let { if (it.firstOrNull()?.isDigit() == true) it.replace("x", "×") else it },
+                                    fontFamily = mono,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = if (sel) tema.diarioBermellon else tema.texto,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        if (puzzleActual.eventos.size > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiarioEncabezadoSeccion(
+                    titulo = textoApp(R.string.practica_evento_1_s_2e20d, "Evento").substringBefore("·").trim(),
+                    colorAcento = tema.diarioEsmeralda,
+                    colorTextoTab = tema.diarioTextoSobreTinta,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    puzzleActual.eventos.forEach { ev ->
+                        val sel = ev.id == eventoId
+                        val shape = RoundedCornerShape(6.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                                .clip(shape)
+                                .background(if (sel) tema.diarioEsmeralda else tema.superficie)
+                                .border(
+                                    width = 1.3.dp,
+                                    color = if (sel) tema.diarioEsmeralda else tema.linea.copy(alpha = 0.45f),
+                                    shape = shape,
+                                )
+                                .clickable { onSelectEvento(ev.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = ev.nombre,
+                                fontFamily = mono,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) tema.diarioTextoSobreTinta else tema.texto,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        AdaptiveActionButton(
+            texto = textoApp(R.string.practica_crear_sesion_69479, "Crear sesión"),
+            onClick = onCrear,
+            enabled = puedeCrear,
+            containerColor = tema.diarioBermellon,
+            textColor = tema.diarioTextoSobreTinta,
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun CrearSesionRetroPreview() {
@@ -721,7 +1183,6 @@ private fun CrearSesionRetroPreview() {
         }
     }
 }
-
 @Preview(showBackground = true)
 @Composable
 private fun CrearSesionNormalPreview() {

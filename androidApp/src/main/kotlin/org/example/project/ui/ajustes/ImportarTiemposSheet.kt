@@ -67,6 +67,9 @@ import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.IconoPuzzle
+import org.example.project.ui.diario.DiarioDragHandle
+import org.example.project.ui.diario.diarioReglaSuave
+import org.example.project.ui.terminal.terminalDivisorSuave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +83,23 @@ fun ImportarTiemposSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (retro) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
         contentColor = tema.texto,
+        dragHandle = {
+            if (tema.esTerminal) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         ImportarTiemposContent(
             idsSesionesExistentes = idsSesionesExistentes,
@@ -336,6 +354,24 @@ fun ImportarTiemposContent(
                                 )
                             }
                         }
+                    } else if (tema.esTerminal) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .background(tema.superficie)
+                                .border(1.dp, tema.linea)
+                                .clickable { abrirPicker() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = textoApp(R.string.base_c0298c1d9d, "Elegir otro archivo").uppercase(),
+                                fontFamily = LocalMonoFont.current,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tema.acento,
+                            )
+                        }
                     } else {
                         TextButton(
                             onClick = { abrirPicker() },
@@ -408,7 +444,7 @@ fun ImportarTiemposContent(
                                         )
                                     }
                                     if (idx < sesionesNuevas.lastIndex) {
-                                        HorizontalDivider(color = tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
+                                        HorizontalDivider(color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
                                     }
                                 }
                             }
@@ -476,7 +512,10 @@ fun ImportarTiemposContent(
                                     }
                                 }
                                 if (idx < FuenteImportacion.entries.lastIndex) {
-                                    HorizontalDivider(color = tema.linea.copy(alpha = 0.45f), modifier = Modifier.padding(start = 16.dp))
+                                    HorizontalDivider(
+                                        color = if (tema.esTerminal) tema.terminalDivisorSuave else tema.linea.copy(alpha = 0.45f),
+                                        modifier = if (tema.esTerminal) Modifier else Modifier.padding(start = 16.dp),
+                                    )
                                 }
                             }
                         }

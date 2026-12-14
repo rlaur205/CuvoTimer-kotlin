@@ -176,6 +176,10 @@ class RubikViewModel(
             temaPlumon = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_PLUMON)),
             modoHorizonte = storage.getBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false),
             temaHorizonte = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_HORIZONTE)),
+            modoTerminal = storage.getBoolean(AjustesConfig.KEY_MODO_TERMINAL, false),
+            temaTerminal = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_TERMINAL)),
+            modoDiario = storage.getBoolean(AjustesConfig.KEY_MODO_DIARIO, false),
+            temaDiario = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_DIARIO)),
             temaRetro = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_RETRO)),
             temaDelSistema = storage.getBoolean(AjustesConfig.KEY_TEMA_SISTEMA, true),
             temaElegido = TemaApp.fromId(storage.getString(AjustesConfig.KEY_TEMA_APP)),
@@ -580,21 +584,55 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, activo)
         storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo, modoHorizonte = false, modoPlumon = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo, modoHorizonte = false, modoPlumon = false, modoTerminal = false, modoDiario = false)) }
     }
 
     fun setModoHorizonte() {
         storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, true)
         storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoHorizonte = true, modoRetro = false, modoPlumon = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoHorizonte = true, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false)) }
     }
 
     fun setModoPlumon() {
         storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, true)
         storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlumon = true, modoHorizonte = false, modoRetro = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlumon = true, modoHorizonte = false, modoRetro = false, modoTerminal = false, modoDiario = false)) }
+    }
+
+    fun setModoTerminal() {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, true)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoTerminal = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoDiario = false)) }
+    }
+
+    fun setModoDiario() {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, true)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoDiario = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false)) }
+    }
+
+    fun setTemaDiario(tema: TemaRetro) {
+        storage.putString(AjustesConfig.KEY_TEMA_DIARIO, tema.id)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(temaDiario = tema)) }
+    }
+
+    fun setTemaTerminal(tema: TemaRetro) {
+        storage.putString(AjustesConfig.KEY_TEMA_TERMINAL, tema.id)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(temaTerminal = tema)) }
     }
 
     fun setTemaPlumon(tema: TemaRetro) {
@@ -707,6 +745,10 @@ class RubikViewModel(
             temaPlumon = actual.temaPlumon,
             modoHorizonte = actual.modoHorizonte,
             temaHorizonte = actual.temaHorizonte,
+            modoTerminal = actual.modoTerminal,
+            temaTerminal = actual.temaTerminal,
+            modoDiario = actual.modoDiario,
+            temaDiario = actual.temaDiario,
             temaRetro = actual.temaRetro,
             temaDelSistema = actual.temaDelSistema,
             temaElegido = actual.temaElegido,

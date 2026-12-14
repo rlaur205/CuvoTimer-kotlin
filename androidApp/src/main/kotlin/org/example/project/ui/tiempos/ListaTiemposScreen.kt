@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -100,7 +103,28 @@ import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.rememberBrutalPressOffset
 import org.example.project.ui.components.tactilePressScale
+import org.example.project.ui.diario.DiarioEtiquetaImpresa
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioBermellonFondo
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioEsmeraldaFondo
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioOcreFondo
+import org.example.project.ui.diario.diarioReglaSuave
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
+import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
+import org.example.project.ui.terminal.terminalOro
 
 @Composable
 fun ListaTiemposScreen(
@@ -121,7 +145,9 @@ fun ListaTiemposScreen(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    val mejorId = remember(tiemposSesion, tema.esPlumon) { if (tema.esPlumon) mejorTiempo(tiemposSesion)?.id else null }
+    val mejorId = remember(tiemposSesion, tema.esPlumon, tema.esTerminal, tema.esDiario) {
+        if (tema.esPlumon || tema.esTerminal || tema.esDiario) mejorTiempo(tiemposSesion)?.id else null
+    }
     val ultimoId = remember(tiemposSesion, tema.esPlumon) { if (tema.esPlumon) tiemposSesion.lastOrNull()?.id else null }
     var confirmarEliminarTodos by remember { mutableStateOf(false) }
     var confirmarEliminarUnoId by remember { mutableStateOf<String?>(null) }
@@ -133,7 +159,8 @@ fun ListaTiemposScreen(
 
     Column(
         modifier = modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier),
     ) {
         if (retro) {
             Row(
@@ -209,6 +236,67 @@ fun ListaTiemposScreen(
                     { confirmarEliminarTodos = true }, enabled = tiempos.isNotEmpty(), tint = tema.colorPeligro,
                     modifier = if (tema.esPlumon) Modifier.size(45.dp).marcoPlumon(tema.colorPeligro, 2.8.dp, 12.dp) else Modifier.clip(RoundedCornerShape(10.dp)).background(tema.superficie).border(1.dp, tema.linea, RoundedCornerShape(10.dp)))
             }
+        } else if (tema.esTerminal) {
+            TerminalTopTabBar(
+                titulo = textoApp(R.string.practica_tiempos_ac0ac, "Tiempos"),
+                badge = "${tiempos.size}",
+                badgeColor = tema.terminalOro,
+                trailing = {
+                    TerminalToolbarButton(
+                        icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
+                        contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
+                        onClick = { onCambiarVista(!vistaCuadricula) },
+                        tint = tema.acento,
+                    )
+                    Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
+                        tint = tema.terminalOro,
+                    )
+                    Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                    TerminalToolbarButton(
+                        icon = AppIcons.Trash,
+                        contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
+                        onClick = { confirmarEliminarTodos = true },
+                        tint = tema.colorPeligro,
+                        enabled = tiempos.isNotEmpty(),
+                    )
+                },
+            )
+        } else if (tema.esDiario) {
+            DiarioTopMasthead(
+                titulo = textoApp(R.string.practica_tiempos_ac0ac, "Tiempos"),
+                subtitulo = "${tiempos.size} ${textoApp(R.string.practica_solves_a3b22, "Solves")}",
+                trailing = {
+                    DiarioSelloPrensa(
+                        icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
+                        contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
+                        tint = tema.diarioCobalto,
+                        fillColor = tema.diarioCobaltoFondo,
+                        onClick = { onCambiarVista(!vistaCuadricula) },
+                    )
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
+                        tint = tema.diarioOcre,
+                    )
+                    DiarioSelloPrensa(
+                        icon = AppIcons.Trash,
+                        contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
+                        tint = tema.diarioBermellon,
+                        fillColor = tema.diarioBermellonFondo,
+                        onClick = { confirmarEliminarTodos = true },
+                        enabled = tiempos.isNotEmpty(),
+                    )
+                },
+            )
         } else {
             EncabezadoClasico(textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")) {
                 Row(
@@ -261,6 +349,44 @@ fun ListaTiemposScreen(
                     modifier = Modifier.fillMaxSize().padding(bottom = dockContentPadding),
                 )
             } else if (vistaCuadricula) {
+                if (tema.esTerminal || tema.esDiario) {
+                    val filas = remember(tiempos) { tiempos.chunked(3) }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        itemsIndexed(filas, key = { idx, fila -> "${idx}_${fila.first().id}" }) { _, fila ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                for (col in 0 until 3) {
+                                    val tiempo = fila.getOrNull(col)
+                                    if (tiempo != null) {
+                                        if (tema.esDiario) {
+                                            TiempoGridDiarioCell(
+                                                tiempo = tiempo,
+                                                esMejor = tiempo.id == mejorId,
+                                                modifier = Modifier.weight(1f),
+                                                onOpenDetalle = { detalleId = tiempo.id },
+                                            )
+                                        } else {
+                                            TiempoGridTerminalCell(
+                                                tiempo = tiempo,
+                                                esMejor = tiempo.id == mejorId,
+                                                modifier = Modifier.weight(1f),
+                                                onOpenDetalle = { detalleId = tiempo.id },
+                                            )
+                                        }
+                                    } else {
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val escalaTexto = with(LocalDensity.current) { 20.sp.toDp() / 20.dp }
                     val anchoMinimo = 92.dp * escalaTexto
@@ -294,6 +420,46 @@ fun ListaTiemposScreen(
                                 repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
+                    }
+                }
+                }
+            } else if (tema.esDiario) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(tiempos, key = { _, t -> t.id }) { _, tiempo ->
+                        TiempoRowDiarioCard(
+                            tiempo = tiempo,
+                            esMejor = tiempo.id == mejorId,
+                            onOpenDetalle = { detalleId = tiempo.id },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                placementSpec = MotionSpecs.smoothSpring(),
+                                fadeOutSpec = tween(150),
+                            ),
+                        )
+                    }
+                }
+            } else if (tema.esTerminal) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding),
+                ) {
+                    itemsIndexed(tiempos, key = { _, t -> t.id }) { index, tiempo ->
+                        TiempoRowTerminal(
+                            tiempo = tiempo,
+                            esMejor = tiempo.id == mejorId,
+                            primera = index == 0,
+                            ultima = index == tiempos.lastIndex,
+                            onOpenDetalle = { detalleId = tiempo.id },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                placementSpec = MotionSpecs.smoothSpring(),
+                                fadeOutSpec = tween(150),
+                            ),
+                        )
                     }
                 }
             } else {
@@ -335,7 +501,7 @@ fun ListaTiemposScreen(
             categoria = tiempoDetalle.categoria ?: categoriaSesion,
             onAplicarPenalizacion = { pen -> onPenalizar(pen, tiempoDetalle.id) },
             onEliminar = {
-                if (tema.esPlumon || tema.esHorizonte) {
+                if (tema.esPlumon || tema.esHorizonte || tema.esTerminal || tema.esDiario) {
                     confirmarEliminarUnoId = tiempoDetalle.id
                 } else {
                     onEliminarUno(tiempoDetalle.id)
@@ -350,6 +516,7 @@ fun ListaTiemposScreen(
     if (tiempoPorEliminar != null) {
         AlertDialog(
             onDismissRequest = { confirmarEliminarUnoId = null },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
@@ -366,7 +533,7 @@ fun ListaTiemposScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmarEliminarUnoId = null }) {
-                    Text(textoApp(R.string.practica_cancelar_84760, "Cancelar"))
+                    Text(textoApp(R.string.practica_cancelar_84760, "Cancelar"), color = tema.texto)
                 }
             },
         )
@@ -375,6 +542,7 @@ fun ListaTiemposScreen(
     if (confirmarEliminarTodos) {
         AlertDialog(
             onDismissRequest = { confirmarEliminarTodos = false },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
@@ -815,6 +983,389 @@ private fun InsigniaPenalizacionHistorial(penalizacion: PenalizacionTiempo, colo
             fontWeight = FontWeight.ExtraBold, maxLines = 1)
         if (tema.esPlumon && !dnf) {
             Box(Modifier.size(16.dp, 3.dp).trazoPlumon(color, 1.65.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TiempoRowTerminal(
+    tiempo: Tiempo,
+    esMejor: Boolean,
+    primera: Boolean,
+    ultima: Boolean,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val valorColor = when (tiempo.penalizacion) {
+        PenalizacionTiempo.DNF -> tema.colorPeligro
+        PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+        PenalizacionTiempo.NINGUNA -> if (esMejor) tema.colorMejor else tema.texto
+    }
+    val tagTexto = when {
+        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
+        tiempo.penalizacion == PenalizacionTiempo.MAS_DOS -> "+2"
+        else -> null
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(tema.superficie)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawLine(tema.linea, Offset(0f, 0f), Offset(0f, size.height), stroke)
+                drawLine(tema.linea, Offset(size.width, 0f), Offset(size.width, size.height), stroke)
+                if (primera) {
+                    drawLine(tema.linea, Offset(0f, 0f), Offset(size.width, 0f), stroke)
+                }
+                if (ultima) {
+                    drawLine(tema.linea, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+                }
+            }
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = valorLimpio,
+                    style = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum, zero",
+                    ),
+                    color = valorColor,
+                    maxLines = 1,
+                )
+                if (tagTexto != null) {
+                    Box(
+                        modifier = Modifier
+                            .background(valorColor.copy(alpha = 0.14f))
+                            .border(1.dp, valorColor.copy(alpha = 0.55f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = tagTexto,
+                            fontFamily = mono,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = valorColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = fechaHistorial(tiempo.fechaEpochMillis),
+                    style = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 11.5.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = tema.textoSecundario,
+                    maxLines = 1,
+                )
+                Icon(
+                    imageVector = AppIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = tema.textoTerciario,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+        if (!ultima) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .height(1.dp)
+                    .background(tema.terminalDivisorSuave),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TiempoGridTerminalCell(
+    tiempo: Tiempo,
+    esMejor: Boolean,
+    modifier: Modifier = Modifier,
+    onOpenDetalle: () -> Unit,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val valorColor = when (tiempo.penalizacion) {
+        PenalizacionTiempo.DNF -> tema.colorPeligro
+        PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+        PenalizacionTiempo.NINGUNA -> if (esMejor) tema.colorMejor else tema.texto
+    }
+    val tag = when {
+        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
+        tiempo.penalizacion == PenalizacionTiempo.MAS_DOS -> "+2"
+        else -> null
+    }
+    val valorTexto = remember(tiempo) { tiempo.texto(largo = false) }
+    val tamanoValor = if (valorTexto.length >= 7) 15.sp else 18.sp
+
+    Column(
+        modifier = modifier
+            .height(82.dp)
+            .background(if (esMejor) tema.terminalElevado else tema.superficie)
+            .border(1.dp, tema.linea)
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = fechaHistorial(tiempo.fechaEpochMillis, soloDia = true),
+                fontFamily = mono,
+                fontSize = 10.sp,
+                color = tema.textoSecundario,
+                maxLines = 1,
+            )
+            if (tag != null) {
+                Text(
+                    text = tag,
+                    fontFamily = mono,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = valorColor,
+                    maxLines = 1,
+                )
+            }
+        }
+        Text(
+            text = valorTexto,
+            style = TextStyle(
+                fontFamily = mono,
+                fontSize = tamanoValor,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum, zero",
+            ),
+            color = valorColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(2.dp))
+    }
+}
+
+@Composable
+private fun TiempoRowDiarioCard(
+    tiempo: Tiempo,
+    esMejor: Boolean,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val valorColor = when {
+        esDnf -> tema.diarioBermellon
+        esMasDos -> tema.diarioOcre
+        esMejor -> tema.diarioEsmeralda
+        else -> tema.texto
+    }
+    val fondoCard = when {
+        esDnf -> tema.diarioBermellonFondo
+        esMejor -> tema.diarioEsmeraldaFondo
+        else -> tema.superficie
+    }
+    val acentoBarra = when {
+        esDnf -> tema.diarioBermellon
+        esMasDos -> tema.diarioOcre
+        esMejor -> tema.diarioEsmeralda
+        else -> tema.diarioReglaSuave
+    }
+    val tagTexto = when {
+        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
+        esMasDos -> "+2"
+        else -> null
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .recortePrensaDiario(
+                tema = tema,
+                radio = 6.dp,
+                fondo = fondoCard,
+                colorBorde = if (esMejor || esDnf) acentoBarra.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.70f else 0.55f),
+                colorTrama = if (esMejor || esDnf) acentoBarra.copy(alpha = 0.35f) else tema.linea.copy(alpha = 0.25f),
+                dobleFilete = false,
+                sombraOffset = 3.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(5.dp)
+                .fillMaxHeight()
+                .background(acentoBarra),
+        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = valorLimpio,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = valorColor,
+                    maxLines = 1,
+                )
+                if (tagTexto != null) {
+                    DiarioEtiquetaImpresa(
+                        texto = tagTexto,
+                        colorFondo = acentoBarra,
+                        colorTexto = if (esMasDos) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+                    )
+                }
+            }
+            Text(
+                text = fechaHistorial(tiempo.fechaEpochMillis),
+                style = TextStyle(
+                    fontFamily = mono,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = tema.textoSecundario,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TiempoGridDiarioCell(
+    tiempo: Tiempo,
+    esMejor: Boolean,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val valorColor = when {
+        esDnf -> tema.diarioBermellon
+        esMasDos -> tema.diarioOcre
+        esMejor -> tema.diarioEsmeralda
+        else -> tema.texto
+    }
+    val fondo = when {
+        esDnf -> tema.diarioBermellonFondo
+        esMejor -> tema.diarioEsmeraldaFondo
+        else -> tema.superficie
+    }
+    val franja = when {
+        esDnf -> tema.diarioBermellon
+        esMasDos -> tema.diarioOcre
+        esMejor -> tema.diarioEsmeralda
+        else -> tema.diarioReglaSuave
+    }
+    val tag = when {
+        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
+        esMasDos -> "+2"
+        else -> null
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Column(
+        modifier = modifier
+            .recortePrensaDiario(
+                tema = tema,
+                radio = 6.dp,
+                fondo = fondo,
+                colorBorde = if (esMejor || esDnf) franja.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.65f else 0.45f),
+                colorTrama = franja.copy(alpha = 0.30f),
+                dobleFilete = false,
+                sombraOffset = 2.5.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            ),
+    ) {
+        Box(Modifier.fillMaxWidth().height(4.dp).background(franja))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = valorLimpio,
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = valorColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (tag != null) {
+                DiarioEtiquetaImpresa(
+                    texto = tag,
+                    colorFondo = franja,
+                    colorTexto = if (esMasDos) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+                )
+            }
         }
     }
 }

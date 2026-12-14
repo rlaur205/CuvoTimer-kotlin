@@ -4,6 +4,7 @@ import org.example.project.R
 import org.example.project.platform.textoApp
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.divisorPlumon
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,13 +13,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectableGroup
@@ -69,8 +75,20 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalMonoFont
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.components.AdaptiveActionButton
+import org.example.project.ui.components.AdaptiveSegmentedControl
+import org.example.project.ui.diario.DiarioEncabezadoSeccion
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalCard
+import org.example.project.ui.terminal.TerminalPaneHeader
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalOro
 
 private fun finalidadMeta(nombres: List<String>, indice: Int): String =
     if (indice == nombres.lastIndex) textoApp(R.string.competir_a26416b0e2, "Para ganar la final") else when (nombres[indice + 1]) {
@@ -113,7 +131,18 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = menu)
                         }
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+                        containerColor = tema.superficie,
+                        shadowElevation = if (tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
+                        border = when {
+                            tema.esTerminal -> BorderStroke(1.dp, tema.linea)
+                            tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
+                            else -> null
+                        },
+                    ) {
                         ConfiguracionCompetencia.categorias.forEach { opcion ->
                             DropdownMenuItem(text = { Text(opcion) }, onClick = { categoria = opcion; menu = false })
                         }
@@ -128,6 +157,54 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
         }
         BloqueConfiguracion(textoApp(R.string.competir_006d62764c, "Rondas"), tema.retroAmarillo) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (tema.esTerminal) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .background(tema.superficie)
+                            .border(1.dp, tema.linea)
+                            .selectableGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        (1..4).forEachIndexed { idx, numero ->
+                            if (idx > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(tema.terminalDivisorSuave))
+                            val activo = cantidad == numero
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(if (activo) tema.fondo else tema.superficie)
+                                    .drawBehind {
+                                        if (activo) drawRect(color = tema.acento, size = Size(size.width, 2.dp.toPx()))
+                                    }
+                                    .selectable(selected = activo, role = Role.RadioButton) { cantidad = numero },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    "$numero",
+                                    color = if (activo) tema.acento else tema.textoSecundario,
+                                    fontFamily = LocalMonoFont.current,
+                                    fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+                } else if (tema.esDiario) {
+                    AdaptiveSegmentedControl(
+                        items = (1..4).toList(),
+                        selected = cantidad,
+                        onSelect = { cantidad = it },
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                    ) { numero, activo ->
+                        Text(
+                            "$numero",
+                            color = if (activo) tema.diarioTextoSobreTinta else tema.texto,
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                } else {
                 Row(
                     Modifier.fillMaxWidth().selectableGroup().then(
                         if (tema.esRetro || tema.esPlumon) Modifier
@@ -163,6 +240,7 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                         }
                     }
                 }
+                }
                 if (tema.esPlumon) Box(Modifier.fillMaxWidth().height(9.dp).divisorPlumon(tema.linea, 427))
                 Text(nombres.joinToString(" · ") { nombreRonda(it) }, color = tema.textoSecundario, style = MaterialTheme.typography.bodySmall)
             }
@@ -184,10 +262,20 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (i == nombres.lastIndex) ImeAction.Done else ImeAction.Next),
                                 keyboardActions = KeyboardActions(onNext = { foco.moveFocus(FocusDirection.Next) }, onDone = { foco.clearFocus() }),
                                 decorationBox = { campo ->
-                                    Box(Modifier.fillMaxWidth().heightIn(min = if (tema.esPlumon) 39.dp else 44.dp)
-                                        .then(if (tema.esPlumon) Modifier.marcoPlumon(tema.linea, 1.6.dp, 12.dp) else Modifier)
-                                        .padding(end = if (tema.esPlumon) 10.dp else 0.dp),
-                                        contentAlignment = Alignment.CenterEnd) {
+                                    Box(
+                                        Modifier.fillMaxWidth()
+                                            .heightIn(min = if (tema.esPlumon) 39.dp else 44.dp)
+                                            .then(
+                                                when {
+                                                    tema.esPlumon -> Modifier.marcoPlumon(tema.linea, 1.6.dp, 12.dp)
+                                                    tema.esTerminal -> Modifier.background(tema.fondo).border(1.dp, tema.linea).padding(horizontal = 8.dp)
+                                                    tema.esDiario -> Modifier.background(tema.fondo, RoundedCornerShape(6.dp)).border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp)
+                                                    else -> Modifier
+                                                },
+                                            )
+                                            .padding(end = if (tema.esPlumon) 10.dp else 0.dp),
+                                        contentAlignment = Alignment.CenterEnd,
+                                    ) {
                                         if (entradas[finalidad].isNullOrEmpty()) Text("0.00", color = tema.textoSecundario, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
                                         campo()
                                     }
@@ -223,6 +311,13 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                 Icon(AppIcons.Play, contentDescription = null, tint = tema.acento, modifier = Modifier.size(18.dp))
                 Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.acento, fontWeight = FontWeight.Bold)
             }
+        } else if (tema.esTerminal || tema.esDiario) {
+            AdaptiveActionButton(
+                texto = textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"),
+                onClick = iniciar,
+                containerColor = if (tema.esDiario) tema.diarioBermellon else tema.acento,
+                textColor = if (tema.esDiario) tema.diarioTextoSobreTinta else tema.textoSobreAcento,
+            )
         } else if (tema.esHorizonte) {
             Row(
                 Modifier.fillMaxWidth().background(tema.acento, RoundedCornerShape(10.dp))
@@ -248,7 +343,26 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
 @Composable
 private fun BloqueConfiguracion(titulo: String, colorTag: Color, contenido: @Composable ColumnScope.() -> Unit) {
     val tema = LocalTemaApp.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (tema.esTerminal) 0.dp else 8.dp)) {
+        if (tema.esTerminal) {
+            TerminalPaneHeader(titulo, acento = tema.terminalOro)
+            AdaptiveCard(radius = 0.dp, content = contenido)
+            return@Column
+        }
+        if (tema.esDiario) {
+            val acentoDiario = when (colorTag) {
+                tema.retroLila -> tema.diarioCobalto
+                tema.retroAmarillo -> tema.diarioOcre
+                else -> tema.diarioEsmeralda
+            }
+            DiarioEncabezadoSeccion(
+                titulo = titulo,
+                colorAcento = acentoDiario,
+                colorTextoTab = if (acentoDiario == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+            )
+            AdaptiveCard(radius = 8.dp, content = contenido)
+            return@Column
+        }
         if (tema.esRetro) {
             Text(titulo, modifier = Modifier.background(colorTag, RoundedCornerShape(8.dp)).border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp), color = tema.retroTintaOscura, fontFamily = LocalMonoFont.current, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
         } else if (tema.esHorizonte) {

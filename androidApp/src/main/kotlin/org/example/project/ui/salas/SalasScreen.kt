@@ -3,6 +3,7 @@ package org.example.project.ui.salas
 import org.example.project.R
 import org.example.project.platform.textoApp
 import org.example.project.ui.horizonte.fondoHorizonte
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,12 @@ import org.example.project.salas.codigoSalaValido
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
+import androidx.compose.ui.text.font.FontFamily
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
 import org.example.project.ui.components.BotonTextoSuperior
 import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveCard
@@ -57,6 +64,10 @@ import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.trazoPlumon
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalToolbarTextButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.terminalOro
 import java.util.Locale
 
 @Composable
@@ -85,14 +96,20 @@ private fun OpcionCompetir(titulo: String, icono: ImageVector, color: Color, onC
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     AdaptiveCard(
-        radius = if (retro) 12.dp else 18.dp,
+        radius = if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else if (retro) 12.dp else 18.dp,
         containerColor = if (tema.esPlumon) tema.fondo else tema.superficie,
         onClick = onClick,
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconoSala(icono, if (retro) color else tema.acento.copy(alpha = .12f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(titulo, color = tema.texto, fontFamily = tema.familiaTitulos, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    titulo,
+                    color = tema.texto,
+                    fontFamily = if (tema.esDiario) FontFamily.Serif else tema.familiaTitulos,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
                 Text(subtitulo, color = tema.textoSecundario, fontSize = 14.sp)
             }
             Icon(if (retro) AppIcons.ArrowUpRight else AppIcons.ChevronRight,
@@ -105,15 +122,37 @@ private fun OpcionCompetir(titulo: String, icono: ImageVector, color: Color, onC
 private fun IconoSala(icono: ImageVector, fondo: Color) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
+    val radioIcono = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp)
     Box(
-        Modifier.size(46.dp).background(if (tema.esPlumon) tema.fondo else fondo, RoundedCornerShape(12.dp))
+        Modifier.size(46.dp)
+            .background(
+                when {
+                    tema.esPlumon || tema.esTerminal -> tema.fondo
+                    tema.esDiario -> tema.diarioCobalto
+                    else -> fondo
+                },
+                radioIcono,
+            )
             .then(when {
                 retro -> Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(12.dp))
                 tema.esPlumon -> Modifier.marcoPlumon(tema.acento, 2.5.dp, 12.dp)
+                tema.esTerminal -> Modifier.border(1.dp, tema.linea)
+                tema.esDiario -> Modifier.border(1.5.dp, tema.linea, radioIcono)
                 else -> Modifier
             }),
         contentAlignment = Alignment.Center,
-    ) { Icon(icono, contentDescription = null, tint = if (retro) tema.textoSobre(fondo) else tema.acento, modifier = Modifier.size(23.dp)) }
+    ) {
+        Icon(
+            icono,
+            contentDescription = null,
+            tint = when {
+                tema.esDiario -> tema.diarioTextoSobreTinta
+                retro -> tema.textoSobre(fondo)
+                else -> tema.acento
+            },
+            modifier = Modifier.size(23.dp),
+        )
+    }
 }
 
 @Composable
@@ -188,13 +227,35 @@ internal fun SalasScreen(
                             intentoCodigo = true
                             onUnirse(codigo, nombreLimpio)
                         })
-                        OutlinedButton(onClick = { unirse = false }, enabled = !state.ocupada, modifier = Modifier.fillMaxWidth()) { Text(textoApp(R.string.competir_847607d75e, "Cancelar")) }
+                        OutlinedButton(
+                            onClick = { unirse = false },
+                            enabled = !state.ocupada,
+                            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
+                            border = if (tema.esDiario) BorderStroke(1.5.dp, tema.linea) else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(textoApp(R.string.competir_847607d75e, "Cancelar")) }
                     } else {
                         Box {
-                            OutlinedButton(onClick = { desplegado = true }, enabled = !state.ocupada) {
+                            OutlinedButton(
+                                onClick = { desplegado = true },
+                                enabled = !state.ocupada,
+                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
+                                border = if (tema.esDiario) BorderStroke(1.5.dp, tema.linea) else null,
+                            ) {
                                 Text(textoApp(R.string.competir_categoria_valor, "Categoría: %1\$s", categoria))
                             }
-                            DropdownMenu(expanded = desplegado, onDismissRequest = { desplegado = false }) {
+                            DropdownMenu(
+                                expanded = desplegado,
+                                onDismissRequest = { desplegado = false },
+                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+                                containerColor = tema.superficie,
+                                shadowElevation = if (tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
+                                border = when {
+                                    tema.esTerminal -> BorderStroke(1.dp, tema.linea)
+                                    tema.esDiario -> BorderStroke(1.5.dp, tema.linea)
+                                    else -> null
+                                },
+                            ) {
                                 PuzzleCatalog.puzzles.flatMap { it.eventos }.forEach { evento ->
                                     DropdownMenuItem(text = { Text(evento.id) }, onClick = {
                                         categoria = evento.id
@@ -204,7 +265,13 @@ internal fun SalasScreen(
                             }
                         }
                         AccionSala(textoApp(R.string.competir_6477142468, "Crear sala"), state.configurada && !state.ocupada && nombreValido, { onCrear(nombreLimpio, categoria) })
-                        OutlinedButton(onClick = { unirse = true }, enabled = !state.ocupada, modifier = Modifier.fillMaxWidth()) { Text(textoApp(R.string.competir_21e0445568, "Unirse con código")) }
+                        OutlinedButton(
+                            onClick = { unirse = true },
+                            enabled = !state.ocupada,
+                            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
+                            border = if (tema.esDiario) BorderStroke(1.5.dp, tema.linea) else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(textoApp(R.string.competir_21e0445568, "Unirse con código")) }
                     }
                     if (!state.configurada) Text(textoApp(R.string.competir_9c12aa48d1, "Las salas aún no están configuradas."), color = tema.textoSecundario)
                     if (state.ocupada) CircularProgressIndicator()
@@ -251,10 +318,19 @@ internal fun SalasScreen(
             Text(conexion, color = tema.textoSecundario)
             state.aviso?.let { Text(it, color = tema.colorPeligro) }
             if (state.conexion == ConexionSala.DESCONECTADA) {
-                OutlinedButton(onClick = onReconectar, enabled = !state.ocupada, modifier = Modifier.fillMaxWidth()) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
+                OutlinedButton(
+                    onClick = onReconectar,
+                    enabled = !state.ocupada,
+                    shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else 20.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
             }
             if (state.esAnfitrion) AccionSala(textoApp(R.string.competir_a386872910, "Empezar ronda"), state.puedeIniciarRonda, onIniciarRonda)
-            OutlinedButton(onClick = onSalir, modifier = Modifier.fillMaxWidth()) { Text(textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala")) }
+            OutlinedButton(
+                onClick = onSalir,
+                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else 20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala")) }
         }
     }
 }
@@ -262,23 +338,79 @@ internal fun SalasScreen(
 @Composable
 private fun PantallaSala(titulo: String, onVolver: () -> Unit, entrada: Boolean = false, content: @Composable () -> Unit) {
     val tema = LocalTemaApp.current
-    Column(Modifier.fillMaxSize().fondoHorizonte(tema).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-            if (entrada) {
-                BotonTextoSuperior(
-                    textoApp(R.string.base_92eb39a140, "Cerrar"),
-                    onClick = onVolver,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                        .background(tema.superficie, RoundedCornerShape(50))
-                        .border(1.dp, tema.linea.copy(alpha = .55f), RoundedCornerShape(50)),
-                )
-            } else {
-                val borde = if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 2.dp, 12.dp) else Modifier
-                AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), onVolver,
-                    modifier = Modifier.align(Alignment.CenterStart).then(borde), retroContainerColor = tema.retroNaranja, escala = tema.escalaBotonSuperior)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier.fondoHorizonte(tema))
+            .then(if (tema.esTerminal) Modifier else Modifier.statusBarsPadding())
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        if (tema.esTerminal) {
+            TerminalTopTabBar(
+                titulo = titulo,
+                leading = if (!entrada) {
+                    {
+                        TerminalToolbarButton(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                            onClick = onVolver,
+                            tint = tema.acento,
+                        )
+                    }
+                } else null,
+                trailing = if (entrada) {
+                    {
+                        TerminalToolbarTextButton(
+                            texto = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                            onClick = onVolver,
+                            tint = tema.acento,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esDiario) {
+            DiarioTopMasthead(
+                titulo = titulo,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                leading = {
+                    if (entrada) {
+                        BotonTextoSuperior(
+                            textoApp(R.string.base_92eb39a140, "Cerrar"),
+                            onClick = onVolver,
+                            modifier = Modifier
+                                .background(tema.superficie, RoundedCornerShape(6.dp))
+                                .border(1.5.dp, tema.linea, RoundedCornerShape(6.dp)),
+                        )
+                    } else {
+                        DiarioSelloPrensa(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                            tint = tema.texto,
+                            fillColor = tema.superficie,
+                            onClick = onVolver,
+                        )
+                    }
+                },
+            )
+        } else {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                if (entrada) {
+                    BotonTextoSuperior(
+                        textoApp(R.string.base_92eb39a140, "Cerrar"),
+                        onClick = onVolver,
+                        modifier = Modifier.align(Alignment.CenterStart)
+                            .background(tema.superficie, RoundedCornerShape(50))
+                            .border(1.dp, tema.linea.copy(alpha = .55f), RoundedCornerShape(50)),
+                    )
+                } else {
+                    val borde = if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 2.dp, 12.dp) else Modifier
+                    AdaptiveIconButton(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), onVolver,
+                        modifier = Modifier.align(Alignment.CenterStart).then(borde), retroContainerColor = tema.retroNaranja, escala = tema.escalaBotonSuperior)
+                }
+                Text(titulo, Modifier.padding(horizontal = 84.dp), color = tema.texto, fontFamily = tema.familiaTitulos,
+                    fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
             }
-            Text(titulo, Modifier.padding(horizontal = 84.dp), color = tema.texto, fontFamily = tema.familiaTitulos,
-                fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
@@ -297,8 +429,12 @@ private fun AccionSala(texto: String, enabled: Boolean, onClick: () -> Unit) {
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .then(if (tema.esPlumon) Modifier.marcoPlumon(bordePlumon, 2.6.dp, 12.dp) else Modifier),
-        shape = RoundedCornerShape(if (retro) 10.dp else 12.dp),
-        border = if (retro) androidx.compose.foundation.BorderStroke(1.5.dp, tema.bordeBrutal) else null,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (retro) 10.dp else 12.dp),
+        border = when {
+            retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
+            tema.esDiario -> BorderStroke(1.5.dp, tema.linea)
+            else -> null
+        },
         colors = ButtonDefaults.buttonColors(
             containerColor = when { retro -> tema.retroNaranja; tema.esPlumon -> tema.fondo; else -> tema.acento },
             contentColor = when { retro -> tema.textoSobre(tema.retroNaranja); tema.esPlumon -> tema.acento; else -> tema.textoSobreAcento },

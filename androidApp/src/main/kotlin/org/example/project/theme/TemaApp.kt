@@ -240,14 +240,23 @@ data class TemaVisual(
     val bloques: List<EstiloBloqueTema>,
     val esHorizonte: Boolean = false,
     val esPlumon: Boolean = false,
+    val esTerminal: Boolean = false,
+    val esDiario: Boolean = false,
 ) {
     val textoSecundario: Color
         get() = when {
             esPlumon -> if (esOscuro) Color(0xFFB5B5B0) else Color(0xFF525252)
             esHorizonte -> if (esOscuro) Color(0xFFD0D4F0) else Color(0xFF3E3554)
+            esTerminal -> if (esOscuro) Color(0xFF7F8694) else Color(0xFF696C77)
+            esDiario -> if (esOscuro) Color(0xFFB0A596) else Color(0xFF5E554B)
             else -> texto.copy(alpha = .62f)
         }
-    val textoTerciario: Color get() = texto.copy(alpha = 0.42f)
+    val textoTerciario: Color
+        get() = when {
+            esTerminal -> if (esOscuro) Color(0xFF4B5263) else Color(0xFFA0A1A7)
+            esDiario -> if (esOscuro) Color(0xFF7D7366) else Color(0xFF8A8074)
+            else -> texto.copy(alpha = 0.42f)
+        }
 
     val bordeBrutal: Color get() = linea
 
@@ -291,6 +300,8 @@ data class TemaVisual(
             esRetro -> retroMenta
             esPlumon -> if (esOscuro) Color(0xFF4ADE80) else Color(0xFF15803D)
             esHorizonte -> if (esOscuro) Color(0xFF6EF0C2) else Color(0xFF0F6350)
+            esTerminal -> if (esOscuro) Color(0xFF98C379) else Color(0xFF50A14F)
+            esDiario -> if (esOscuro) Color(0xFF56C288) else Color(0xFF1F7A4D)
             esOscuro -> Color(0xFF6CD995)
             else -> Color(0xFF147D48)
         }
@@ -303,6 +314,8 @@ data class TemaVisual(
             esRetro -> retroCoral
             esPlumon -> if (esOscuro) Color(0xFFFF5C5C) else Color(0xFFD92B2B)
             esHorizonte -> if (esOscuro) Color(0xFFFF8DA1) else Color(0xFFA81D3A)
+            esTerminal -> if (esOscuro) Color(0xFFE06C75) else Color(0xFFE45649)
+            esDiario -> if (esOscuro) Color(0xFFEF6455) else Color(0xFFC9382B)
             esOscuro -> Color(0xFFFF8086)
             else -> Color(0xFFB4232C)
         }
@@ -409,6 +422,74 @@ data class TemaVisual(
                 EstiloBloqueTema(Color(0xFF191919), Color(0xFFD9CEFF)),
             ),
         )
+
+        val TerminalOscuro = TemaVisual(
+            fondo = Color(0xFF282C34),
+            superficie = Color(0xFF21252B),
+            linea = Color(0xFF3A3F4B),
+            acento = Color(0xFF61AFEF),
+            texto = Color(0xFFDCDFE4),
+            esOscuro = true,
+            esRetro = false,
+            esTerminal = true,
+            bloques = listOf(
+                EstiloBloqueTema(Color(0xFF21252B), Color(0xFF61AFEF)),
+                EstiloBloqueTema(Color(0xFF21252B), Color(0xFF56B6C2)),
+                EstiloBloqueTema(Color(0xFF21252B), Color(0xFFE5C07B)),
+                EstiloBloqueTema(Color(0xFF21252B), Color(0xFF98C379)),
+            ),
+        )
+
+        val TerminalClaro = TemaVisual(
+            fondo = Color(0xFFFAFAFA),
+            superficie = Color(0xFFEAEAEB),
+            linea = Color(0xFFCFD2D9),
+            acento = Color(0xFF4078F2),
+            texto = Color(0xFF24272E),
+            esOscuro = false,
+            esRetro = false,
+            esTerminal = true,
+            bloques = listOf(
+                EstiloBloqueTema(Color(0xFFEAEAEB), Color(0xFF4078F2)),
+                EstiloBloqueTema(Color(0xFFEAEAEB), Color(0xFF0184BC)),
+                EstiloBloqueTema(Color(0xFFEAEAEB), Color(0xFFC18401)),
+                EstiloBloqueTema(Color(0xFFEAEAEB), Color(0xFF50A14F)),
+            ),
+        )
+
+        val DiarioClaro = TemaVisual(
+            fondo = Color(0xFFE7E3D8),
+            superficie = Color(0xFFF7F5EE),
+            linea = Color(0xFF1F1915),
+            acento = Color(0xFFD93829),
+            texto = Color(0xFF171310),
+            esOscuro = false,
+            esRetro = false,
+            esDiario = true,
+            bloques = listOf(
+                EstiloBloqueTema(Color(0xFFFFEFC4), Color(0xFFD98E04)),
+                EstiloBloqueTema(Color(0xFFDCE8FF), Color(0xFF1E56C5)),
+                EstiloBloqueTema(Color(0xFFD6F4E7), Color(0xFF147D54)),
+                EstiloBloqueTema(Color(0xFFFCE0DC), Color(0xFFD93829)),
+            ),
+        )
+
+        val DiarioOscuro = TemaVisual(
+            fondo = Color(0xFF181614),
+            superficie = Color(0xFF25211D),
+            linea = Color(0xFF564B41),
+            acento = Color(0xFFFF6B5B),
+            texto = Color(0xFFF7EFE2),
+            esOscuro = true,
+            esRetro = false,
+            esDiario = true,
+            bloques = listOf(
+                EstiloBloqueTema(Color(0xFF3A2D15), Color(0xFFFFC247)),
+                EstiloBloqueTema(Color(0xFF1B2B44), Color(0xFF6EA8FF)),
+                EstiloBloqueTema(Color(0xFF173428), Color(0xFF45D49B)),
+                EstiloBloqueTema(Color(0xFF3C201D), Color(0xFFFF6B5B)),
+            ),
+        )
     }
 }
 
@@ -448,7 +529,8 @@ internal val FuenteMonoCuvo = FontFamily(
 internal val TemaVisual.familiaTitulos: FontFamily
     get() = when {
         esPlumon -> FuenteRedondeada
-        esHorizonte -> FontFamily.Serif
+        esHorizonte || esDiario -> FontFamily.Serif
+        esTerminal -> FuenteMonoCuvo
         else -> FontFamily.Default
     }
 
@@ -458,13 +540,16 @@ internal val TemaVisual.tamanoTituloPantalla
         esHorizonte -> 36.sp
         esPlumon -> 35.sp
         esRetro -> 35.sp
+        esDiario -> 32.sp
+        esTerminal -> 28.sp
         else -> 34.sp
     }
 
 internal val TemaVisual.pesoTituloPantalla
     get() = when {
         esPlumon -> FontWeight.ExtraBold
-        esRetro -> FontWeight.Black
+        esRetro || esDiario -> FontWeight.Black
+        esTerminal -> FontWeight.Bold
         else -> FontWeight.Bold
     }
 
@@ -472,6 +557,8 @@ internal val TemaVisual.colorMasDos: Color
     get() = when {
         esPlumon -> if (esOscuro) Color(0xFFFFD43B) else Color(0xFF9A6700)
         esHorizonte -> if (esOscuro) Color(0xFFFFC55C) else Color(0xFF964A00)
+        esTerminal -> if (esOscuro) Color(0xFFE5C07B) else Color(0xFFC18401)
+        esDiario -> if (esOscuro) Color(0xFFEBB34A) else Color(0xFFB87A14)
         else -> acento
     }
 
@@ -509,6 +596,20 @@ internal fun FuenteTimerAjuste.estiloCronometro(
             fontFeatureSettings = "tnum, zero",
             letterSpacing = 0.sp,
             textGeometricTransform = TextGeometricTransform(scaleX = 1.08f),
+        )
+        tema.esTerminal -> base.copy(
+            fontFamily = mono,
+            fontSize = (tamano * 1.04f).sp,
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum, zero",
+            letterSpacing = (-1.5).sp,
+        )
+        tema.esDiario -> base.copy(
+            fontFamily = FontFamily.Serif,
+            fontSize = (tamano * 1.05f).sp,
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum",
+            letterSpacing = (-0.8).sp,
         )
         else -> base.copy(
             fontFamily = FuenteRedondeada,

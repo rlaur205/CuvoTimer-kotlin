@@ -35,6 +35,7 @@ import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.platform.textoApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.diario.colorearScrambleDiario
 import org.example.project.ui.icons.ScrambleDiagramaCanvas
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.viewmodel.EstadoScramble
@@ -67,6 +68,18 @@ internal fun TextoMezclaDiseno(state: RubikUiState) {
     val tema = LocalTemaApp.current
     val ajustes = state.ajustes
     val tamano = ajustes.tamanoScramble.tamanoFuenteAjustado(state.sesionActual.categoria)
+    if (tema.esDiario) {
+        Text(
+            colorearScrambleDiario(state.scrambleActual, tema),
+            textAlign = TextAlign.Center,
+            style = ajustes.fuenteScramble.textStyle(
+                sizeSp = tamano,
+                weightOverride = FontWeight.Bold,
+                monoFontOverride = LocalMonoFont.current,
+            ).copy(lineHeight = (tamano * 1.35).sp),
+        )
+        return
+    }
     Text(
         state.scrambleActual,
         textAlign = TextAlign.Center,
@@ -92,20 +105,29 @@ internal fun DiagramaAnclado(
     LaunchedEffect(habilitado, state.scrambleActual) {
         if (!habilitado) abierto = false
     }
-    val forma = RoundedCornerShape(if (tema.esRetro) 14.dp else 18.dp)
+    val forma = RoundedCornerShape(
+        when {
+            tema.esRetro -> 14.dp
+            tema.esTerminal -> 0.dp
+            tema.esDiario -> 8.dp
+            else -> 18.dp
+        },
+    )
     Box {
         boton { if (habilitado) abierto = true }
         DropdownMenu(
             expanded = abierto && habilitado,
             onDismissRequest = { abierto = false },
-            modifier = Modifier.widthIn(max = 320.dp)
+            modifier = Modifier.widthIn(min = 276.dp, max = 320.dp)
                 .then(if (tema.esPlumon) Modifier.marcoPlumon(tema.texto, 2.5.dp, 18.dp) else Modifier),
             shape = forma,
             containerColor = tema.superficie,
             tonalElevation = 0.dp,
-            shadowElevation = if (tema.esRetro) 3.dp else 7.dp,
+            shadowElevation = if (tema.esRetro) 3.dp else if (tema.esTerminal || tema.esDiario) 0.dp else 7.dp,
             border = when {
                 tema.esRetro -> BorderStroke(1.6.dp, tema.bordeBrutal)
+                tema.esTerminal -> BorderStroke(1.dp, tema.linea)
+                tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
                 tema.esPlumon -> null
                 else -> BorderStroke(1.dp, tema.linea)
             },
@@ -121,7 +143,7 @@ internal fun DiagramaAnclado(
                     }
                 }
                 ScrambleDiagramaCanvas(state.scrambleActual, state.sesionActual.categoria,
-                    Modifier.fillMaxWidth().height(176.dp))
+                    Modifier.widthIn(min = 246.dp).fillMaxWidth().height(176.dp))
             }
         }
     }

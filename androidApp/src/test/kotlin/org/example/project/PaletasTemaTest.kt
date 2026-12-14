@@ -66,4 +66,65 @@ class PaletasTemaTest {
         assertEquals(Color.Black, visual.textoSobreAcento)
         assertEquals(Color.White, TemaVisual.fromNormal(TemaApp.LIMON).textoSobreAcento)
     }
+
+    @Test
+    fun terminalConservaVarianteYPermiteVolverAClasico() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        vm.setModoTerminal()
+        vm.setTemaTerminal(TemaRetro.OSCURO)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.modoTerminal)
+        assertFalse(restaurado.uiState.value.ajustes.modoRetro)
+        assertFalse(restaurado.uiState.value.ajustes.modoHorizonte)
+        assertFalse(restaurado.uiState.value.ajustes.modoPlumon)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaTerminal)
+
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.modoTerminal)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaTerminal)
+
+        restaurado.setModoRetro(false)
+        val clasico = rubikDePrueba(storage)
+        assertFalse(clasico.uiState.value.ajustes.modoTerminal)
+        assertFalse(clasico.uiState.value.ajustes.modoRetro)
+
+        assertTrue(TemaVisual.TerminalOscuro.esTerminal)
+        assertTrue(TemaVisual.TerminalOscuro.esOscuro)
+        assertEquals(Color.Black, TemaVisual.TerminalOscuro.textoSobreAcento)
+        assertTrue(TemaVisual.TerminalClaro.esTerminal)
+        assertFalse(TemaVisual.TerminalClaro.esOscuro)
+        assertEquals(Color.Black, TemaVisual.TerminalClaro.textoSobreAcento)
+    }
+
+    @Test
+    fun diarioConservaVarianteYPermiteVolverAClasico() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        vm.setModoDiario()
+        vm.setTemaDiario(TemaRetro.OSCURO)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.modoDiario)
+        assertFalse(restaurado.uiState.value.ajustes.modoTerminal)
+        assertFalse(restaurado.uiState.value.ajustes.modoRetro)
+        assertFalse(restaurado.uiState.value.ajustes.modoHorizonte)
+        assertFalse(restaurado.uiState.value.ajustes.modoPlumon)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaDiario)
+
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.modoDiario)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaDiario)
+
+        restaurado.setModoRetro(false)
+        val clasico = rubikDePrueba(storage)
+        assertFalse(clasico.uiState.value.ajustes.modoDiario)
+        assertFalse(clasico.uiState.value.ajustes.modoRetro)
+
+        assertTrue(TemaVisual.DiarioOscuro.esDiario)
+        assertTrue(TemaVisual.DiarioOscuro.esOscuro)
+        assertEquals(Color.Black, TemaVisual.DiarioOscuro.textoSobreAcento)
+        assertTrue(TemaVisual.DiarioClaro.esDiario)
+        assertFalse(TemaVisual.DiarioClaro.esOscuro)
+        assertEquals(Color.White, TemaVisual.DiarioClaro.textoSobreAcento)
+    }
 }

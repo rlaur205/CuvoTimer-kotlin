@@ -15,7 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,23 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.colorMasDos
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.diario.DiarioEtiquetaImpresa
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.bordeRasgadoInferior
+import org.example.project.ui.diario.colorearScrambleDiario
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioCobalto
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioOcreFondo
+import org.example.project.ui.diario.diarioReglaSuave
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
+import org.example.project.ui.diario.marcasCortePrensa
+import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.components.BotonTextoSuperior
 import org.example.project.ui.components.escalaBotonSuperior
@@ -33,6 +52,12 @@ import org.example.project.ui.components.BrutalIconButton
 import org.example.project.ui.cronometro.TimerArea
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.ScrambleDiagramaCanvas
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalToolbarTextButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.colorearScrambleOneDark
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalOro
 import org.example.project.viewmodel.CompetenciaViewModel
 
 @Composable
@@ -51,13 +76,50 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         }
     }
     CompetenciaBackHandler { salir() }
-    Column(Modifier.fillMaxSize().fondoHorizonte(tema, intentoActivo = state.timerState.enCurso).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (tema.esDiario) Modifier.fondoPapelDiario(tema)
+                else Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso),
+            )
+            .then(if (tema.esTerminal || tema.esDiario) Modifier else Modifier.statusBarsPadding())
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
         when {
             historial -> {
-                Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                    BotonCompetencia(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), tema.retroAmarillo, onClick = ::salir)
-                    if (!tema.esRetro) {
-                        Text(textoApp(R.string.competir_eb6710d16f, "Historial"), Modifier.align(Alignment.Center), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                if (tema.esTerminal) {
+                    TerminalTopTabBar(
+                        titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                        leading = {
+                            TerminalToolbarButton(
+                                icon = AppIcons.Back,
+                                contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                                onClick = ::salir,
+                                tint = tema.acento,
+                            )
+                        },
+                    )
+                } else if (tema.esDiario) {
+                    DiarioTopMasthead(
+                        titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                        leading = {
+                            DiarioSelloPrensa(
+                                icon = AppIcons.Back,
+                                contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                                tint = tema.diarioCobalto,
+                                fillColor = tema.diarioCobaltoFondo,
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else {
+                    Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        BotonCompetencia(AppIcons.Back, textoApp(R.string.competir_270ca015c0, "Volver"), tema.retroAmarillo, onClick = ::salir)
+                        if (!tema.esRetro) {
+                            Text(textoApp(R.string.competir_eb6710d16f, "Historial"), Modifier.align(Alignment.Center), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        }
                     }
                 }
                 HistorialCompetenciasScreen(
@@ -68,19 +130,59 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                 )
             }
             activa == null -> {
-                Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text(textoApp(R.string.competir_81673611fc, "Competencia"), color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
-                    Box(Modifier.align(Alignment.CenterStart)) {
-                        if (tema.esRetro) BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_92eb39a140, "Cerrar"), tema.retroAmarillo, onClick = ::salir)
-                        else BotonTextoSuperior(
-                            textoApp(R.string.competir_92eb39a140, "Cerrar"),
-                            onClick = ::salir,
-                            modifier = Modifier.background(tema.superficie.copy(alpha = 0.75f), RoundedCornerShape(50))
-                                .border(0.5.dp, tema.linea, RoundedCornerShape(50)),
-                        )
-                    }
-                    Box(Modifier.align(Alignment.CenterEnd)) {
-                        BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
+                if (tema.esTerminal) {
+                    TerminalTopTabBar(
+                        titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
+                        trailing = {
+                            TerminalToolbarButton(
+                                icon = AppIcons.ClockHistory,
+                                contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                onClick = { historial = true },
+                                tint = tema.terminalOro,
+                            )
+                            Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                            TerminalToolbarTextButton(
+                                texto = textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                onClick = ::salir,
+                                tint = tema.texto,
+                            )
+                        },
+                    )
+                } else if (tema.esDiario) {
+                    DiarioTopMasthead(
+                        titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
+                        trailing = {
+                            DiarioSelloPrensa(
+                                icon = AppIcons.ClockHistory,
+                                contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                tint = tema.diarioOcre,
+                                fillColor = tema.diarioOcreFondo,
+                                onClick = { historial = true },
+                            )
+                            DiarioSelloPrensa(
+                                icon = AppIcons.Close,
+                                contentDescription = textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                tint = tema.diarioBermellon,
+                                fillColor = tema.superficie,
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else {
+                    Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                        Text(textoApp(R.string.competir_81673611fc, "Competencia"), color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
+                        Box(Modifier.align(Alignment.CenterStart)) {
+                            if (tema.esRetro) BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_92eb39a140, "Cerrar"), tema.retroAmarillo, onClick = ::salir)
+                            else BotonTextoSuperior(
+                                textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                onClick = ::salir,
+                                modifier = Modifier.background(tema.superficie.copy(alpha = 0.75f), RoundedCornerShape(50))
+                                    .border(0.5.dp, tema.linea, RoundedCornerShape(50)),
+                            )
+                        }
+                        Box(Modifier.align(Alignment.CenterEnd)) {
+                            BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
+                        }
                     }
                 }
                 if (state.resumen == null) ConfiguracionCompetenciaScreen(onIniciar = { vm.iniciar(it) }, modifier = Modifier.weight(1f))
@@ -95,60 +197,443 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                 val puedeDesplazar = config.fontScale >= 1.3f || config.screenHeightDp < 620
                 val scroll = rememberScrollState()
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp).then(
-                        if (puedeDesplazar) Modifier.verticalScroll(scroll, enabled = !state.timerState.enCurso) else Modifier,
-                    ),
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (tema.esTerminal || tema.esDiario) Modifier else Modifier.padding(horizontal = 16.dp))
+                        .then(if (puedeDesplazar) Modifier.verticalScroll(scroll, enabled = !state.timerState.enCurso) else Modifier),
                 ) {
                     if (!state.timerState.enCurso) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_1127863ae4, "Pausar"), tema.retroAmarillo, onClick = ::salir)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
-                                BotonCompetencia(AppIcons.CubeDiagram, textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"), tema.retroAmarillo, enabled = activa.scramblePendiente != null) { mostrarDiagrama = true }
-                            }
-                        }
-                        if (ronda != null) {
-                            val forma = RoundedCornerShape(if (tema.esRetro) 10.dp else 12.dp)
-                            Row(
-                                Modifier.fillMaxWidth().background(tema.superficie.copy(alpha = .92f), forma)
-                                    .then(when {
-                                        tema.esPlumon -> Modifier.marcoPlumon(tema.texto, 3.dp, 12.dp)
-                                        tema.esRetro -> Modifier.border(1.5.dp, tema.bordeBrutal, forma)
-                                        tema.esHorizonte -> Modifier.border(1.dp, tema.linea, forma)
-                                        else -> Modifier
-                                    })
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(nombreRonda(activa.configuracion.nombresRondas[ronda.indice]), color = tema.texto, fontSize = 20.sp, fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text("${activa.configuracion.categoria}  ·  ${activa.configuracion.formato.titulo}", color = tema.texto, fontSize = 14.sp)
-                                    Text(textoApp(R.string.competir_intento_num, "Intento %1\$d/%2\$d", minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos), activa.configuracion.formato.cantidadIntentos), color = tema.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(textoApp(R.string.competir_b6755d218d, "Meta"), color = tema.textoSecundario, fontSize = 12.sp)
-                                    Text(textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]), color = tema.texto, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
+                        if (tema.esTerminal && ronda != null) {
+                            TerminalTopTabBar(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                badge = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                badgeColor = tema.terminalOro,
+                                trailing = {
+                                    TerminalToolbarButton(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        onClick = { historial = true },
+                                        tint = tema.terminalOro,
+                                    )
+                                    Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                                    TerminalToolbarButton(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        onClick = { mostrarDiagrama = true },
+                                        enabled = activa.scramblePendiente != null,
+                                        tint = tema.acento,
+                                    )
+                                    Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                                    TerminalToolbarTextButton(
+                                        texto = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        onClick = ::salir,
+                                        tint = tema.texto,
+                                    )
+                                },
+                            )
                             val guia = when (val meta = activa.metaUltimoIntento) {
-                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada")
-                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable")
-                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas))
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.colorMejor
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.colorPeligro
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.acento
                                 null -> null
                             }
-                            if (guia != null) Text(guia, Modifier.fillMaxWidth().padding(top = 4.dp), color = tema.texto, textAlign = TextAlign.Center)
-                            if (!ilustrado && ronda.intentos.isNotEmpty()) {
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    ronda.intentos.forEach { intento ->
-                                        Text(intento.texto(largo = false), Modifier.background(tema.superficie, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), color = tema.texto, fontSize = 12.sp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(tema.superficie)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(textoApp(R.string.competir_b6755d218d, "Meta").uppercase(), fontFamily = LocalMonoFont.current, fontSize = 10.5.sp, color = tema.textoSecundario)
+                                    Text(textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]), fontFamily = LocalMonoFont.current, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = tema.terminalOro)
+                                }
+                                if (guia != null) {
+                                    Text(guia.first, fontFamily = LocalMonoFont.current, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = guia.second)
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+                            if (ronda.intentos.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().background(tema.superficie).horizontalScroll(rememberScrollState()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ronda.intentos.forEachIndexed { idx, intento ->
+                                        if (idx > 0) Box(Modifier.width(1.dp).height(34.dp).background(tema.terminalDivisorSuave))
+                                        val fg = when (intento.penalizacion) {
+                                            PenalizacionTiempo.DNF -> tema.colorPeligro
+                                            PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+                                            PenalizacionTiempo.NINGUNA -> tema.texto
+                                        }
+                                        Text(
+                                            text = "${idx + 1}: ${intento.texto(largo = false)}",
+                                            fontFamily = LocalMonoFont.current,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = fg,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        )
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(tema.linea))
+                            }
+                            if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
+                                val scrambleText = activa.scramblePendiente
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().background(tema.fondo).padding(horizontal = 14.dp, vertical = 12.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (scrambleText != null) {
+                                        Text(
+                                            text = colorearScrambleOneDark(scrambleText, tema),
+                                            style = ajustes.fuenteScramble.textStyle(sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria), monoFontOverride = LocalMonoFont.current),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    } else if (tema.esDiario && ronda != null) {
+                            DiarioTopMasthead(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                trailing = {
+                                    DiarioEtiquetaImpresa(
+                                        texto = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                        colorFondo = tema.diarioOcre,
+                                        colorTexto = tema.diarioTextoSobreOcre,
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        tint = tema.diarioOcre,
+                                        fillColor = tema.diarioOcreFondo,
+                                        onClick = { historial = true },
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        tint = tema.diarioCobalto,
+                                        fillColor = tema.diarioCobaltoFondo,
+                                        onClick = { mostrarDiagrama = true },
+                                        enabled = activa.scramblePendiente != null,
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.Close,
+                                        contentDescription = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        tint = tema.diarioBermellon,
+                                        fillColor = tema.superficie,
+                                        onClick = ::salir,
+                                    )
+                                },
+                            )
+                            val guia = when (val meta = activa.metaUltimoIntento) {
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.diarioEsmeralda
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.diarioBermellon
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.diarioCobalto
+                                null -> null
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .recortePrensaDiario(tema, radio = 6.dp, dobleFilete = false, sombraOffset = 2.5.dp)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            textoApp(R.string.competir_b6755d218d, "Meta").uppercase(),
+                                            fontFamily = LocalMonoFont.current,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = tema.textoSecundario,
+                                        )
+                                        Text(
+                                            textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]),
+                                            fontFamily = FontFamily.Serif,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = tema.diarioOcre,
+                                        )
+                                    }
+                                    if (guia != null) {
+                                        DiarioEtiquetaImpresa(
+                                            texto = guia.first,
+                                            colorFondo = guia.second,
+                                            colorTexto = if (guia.second == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+                                        )
+                                    }
+                                }
+                                if (ronda.intentos.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        ronda.intentos.forEachIndexed { idx, intento ->
+                                            val fg = when (intento.penalizacion) {
+                                                PenalizacionTiempo.DNF -> tema.diarioBermellon
+                                                PenalizacionTiempo.MAS_DOS -> tema.diarioOcre
+                                                PenalizacionTiempo.NINGUNA -> tema.texto
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(5.dp))
+                                                    .background(tema.superficie)
+                                                    .border(1.dp, tema.linea.copy(alpha = 0.45f), RoundedCornerShape(5.dp))
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            ) {
+                                                Text(
+                                                    text = "${idx + 1}: ${intento.texto(largo = false)}",
+                                                    fontFamily = FontFamily.Serif,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = fg,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
+                                    val scrambleText = activa.scramblePendiente
+                                    val bordeScramble = tema.linea.copy(alpha = if (tema.esOscuro) 0.72f else 0.58f)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .bordeRasgadoInferior(fondo = tema.superficie, borde = bordeScramble),
+                                    ) {
+                                        Box(Modifier.fillMaxWidth().height(1.2.dp).background(bordeScramble))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .marcasCortePrensa(tema.diarioReglaSuave)
+                                                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 16.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (scrambleText != null) {
+                                                Text(
+                                                    text = colorearScrambleDiario(scrambleText, tema),
+                                                    style = ajustes.fuenteScramble.textStyle(
+                                                        sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria),
+                                                        weightOverride = FontWeight.Bold,
+                                                        monoFontOverride = LocalMonoFont.current,
+                                                    ),
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            } else {
+                                                Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), fontFamily = FontFamily.Serif, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                                            }
+                                        }
+                                    }
+                                } else if (state.generandoScramble) {
+                                    Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), fontFamily = FontFamily.Serif, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                                }
+                            }
+                        } else {
+                                        Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), fontFamily = LocalMonoFont.current, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(tema.terminalDivisorSuave))
+                            } else if (state.generandoScramble) {
+                                Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 8.dp), fontFamily = LocalMonoFont.current, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                            }
+                        } else if (tema.esDiario && ronda != null) {
+                            DiarioTopMasthead(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                trailing = {
+                                    DiarioEtiquetaImpresa(
+                                        texto = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                        colorFondo = tema.diarioOcre,
+                                        colorTexto = tema.diarioTextoSobreOcre,
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        tint = tema.diarioOcre,
+                                        fillColor = tema.diarioOcreFondo,
+                                        onClick = { historial = true },
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        tint = tema.diarioCobalto,
+                                        fillColor = tema.diarioCobaltoFondo,
+                                        onClick = { mostrarDiagrama = true },
+                                        enabled = activa.scramblePendiente != null,
+                                    )
+                                    DiarioSelloPrensa(
+                                        icon = AppIcons.Close,
+                                        contentDescription = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        tint = tema.diarioBermellon,
+                                        fillColor = tema.superficie,
+                                        onClick = ::salir,
+                                    )
+                                },
+                            )
+                            val guia = when (val meta = activa.metaUltimoIntento) {
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.diarioEsmeralda
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.diarioBermellon
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.diarioCobalto
+                                null -> null
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .recortePrensaDiario(tema, radio = 6.dp, dobleFilete = false, sombraOffset = 2.5.dp)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            textoApp(R.string.competir_b6755d218d, "Meta").uppercase(),
+                                            fontFamily = LocalMonoFont.current,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = tema.textoSecundario,
+                                        )
+                                        Text(
+                                            textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]),
+                                            fontFamily = FontFamily.Serif,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = tema.diarioOcre,
+                                        )
+                                    }
+                                    if (guia != null) {
+                                        DiarioEtiquetaImpresa(
+                                            texto = guia.first,
+                                            colorFondo = guia.second,
+                                            colorTexto = if (guia.second == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+                                        )
+                                    }
+                                }
+                                if (ronda.intentos.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        ronda.intentos.forEachIndexed { idx, intento ->
+                                            val fg = when (intento.penalizacion) {
+                                                PenalizacionTiempo.DNF -> tema.diarioBermellon
+                                                PenalizacionTiempo.MAS_DOS -> tema.diarioOcre
+                                                PenalizacionTiempo.NINGUNA -> tema.texto
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(5.dp))
+                                                    .background(tema.superficie)
+                                                    .border(1.dp, tema.linea.copy(alpha = 0.45f), RoundedCornerShape(5.dp))
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            ) {
+                                                Text(
+                                                    text = "${idx + 1}: ${intento.texto(largo = false)}",
+                                                    fontFamily = FontFamily.Serif,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = fg,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
+                                    val scrambleText = activa.scramblePendiente
+                                    val bordeScramble = tema.linea.copy(alpha = if (tema.esOscuro) 0.72f else 0.58f)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .bordeRasgadoInferior(fondo = tema.superficie, borde = bordeScramble),
+                                    ) {
+                                        Box(Modifier.fillMaxWidth().height(1.2.dp).background(bordeScramble))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .marcasCortePrensa(tema.diarioReglaSuave)
+                                                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 16.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (scrambleText != null) {
+                                                Text(
+                                                    text = colorearScrambleDiario(scrambleText, tema),
+                                                    style = ajustes.fuenteScramble.textStyle(
+                                                        sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria),
+                                                        weightOverride = FontWeight.Bold,
+                                                        monoFontOverride = LocalMonoFont.current,
+                                                    ),
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            } else {
+                                                Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), fontFamily = FontFamily.Serif, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                                            }
+                                        }
+                                    }
+                                } else if (state.generandoScramble) {
+                                    Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), fontFamily = FontFamily.Serif, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                                }
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                BotonCompetencia(AppIcons.Close, textoApp(R.string.competir_1127863ae4, "Pausar"), tema.retroAmarillo, onClick = ::salir)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    BotonCompetencia(AppIcons.ClockHistory, textoApp(R.string.competir_eb6710d16f, "Historial"), tema.retroLila) { historial = true }
+                                    BotonCompetencia(AppIcons.CubeDiagram, textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"), tema.retroAmarillo, enabled = activa.scramblePendiente != null) { mostrarDiagrama = true }
+                                }
+                            }
+                            if (ronda != null) {
+                                val forma = RoundedCornerShape(if (tema.esRetro) 10.dp else 12.dp)
+                                Row(
+                                    Modifier.fillMaxWidth().background(tema.superficie.copy(alpha = .92f), forma)
+                                        .then(when {
+                                            tema.esPlumon -> Modifier.marcoPlumon(tema.texto, 3.dp, 12.dp)
+                                            tema.esRetro -> Modifier.border(1.5.dp, tema.bordeBrutal, forma)
+                                            tema.esHorizonte -> Modifier.border(1.dp, tema.linea, forma)
+                                            else -> Modifier
+                                        })
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(nombreRonda(activa.configuracion.nombresRondas[ronda.indice]), color = tema.texto, fontSize = 20.sp, fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text("${activa.configuracion.categoria}  ·  ${activa.configuracion.formato.titulo}", color = tema.texto, fontSize = 14.sp)
+                                        Text(textoApp(R.string.competir_intento_num, "Intento %1\$d/%2\$d", minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos), activa.configuracion.formato.cantidadIntentos), color = tema.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(textoApp(R.string.competir_b6755d218d, "Meta"), color = tema.textoSecundario, fontSize = 12.sp)
+                                        Text(textoMarcaCompetencia(activa.configuracion.metas[ronda.indice]), color = tema.texto, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                val guia = when (val meta = activa.metaUltimoIntento) {
+                                    MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada")
+                                    MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable")
+                                    is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas))
+                                    null -> null
+                                }
+                                if (guia != null) Text(guia, Modifier.fillMaxWidth().padding(top = 4.dp), color = tema.texto, textAlign = TextAlign.Center)
+                                if (!ilustrado && ronda.intentos.isNotEmpty()) {
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        ronda.intentos.forEach { intento ->
+                                            Text(intento.texto(largo = false), Modifier.background(tema.superficie, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp), color = tema.texto, fontSize = 12.sp)
+                                        }
                                     }
                                 }
                             }
-                        }
-                        if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
-                            Text(activa.scramblePendiente ?: textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), style = ajustes.fuenteScramble.textStyle(sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria), monoFontOverride = LocalMonoFont.current), color = tema.texto, textAlign = TextAlign.Center)
-                        } else if (state.generandoScramble) {
-                            Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), color = tema.textoSecundario, textAlign = TextAlign.Center)
+                            if (ajustes.mostrarScramble && (activa.scramblePendiente != null || state.generandoScramble)) {
+                                Text(activa.scramblePendiente ?: textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), style = ajustes.fuenteScramble.textStyle(sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria), monoFontOverride = LocalMonoFont.current), color = tema.texto, textAlign = TextAlign.Center)
+                            } else if (state.generandoScramble) {
+                                Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 6.dp), color = tema.textoSecundario, textAlign = TextAlign.Center)
+                            }
                         }
                         if (state.scrambleError) TextButton(onClick = vm::reintentarScramble) { Text(textoApp(R.string.competir_80ecc56225, "Reintentar mezcla"), color = tema.texto) }
                         if (state.intentoPendiente != null) TextButton(onClick = vm::reintentarGuardado) { Text(textoApp(R.string.competir_b276d4565d, "Reintentar guardado"), color = tema.texto) }
@@ -186,9 +671,12 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         }
     }
     if (mostrarDiagrama && activa != null) AlertDialog(
-        onDismissRequest = { mostrarDiagrama = false }, title = { Text(textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria)) },
+        onDismissRequest = { mostrarDiagrama = false },
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = tema.superficie,
+        title = { Text(textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria)) },
         text = { Column { Text(activa.scramblePendiente ?: ""); ScrambleDiagramaCanvas(scramble = activa.scramblePendiente ?: "", categoria = activa.configuracion.categoria, modifier = Modifier.fillMaxWidth().height(210.dp)) } },
-        confirmButton = { TextButton(onClick = { mostrarDiagrama = false }) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.texto) } },
+        confirmButton = { TextButton(onClick = { mostrarDiagrama = false }) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.acento) } },
     )
     if (!historial && activa != null && activa.listaParaConfirmar) {
         DialogoRondaCompetencia(competencia = activa, onPenalizar = vm::penalizar, onConfirmar = vm::confirmarRonda, onPausar = onCerrar)
@@ -196,7 +684,14 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     if (!historial && state.resumen != null) {
         DialogoResumenCompetencia(competencia = state.resumen!!, onCerrar = vm::cerrarResumen, onRepetir = { val config = state.resumen!!.configuracion; vm.cerrarResumen(); vm.iniciar(config) })
     }
-    if (state.aviso != null) AlertDialog(onDismissRequest = vm::limpiarAviso, title = { Text(textoApp(R.string.competir_81673611fc, "Competencia")) }, text = { Text(state.aviso ?: "") }, confirmButton = { TextButton(onClick = vm::limpiarAviso) { Text(textoApp(R.string.competir_aceptar, "Aceptar"), color = tema.texto) } })
+    if (state.aviso != null) AlertDialog(
+        onDismissRequest = vm::limpiarAviso,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = tema.superficie,
+        title = { Text(textoApp(R.string.competir_81673611fc, "Competencia")) },
+        text = { Text(state.aviso ?: "") },
+        confirmButton = { TextButton(onClick = vm::limpiarAviso) { Text(textoApp(R.string.competir_aceptar, "Aceptar"), color = tema.acento) } },
+    )
 }
 
 @Composable

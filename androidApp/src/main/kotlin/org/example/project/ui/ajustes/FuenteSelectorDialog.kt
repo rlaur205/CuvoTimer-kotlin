@@ -5,6 +5,7 @@ import org.example.project.platform.textoApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +39,9 @@ import org.example.project.model.FuenteTimerAjuste
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.diario.DiarioDragHandle
+import org.example.project.ui.diario.diarioCobaltoFondo
+import org.example.project.ui.diario.diarioReglaSuave
 import org.example.project.theme.TemaVisual
 import org.example.project.theme.estiloCronometro
 import org.example.project.theme.familiaTitulos
@@ -43,6 +49,8 @@ import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalPillTag
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,8 +67,23 @@ fun <F : FuenteAjuste> FuenteSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (retro) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
         contentColor = tema.texto,
+        dragHandle = {
+            if (tema.esTerminal) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                }
+            } else if (tema.esDiario) {
+                DiarioDragHandle()
+            } else {
+                BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         FuenteSelectorContent(
             titulo = titulo,
@@ -115,6 +138,8 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                     val active = opcion == seleccion
                     val rowBg = when {
                         active && retro -> tema.rellenoInvertido
+                        active && tema.esTerminal -> tema.terminalElevado
+                        active && tema.esDiario -> tema.diarioCobaltoFondo
                         active -> tema.acento.copy(alpha = .10f)
                         else -> tema.superficie
                     }
@@ -153,7 +178,9 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         }
                     }
                     if (idx < opciones.lastIndex) {
-                        HorizontalDivider(color = tema.linea.copy(alpha = if (retro) 0.16f else 0.45f))
+                        HorizontalDivider(
+                            color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.16f else 0.45f),
+                        )
                     }
                 }
             }

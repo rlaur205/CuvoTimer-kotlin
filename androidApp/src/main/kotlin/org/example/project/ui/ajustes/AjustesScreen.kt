@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +77,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -114,7 +117,20 @@ import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.rememberBrutalPressOffset
 import org.example.project.ui.components.tactilePressScale
+import org.example.project.ui.diario.DiarioEncabezadoSeccion
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.colorearScrambleDiario
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioReglaSuave
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.terminal.TerminalPaneHeader
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.colorearScrambleOneDark
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
 import kotlin.math.roundToInt
 
 @Composable
@@ -149,6 +165,10 @@ fun AjustesScreen(
     onTemaPlumon: (TemaRetro) -> Unit = {},
     onModoHorizonte: () -> Unit = {},
     onTemaHorizonte: (TemaRetro) -> Unit = {},
+    onModoTerminal: () -> Unit = {},
+    onTemaTerminal: (TemaRetro) -> Unit = {},
+    onModoDiario: () -> Unit = {},
+    onTemaDiario: (TemaRetro) -> Unit = {},
     dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
@@ -177,7 +197,13 @@ fun AjustesScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .then(if (tema.esHorizonte) Modifier else Modifier.background(tema.fondo)),
+            .then(
+                when {
+                    tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esHorizonte || tema.esTerminal -> Modifier
+                    else -> Modifier.background(tema.fondo)
+                },
+            ),
     ) {
         if (retro) {
             Text(
@@ -190,6 +216,14 @@ fun AjustesScreen(
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        } else if (tema.esTerminal) {
+            TerminalTopTabBar(
+                titulo = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
+            )
+        } else if (tema.esDiario) {
+            DiarioTopMasthead(
+                titulo = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
             )
         } else if (tema.esPlumon || tema.esHorizonte) {
             Text(
@@ -261,30 +295,37 @@ fun AjustesScreen(
                                     fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 )
                                 val configuracion = LocalConfiguration.current
-                                val columnas = if (configuracion.fontScale >= 1.3f || configuracion.screenWidthDp < 350) 1 else 2
+                                val columnas = if (configuracion.fontScale >= 1.35f || configuracion.screenWidthDp < 320) 2 else 3
+                                val compacto = columnas == 3
                                 val oscuroSistema = isSystemInDarkTheme()
-                                val nombres = listOf(textoApp(R.string.base_64811355f3, "Clásico"), "Retro", "Horizonte", "Plumón")
-                                val seleccionadas = listOf(!ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon, ajustes.modoRetro, ajustes.modoHorizonte, ajustes.modoPlumon)
-                                val acciones: List<() -> Unit> = listOf({ onModoRetro(false) }, { onModoRetro(true) }, onModoHorizonte, onModoPlumon)
-                                val oscuras = listOf(
-                                    if (ajustes.temaDelSistema) oscuroSistema else ajustes.temaElegido.esOscuro,
-                                    when (ajustes.temaRetro) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
-                                    when (ajustes.temaHorizonte) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
-                                    when (ajustes.temaPlumon) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false },
+                                val clasicoOscuro = if (ajustes.temaDelSistema) oscuroSistema else ajustes.temaElegido.esOscuro
+                                val retroOscuro = when (ajustes.temaRetro) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val horizonteOscuro = when (ajustes.temaHorizonte) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val plumonOscuro = when (ajustes.temaPlumon) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val terminalOscuro = when (ajustes.temaTerminal) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val diarioOscuro = when (ajustes.temaDiario) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val opciones = listOf(
+                                    OpcionDisenoPreview(TipoDisenoPreview.CLASICO, textoApp(R.string.base_64811355f3, "Clásico"), clasicoOscuro, !ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon && !ajustes.modoTerminal && !ajustes.modoDiario, true) { onModoRetro(false) },
+                                    OpcionDisenoPreview(TipoDisenoPreview.RETRO, "Retro", retroOscuro, ajustes.modoRetro, true) { onModoRetro(true) },
+                                    OpcionDisenoPreview(TipoDisenoPreview.HORIZONTE, "Horizonte", horizonteOscuro, ajustes.modoHorizonte, true, onModoHorizonte),
+                                    OpcionDisenoPreview(TipoDisenoPreview.PLUMON, "Plumón", plumonOscuro, ajustes.modoPlumon, true, onModoPlumon),
+                                    OpcionDisenoPreview(TipoDisenoPreview.DIARIO, "Diario", diarioOscuro, ajustes.modoDiario, true, onModoDiario),
+                                    OpcionDisenoPreview(TipoDisenoPreview.TICKET, "Ticket", oscuroSistema, false, false) {},
+                                    OpcionDisenoPreview(TipoDisenoPreview.ARCADE, "Arcade", oscuroSistema, false, false) {},
+                                    OpcionDisenoPreview(TipoDisenoPreview.PLANO, "Plano", oscuroSistema, false, false) {},
+                                    OpcionDisenoPreview(TipoDisenoPreview.TERMINAL, "Terminal", terminalOscuro, ajustes.modoTerminal, true, onModoTerminal),
                                 )
-                                nombres.indices.chunked(columnas).forEach { indices ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        indices.forEach { indice ->
+                                opciones.chunked(columnas).forEach { fila ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        fila.forEach { opcion ->
                                             DisenoPreviewCard(
-                                                titulo = nombres[indice],
-                                                esRetroCard = indice == 1,
-                                                esHorizonteCard = indice == 2,
-                                                esPlumonCard = indice == 3,
-                                                oscura = oscuras[indice],
-                                                seleccionada = seleccionadas[indice],
-                                                onClick = acciones[indice],
+                                                opcion = opcion,
+                                                compacto = compacto,
                                                 modifier = Modifier.weight(1f),
                                             )
+                                        }
+                                        repeat(columnas - fila.size) {
+                                            Spacer(Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -298,6 +339,8 @@ fun AjustesScreen(
                                     onTemaPlumon,
                                 )
                                 ajustes.modoHorizonte -> SelectorVarianteTema(tituloTema, ajustes.temaHorizonte, onTemaHorizonte)
+                                ajustes.modoTerminal -> SelectorVarianteTema(tituloTema, ajustes.temaTerminal, onTemaTerminal)
+                                ajustes.modoDiario -> SelectorVarianteTema(tituloTema, ajustes.temaDiario, onTemaDiario)
                                 ajustes.modoRetro -> SelectorVarianteTema(tituloTema, ajustes.temaRetro, onTemaRetro)
                                 else -> FilaValorAdaptive(
                                     titulo = tituloTema,
@@ -390,22 +433,58 @@ fun AjustesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .animateContentSize(MotionSpecs.smoothSpring())
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (retro) tema.retroLila else tema.fondo.copy(alpha = 0.7f))
-                                        .then(if (retro) Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp)) else Modifier)
+                                        .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
+                                        .background(
+                                            when {
+                                                retro -> tema.retroLila
+                                                tema.esTerminal || tema.esDiario -> tema.fondo
+                                                else -> tema.fondo.copy(alpha = 0.7f)
+                                            },
+                                        )
+                                        .then(
+                                            when {
+                                                retro -> Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp))
+                                                tema.esTerminal -> Modifier.border(1.dp, tema.linea)
+                                                tema.esDiario -> Modifier.border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                else -> Modifier
+                                            },
+                                        )
                                         .padding(12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        text = "R U2 F′ D L2 B R′ U",
-                                        style = ajustes.fuenteScramble.textStyle(
-                                            sizeSp = animatedScrambleSp,
-                                            monoFontOverride = LocalMonoFont.current,
-                                        ),
-                                        color = if (retro) tema.retroTintaOscura else tema.texto,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                    )
+                                    if (tema.esTerminal) {
+                                        Text(
+                                            text = colorearScrambleOneDark("R U2 F' D L2 B R' U", tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = animatedScrambleSp,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                        )
+                                    } else if (tema.esDiario) {
+                                        Text(
+                                            text = colorearScrambleDiario("R U2 F' D L2 B R' U", tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = animatedScrambleSp,
+                                                weightOverride = FontWeight.Bold,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "R U2 F′ D L2 B R′ U",
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = animatedScrambleSp,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            color = if (retro) tema.retroTintaOscura else tema.texto,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -463,9 +542,16 @@ fun AjustesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .animateContentSize(MotionSpecs.smoothSpring())
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(if (retro) tema.fondo else tema.fondo.copy(alpha = 0.7f))
-                                        .then(if (retro) Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp)) else Modifier)
+                                        .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
+                                        .background(if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.fondo.copy(alpha = 0.7f))
+                                        .then(
+                                            when {
+                                                retro -> Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp))
+                                                tema.esTerminal -> Modifier.border(1.dp, tema.linea)
+                                                tema.esDiario -> Modifier.border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                else -> Modifier
+                                            },
+                                        )
                                         .padding(vertical = 10.dp, horizontal = 8.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -609,9 +695,13 @@ fun AjustesScreen(
                                                         scaleY = circleScale
                                                     }
                                                     .tactilePressScale(0.90f, circleSource)
-                                                    .size(40.dp)
-                                                    .clip(CircleShape)
-                                                    .border(2.5.dp, ringColor, CircleShape)
+                                                    .size(if (tema.esTerminal) 34.dp else 40.dp)
+                                                    .clip(if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape)
+                                                    .border(
+                                                        if (tema.esTerminal) 2.dp else 2.5.dp,
+                                                        if (tema.esTerminal) { if (selected) tema.texto else Color.Transparent } else ringColor,
+                                                        if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape,
+                                                    )
                                                     .clickable(
                                                         interactionSource = circleSource,
                                                         indication = null,
@@ -620,10 +710,14 @@ fun AjustesScreen(
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(28.dp)
-                                                        .clip(CircleShape)
+                                                        .size(if (tema.esTerminal) 26.dp else 28.dp)
+                                                        .clip(if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape)
                                                         .background(opcion.color(tema.esOscuro))
-                                                        .border(1.dp, Color.Black.copy(alpha = 0.08f), CircleShape),
+                                                        .border(
+                                                            1.dp,
+                                                            if (tema.esTerminal) tema.linea else Color.Black.copy(alpha = 0.08f),
+                                                            if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape,
+                                                        ),
                                                 )
                                             }
                                         }
@@ -786,6 +880,7 @@ fun AjustesScreen(
     if (confirmarRestablecer) {
         AlertDialog(
             onDismissRequest = { confirmarRestablecer = false },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
@@ -810,24 +905,33 @@ fun AjustesScreen(
     }
 }
 
+private enum class TipoDisenoPreview {
+    CLASICO, RETRO, HORIZONTE, PLUMON, DIARIO, TICKET, ARCADE, PLANO, TERMINAL
+}
+
+private data class OpcionDisenoPreview(
+    val tipo: TipoDisenoPreview,
+    val titulo: String,
+    val oscura: Boolean,
+    val seleccionada: Boolean,
+    val disponible: Boolean,
+    val onClick: () -> Unit,
+)
+
 /**
- * Tarjeta visual de previsualización de diseño ("Clásico" vs "Retro") con ilustración vectorial
- * fiel al diseño de referencia.
+ * Tarjeta visual de previsualización de diseño en formato cuadrícula 3×3.
  */
 @Composable
 private fun DisenoPreviewCard(
-    titulo: String,
-    esRetroCard: Boolean,
-    esHorizonteCard: Boolean = false,
-    esPlumonCard: Boolean = false,
-    oscura: Boolean,
-    seleccionada: Boolean,
-    onClick: () -> Unit,
+    opcion: OpcionDisenoPreview,
+    compacto: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    val shape = RoundedCornerShape(14.dp)
+    val seleccionada = opcion.seleccionada
+    val oscura = opcion.oscura
+    val shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (compacto) 12.dp else 14.dp)
     val interactionSource = remember { MutableInteractionSource() }
 
     val borderColor by animateColorAsState(
@@ -836,239 +940,457 @@ private fun DisenoPreviewCard(
             seleccionada && retro -> tema.retroTintaOscura
             seleccionada && tema.esPlumon -> if (tema.esOscuro) Color(0xFF60A5FA) else Color(0xFF1761D9)
             seleccionada -> tema.acento
+            !opcion.disponible -> tema.linea.copy(alpha = 0.45f)
             retro -> tema.bordeBrutal.copy(alpha = 0.7f)
+            tema.esTerminal -> tema.linea
             else -> tema.linea.copy(alpha = 0.75f)
         },
         animationSpec = MotionSpecs.colorTween(),
     )
-    val borderWidth = if (seleccionada) 2.2.dp else 1.2.dp
+    val borderWidth = if (seleccionada) 2.2.dp else 1.1.dp
     val footerBg = when {
         seleccionada && retro && tema.esOscuro -> Color(0xFF232919)
         seleccionada && retro -> Color(0xFFF3EFE0)
-        retro -> tema.superficie
+        seleccionada && tema.esTerminal -> tema.terminalElevado
         else -> tema.superficie
     }
 
     Column(
         modifier = modifier
-            .tactilePressScale(0.96f, interactionSource)
+            .then(if (opcion.disponible) Modifier.tactilePressScale(0.96f, interactionSource) else Modifier)
             .clip(shape)
             .background(footerBg)
             .border(borderWidth, borderColor, shape)
-            .selectable(selected = seleccionada, role = Role.RadioButton, interactionSource = interactionSource, indication = null, onClick = onClick),
+            .selectable(
+                selected = seleccionada,
+                enabled = opcion.disponible,
+                role = Role.RadioButton,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = opcion.onClick,
+            ),
     ) {
         // Ilustración superior
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(5.dp)
-                .aspectRatio(1.55f)
-                .clip(RoundedCornerShape(10.dp))
+                .padding(if (compacto) 4.dp else 5.dp)
+                .aspectRatio(if (compacto) 1.42f else 1.55f)
+                .clip(RoundedCornerShape(if (compacto) 8.dp else 10.dp))
                 .clearAndSetSemantics {},
         ) {
-            if (esPlumonCard) {
-                val ink = if (oscura) Color(0xFFF5F5F2) else Color(0xFF111111)
-                val verde = if (oscura) Color(0xFF42D682) else Color(0xFF128044)
-                val rojo = if (oscura) Color(0xFFFF595C) else Color(0xFFD92B2B)
-                val azul = if (oscura) Color(0xFF60A5FA) else Color(0xFF1B5FD9)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(if (oscura) Color.Black else Color.White)
-                    val stroke = Stroke(width = 2.dp.toPx())
-                    drawRoundRect(ink, topLeft = Offset(size.width * .1f, size.height * .12f),
-                        size = Size(size.width * .8f, size.height * .18f), cornerRadius = CornerRadius(8.dp.toPx()), style = stroke)
-                    drawRoundRect(ink, topLeft = Offset(size.width * .11f, size.height * .73f),
-                        size = Size(size.width * .78f, size.height * .18f), cornerRadius = CornerRadius(8.dp.toPx()), style = stroke)
-                    drawOval(verde, topLeft = Offset(size.width * .23f, size.height * .35f),
-                        size = Size(size.width * .42f, size.height * .31f), style = stroke)
-                    drawOval(azul, topLeft = Offset(size.width * .15f, size.height * .77f),
-                        size = Size(size.width * .1f, size.height * .1f), style = Stroke(width = 1.6.dp.toPx()))
-                    drawLine(rojo, Offset(size.width * .67f, size.height * .63f), Offset(size.width * .81f, size.height * .63f), strokeWidth = 2.dp.toPx())
-                }
-                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("8.42", color = verde, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("9.15", color = rojo, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-            } else if (esHorizonteCard) {
-                val textura = ImageBitmap.imageResource(R.drawable.horizonte_textura_pincel)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        if (oscura) listOf(Color(0xFF0B112E), Color(0xFF18133B), Color(0xFF241242))
-                        else listOf(Color(0xFFF0B9A7), Color(0xFFE3C6CB), Color(0xFFC6B0DC)),
-                    ))
-                    val destino = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
-                    drawImage(textura, dstSize = destino, alpha = if (oscura) .86f else .72f,
-                        blendMode = BlendMode.Overlay, filterQuality = FilterQuality.Medium)
-                    drawImage(textura, dstSize = destino, alpha = if (oscura) .62f else .52f,
-                        blendMode = BlendMode.Softlight, filterQuality = FilterQuality.Medium)
-                    drawCircle(if (oscura) Color(0xFFFFC75F) else Color(0xFF9A4D00), radius = 10.dp.toPx(), center = Offset(size.width * .74f, size.height * .62f), alpha = .78f)
-                    val lejano = Path().apply {
-                        moveTo(0f, size.height); lineTo(0f, size.height * .74f)
-                        quadraticTo(size.width * .45f, size.height * .56f, size.width, size.height * .68f)
-                        lineTo(size.width, size.height); close()
+            when (opcion.tipo) {
+                TipoDisenoPreview.PLUMON -> {
+                    val ink = if (oscura) Color(0xFFF5F5F2) else Color(0xFF111111)
+                    val verde = if (oscura) Color(0xFF42D682) else Color(0xFF128044)
+                    val rojo = if (oscura) Color(0xFFFF595C) else Color(0xFFD92B2B)
+                    val azul = if (oscura) Color(0xFF60A5FA) else Color(0xFF1B5FD9)
+                    val trazoDp = if (compacto) 1.5.dp else 2.dp
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawRect(if (oscura) Color.Black else Color.White)
+                        val stroke = Stroke(width = trazoDp.toPx())
+                        drawRoundRect(ink, topLeft = Offset(size.width * .1f, size.height * .12f),
+                            size = Size(size.width * .8f, size.height * .18f), cornerRadius = CornerRadius(6.dp.toPx()), style = stroke)
+                        drawRoundRect(ink, topLeft = Offset(size.width * .11f, size.height * .73f),
+                            size = Size(size.width * .78f, size.height * .18f), cornerRadius = CornerRadius(6.dp.toPx()), style = stroke)
+                        drawOval(verde, topLeft = Offset(size.width * .21f, size.height * .34f),
+                            size = Size(size.width * .45f, size.height * .32f), style = stroke)
+                        drawOval(azul, topLeft = Offset(size.width * .15f, size.height * .77f),
+                            size = Size(size.width * .1f, size.height * .1f), style = Stroke(width = (trazoDp - 0.3.dp).toPx()))
+                        drawLine(rojo, Offset(size.width * .68f, size.height * .63f), Offset(size.width * .82f, size.height * .63f), strokeWidth = trazoDp.toPx())
                     }
-                    drawPath(lejano, if (oscura) Color(0xFFD2C4FF) else Color(0xFF4D3494), alpha = .48f)
-                    val cercano = Path().apply {
-                        moveTo(0f, size.height); lineTo(0f, size.height * .82f)
-                        quadraticTo(size.width * .62f, size.height * .70f, size.width, size.height * .84f)
-                        lineTo(size.width, size.height); close()
+                    Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("8.42", color = verde, fontSize = if (compacto) 12.sp else 17.sp, fontWeight = FontWeight.Bold)
+                        Text("9.15", color = rojo, fontSize = if (compacto) 7.sp else 9.sp, fontWeight = FontWeight.Bold)
                     }
-                    drawPath(cercano, if (oscura) Color(0xFF0C102B) else Color(0xFF262B52), alpha = .58f)
                 }
-                Text("8.42", modifier = Modifier.align(Alignment.Center).offset(y = (-14).dp), color = if (oscura) Color(0xFFFAF6EC) else Color(0xFF17142E), fontSize = 20.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
-            } else if (!esRetroCard) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(if (oscura) Color(0xFF141A29) else Color(0xFFDEE8F2)),
-                ) {
-                    val padX = size.width * 0.13f
-                    val padY = size.height * 0.15f
-                    val cardW = size.width - padX * 2f
-                    val cardH = size.height - padY * 2f
-                    drawRoundRect(
-                        color = if (oscura) Color(0xFF212B40) else Color(0xFFF0F5FA),
-                        topLeft = Offset(padX, padY),
-                        size = Size(cardW, cardH),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                    )
-                    drawRoundRect(
-                        color = if (oscura) Color(0xFF3D4F6B) else Color(0xFFB8CADB),
-                        topLeft = Offset(padX, padY),
-                        size = Size(cardW, cardH),
-                        cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                        style = Stroke(width = 1.2.dp.toPx()),
-                    )
-                    val waveColors = if (oscura) listOf(Color(0xFF3D4F6B), Color(0xFF9EB8D9), Color(0xFF5E85B8)) else listOf(Color(0xFFB8CADB), Color(0xFF2E4566), Color(0xFF4D7DB3))
-                    waveColors.forEachIndexed { idx, col ->
-                        val baseY = size.height * (0.38f + idx * 0.12f)
-                        val leftX = padX + cardW * 0.17f
-                        val rightX = padX + cardW * 0.83f
-                        val span = rightX - leftX
-                        val p = Path().apply {
-                            moveTo(leftX, baseY)
-                            cubicTo(
-                                leftX + span * 0.28f, baseY - 10.dp.toPx(),
-                                leftX + span * 0.48f, baseY + 11.dp.toPx(),
-                                leftX + span * 0.72f, baseY - 4.dp.toPx(),
-                            )
-                            quadraticTo(
-                                leftX + span * 0.88f, baseY - 10.dp.toPx(),
-                                rightX, baseY - 1.dp.toPx(),
-                            )
+                TipoDisenoPreview.HORIZONTE -> {
+                    val textura = ImageBitmap.imageResource(R.drawable.horizonte_textura_pincel)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawRect(brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            if (oscura) listOf(Color(0xFF0B112E), Color(0xFF18133B), Color(0xFF241242))
+                            else listOf(Color(0xFFF0B9A7), Color(0xFFE3C6CB), Color(0xFFC6B0DC)),
+                        ))
+                        val destino = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
+                        drawImage(textura, dstSize = destino, alpha = if (oscura) .86f else .72f,
+                            blendMode = BlendMode.Overlay, filterQuality = FilterQuality.Medium)
+                        drawImage(textura, dstSize = destino, alpha = if (oscura) .62f else .52f,
+                            blendMode = BlendMode.Softlight, filterQuality = FilterQuality.Medium)
+                        drawCircle(if (oscura) Color(0xFFFFC75F) else Color(0xFF9A4D00), radius = (if (compacto) 7.dp else 10.dp).toPx(), center = Offset(size.width * .74f, size.height * .62f), alpha = .78f)
+                        val lejano = Path().apply {
+                            moveTo(0f, size.height); lineTo(0f, size.height * .74f)
+                            quadraticTo(size.width * .45f, size.height * .56f, size.width, size.height * .68f)
+                            lineTo(size.width, size.height); close()
                         }
-                        drawPath(
-                            path = p,
-                            color = col,
-                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
+                        drawPath(lejano, if (oscura) Color(0xFFD2C4FF) else Color(0xFF4D3494), alpha = .48f)
+                        val cercano = Path().apply {
+                            moveTo(0f, size.height); lineTo(0f, size.height * .82f)
+                            quadraticTo(size.width * .62f, size.height * .70f, size.width, size.height * .84f)
+                            lineTo(size.width, size.height); close()
+                        }
+                        drawPath(cercano, if (oscura) Color(0xFF0C102B) else Color(0xFF262B52), alpha = .58f)
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center).offset(y = if (compacto) (-9).dp else (-14).dp),
+                        color = if (oscura) Color(0xFFFAF6EC) else Color(0xFF17142E),
+                        fontSize = if (compacto) 13.5.sp else 20.sp,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                TipoDisenoPreview.CLASICO -> {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(if (oscura) Color(0xFF141A29) else Color(0xFFDEE8F2)),
+                    ) {
+                        val padX = size.width * 0.13f
+                        val padY = size.height * 0.15f
+                        val cardW = size.width - padX * 2f
+                        val cardH = size.height - padY * 2f
+                        val r = (if (compacto) 10.dp else 14.dp).toPx()
+                        drawRoundRect(
+                            color = if (oscura) Color(0xFF212B40) else Color(0xFFF0F5FA),
+                            topLeft = Offset(padX, padY),
+                            size = Size(cardW, cardH),
+                            cornerRadius = CornerRadius(r, r),
                         )
+                        drawRoundRect(
+                            color = if (oscura) Color(0xFF3D4F6B) else Color(0xFFB8CADB),
+                            topLeft = Offset(padX, padY),
+                            size = Size(cardW, cardH),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(width = 1.1.dp.toPx()),
+                        )
+                        val waveColors = if (oscura) listOf(Color(0xFF3D4F6B), Color(0xFF9EB8D9), Color(0xFF5E85B8)) else listOf(Color(0xFFB8CADB), Color(0xFF2E4566), Color(0xFF4D7DB3))
+                        waveColors.forEachIndexed { idx, col ->
+                            val baseY = size.height * (0.38f + idx * 0.12f)
+                            val leftX = padX + cardW * 0.17f
+                            val rightX = padX + cardW * 0.83f
+                            val span = rightX - leftX
+                            val amp = if (compacto) 7.dp.toPx() else 10.dp.toPx()
+                            val p = Path().apply {
+                                moveTo(leftX, baseY)
+                                cubicTo(
+                                    leftX + span * 0.28f, baseY - amp,
+                                    leftX + span * 0.48f, baseY + amp * 1.1f,
+                                    leftX + span * 0.72f, baseY - amp * 0.4f,
+                                )
+                                quadraticTo(
+                                    leftX + span * 0.88f, baseY - amp,
+                                    rightX, baseY - 1.dp.toPx(),
+                                )
+                            }
+                            drawPath(
+                                path = p,
+                                color = col,
+                                style = Stroke(width = (if (compacto) 2.dp else 2.6.dp).toPx(), cap = StrokeCap.Round),
+                            )
+                        }
                     }
                 }
-            } else {
-                val canvasBg = if (oscura) Color(0xFF050505) else Color(0xFFF6F0DD)
-                val dotColor = if (oscura) Color(0xFF282828) else Color(0xFFDDD5BC)
-                val ink = Color(0xFF1D2520)
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(canvasBg),
-                ) {
-                    // Patrón sutil de puntos
-                    val step = 11.dp.toPx()
-                    var y = step / 2f
-                    while (y < size.height) {
-                        var x = step / 2f
-                        while (x < size.width) {
-                            drawCircle(color = dotColor, radius = 1.dp.toPx(), center = Offset(x, y))
-                            x += step
+                TipoDisenoPreview.RETRO -> {
+                    val canvasBg = if (oscura) Color(0xFF050505) else Color(0xFFF6F0DD)
+                    val dotColor = if (oscura) Color(0xFF282828) else Color(0xFFDDD5BC)
+                    val ink = Color(0xFF1D2520)
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(canvasBg),
+                    ) {
+                        val step = (if (compacto) 8.5.dp else 11.dp).toPx()
+                        var y = step / 2f
+                        while (y < size.height) {
+                            var x = step / 2f
+                            while (x < size.width) {
+                                drawCircle(color = dotColor, radius = 0.9.dp.toPx(), center = Offset(x, y))
+                                x += step
+                            }
+                            y += step
                         }
-                        y += step
-                    }
-                    val strokeW = 2.dp.toPx()
-                    val r = 8.dp.toPx()
+                        val strokeW = (if (compacto) 1.5.dp else 2.dp).toPx()
+                        val r = (if (compacto) 6.dp else 8.dp).toPx()
 
-                    // Tarjeta lila con barras
-                    val lx = size.width * 0.14f
-                    val ly = size.height * 0.22f
-                    val lw = size.width * 0.48f
-                    val lh = size.height * 0.60f
-                    drawRoundRect(
-                        color = if (oscura) Color(0xFF363636) else ink,
-                        topLeft = Offset(lx + 2.dp.toPx(), ly + 2.5.dp.toPx()),
-                        size = Size(lw, lh),
-                        cornerRadius = CornerRadius(r, r),
-                    )
-                    drawRoundRect(
-                        color = Color(0xFFD9CEFF),
-                        topLeft = Offset(lx, ly),
-                        size = Size(lw, lh),
-                        cornerRadius = CornerRadius(r, r),
-                    )
-                    drawRoundRect(
-                        color = ink,
-                        topLeft = Offset(lx, ly),
-                        size = Size(lw, lh),
-                        cornerRadius = CornerRadius(r, r),
-                        style = Stroke(width = strokeW),
-                    )
-                    // 3 barras dentro de la tarjeta lila
-                    val barW = 4.dp.toPx()
-                    val barBaseY = ly + lh * 0.80f
-                    listOf(0.24f to 0.25f, 0.42f to 0.48f, 0.60f to 0.34f).forEach { (fx, fh) ->
+                        val lx = size.width * 0.14f
+                        val ly = size.height * 0.22f
+                        val lw = size.width * 0.48f
+                        val lh = size.height * 0.60f
+                        drawRoundRect(
+                            color = if (oscura) Color(0xFF363636) else ink,
+                            topLeft = Offset(lx + 1.8.dp.toPx(), ly + 2.dp.toPx()),
+                            size = Size(lw, lh),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        drawRoundRect(
+                            color = Color(0xFFD9CEFF),
+                            topLeft = Offset(lx, ly),
+                            size = Size(lw, lh),
+                            cornerRadius = CornerRadius(r, r),
+                        )
                         drawRoundRect(
                             color = ink,
-                            topLeft = Offset(lx + lw * fx, barBaseY - lh * fh),
-                            size = Size(barW, lh * fh),
-                            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
+                            topLeft = Offset(lx, ly),
+                            size = Size(lw, lh),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(width = strokeW),
+                        )
+                        val barW = (if (compacto) 3.dp else 4.dp).toPx()
+                        val barBaseY = ly + lh * 0.80f
+                        listOf(0.24f to 0.25f, 0.42f to 0.48f, 0.60f to 0.34f).forEach { (fx, fh) ->
+                            drawRoundRect(
+                                color = ink,
+                                topLeft = Offset(lx + lw * fx, barBaseY - lh * fh),
+                                size = Size(barW, lh * fh),
+                                cornerRadius = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx()),
+                            )
+                        }
+
+                        val ox = size.width * 0.50f
+                        val oy = size.height * 0.30f
+                        val ow = size.width * 0.36f
+                        val oh = size.height * 0.52f
+                        drawRoundRect(
+                            color = if (oscura) Color(0xFF363636) else ink,
+                            topLeft = Offset(ox + 1.8.dp.toPx(), oy + 2.dp.toPx()),
+                            size = Size(ow, oh),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        drawRoundRect(
+                            color = Color(0xFFF7A56D),
+                            topLeft = Offset(ox, oy),
+                            size = Size(ow, oh),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        drawRoundRect(
+                            color = ink,
+                            topLeft = Offset(ox, oy),
+                            size = Size(ow, oh),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(width = strokeW),
+                        )
+                        val cx = ox + ow / 2f
+                        val cy = oy + oh / 2f
+                        val arm = (if (compacto) 4.dp else 5.5.dp).toPx()
+                        drawLine(ink, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = strokeW, cap = StrokeCap.Round)
+                        drawLine(ink, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = strokeW, cap = StrokeCap.Round)
+
+                        val tx = size.width * 0.60f
+                        val ty = size.height * 0.16f
+                        val tw = size.width * 0.28f
+                        val th = size.height * 0.20f
+                        drawRoundRect(
+                            color = Color(0xFFD9F369),
+                            topLeft = Offset(tx, ty),
+                            size = Size(tw, th),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        )
+                        drawRoundRect(
+                            color = ink,
+                            topLeft = Offset(tx, ty),
+                            size = Size(tw, th),
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                            style = Stroke(width = strokeW),
                         )
                     }
-
-                    // Tarjeta naranja con "+"
-                    val ox = size.width * 0.50f
-                    val oy = size.height * 0.30f
-                    val ow = size.width * 0.36f
-                    val oh = size.height * 0.52f
-                    drawRoundRect(
-                        color = if (oscura) Color(0xFF363636) else ink,
-                        topLeft = Offset(ox + 2.dp.toPx(), oy + 2.5.dp.toPx()),
-                        size = Size(ow, oh),
-                        cornerRadius = CornerRadius(r, r),
+                }
+                TipoDisenoPreview.DIARIO -> {
+                    val papel = if (oscura) Color(0xFF181614) else Color(0xFFE7E3D8)
+                    val tinta = if (oscura) Color(0xFFF7EFE2) else Color(0xFF171310)
+                    val bermellon = if (oscura) Color(0xFFFF6B5B) else Color(0xFFD93829)
+                    val ocre = if (oscura) Color(0xFFFFC247) else Color(0xFFD98E04)
+                    val esmeralda = if (oscura) Color(0xFF45D49B) else Color(0xFF147D54)
+                    val cobalto = if (oscura) Color(0xFF6EA8FF) else Color(0xFF1E56C5)
+                    val esmBg = if (oscura) Color(0xFF173428) else Color(0xFFD6F4E7)
+                    val cobBg = if (oscura) Color(0xFF1B2B44) else Color(0xFFDCE8FF)
+                    Canvas(modifier = Modifier.fillMaxSize().background(papel)) {
+                        val mx = size.width * 0.09f
+                        // Regla superior de periódico (grueso sobre fino)
+                        drawLine(tinta.copy(alpha = 0.7f), Offset(mx, size.height * 0.07f), Offset(size.width - mx, size.height * 0.07f), 1.5.dp.toPx())
+                        // Bandera bermellón de cabecera (3.dp)
+                        drawRoundRect(
+                            bermellon,
+                            topLeft = Offset(mx, size.height * 0.12f),
+                            size = Size(size.width * 0.25f, size.height * 0.09f),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                        )
+                        // Barra CMYK de registro + filete
+                        val regY = size.height * 0.25f
+                        val segW = (size.width - mx * 2f - 4.5.dp.toPx()) / 4f
+                        val gap = 1.5.dp.toPx()
+                        val cols = listOf(bermellon, ocre, esmeralda, cobalto)
+                        cols.forEachIndexed { idx, col ->
+                            drawRoundRect(
+                                col,
+                                topLeft = Offset(mx + idx * (segW + gap), regY),
+                                size = Size(segW, 2.dp.toPx()),
+                                cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),
+                            )
+                        }
+                        drawLine(
+                            tinta.copy(alpha = 0.45f),
+                            Offset(mx, regY + 4.dp.toPx()),
+                            Offset(size.width - mx, regY + 4.dp.toPx()),
+                            strokeWidth = 0.8.dp.toPx(),
+                        )
+                        // Dos recortes con banda de color y sombra punteada
+                        val cardY = size.height * 0.69f
+                        val cardH = size.height * 0.21f
+                        val cardW = (size.width - mx * 2f - 6.dp.toPx()) / 2f
+                        val cr = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        val sh = 2.dp.toPx()
+                        drawRoundRect(tinta.copy(alpha = 0.22f), Offset(mx + sh, cardY + sh), Size(cardW, cardH), cr)
+                        drawRoundRect(esmBg, Offset(mx, cardY), Size(cardW, cardH), cr)
+                        drawRoundRect(esmeralda, Offset(mx, cardY), Size(cardW, 3.dp.toPx()), cr)
+                        drawRoundRect(tinta.copy(alpha = 0.22f), Offset(mx + cardW + 6.dp.toPx() + sh, cardY + sh), Size(cardW, cardH), cr)
+                        drawRoundRect(cobBg, Offset(mx + cardW + 6.dp.toPx(), cardY), Size(cardW, cardH), cr)
+                        drawRoundRect(cobalto, Offset(mx + cardW + 6.dp.toPx(), cardY), Size(cardW, 3.dp.toPx()), cr)
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center),
+                        color = tinta,
+                        fontSize = if (compacto) 14.sp else 19.sp,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Black,
                     )
-                    drawRoundRect(
-                        color = Color(0xFFF7A56D),
-                        topLeft = Offset(ox, oy),
-                        size = Size(ow, oh),
-                        cornerRadius = CornerRadius(r, r),
+                }
+                TipoDisenoPreview.TICKET -> {
+                    val fondo = if (oscura) Color(0xFF14161A) else Color(0xFFE4E7EC)
+                    val papel = if (oscura) Color(0xFF23262D) else Color(0xFFFFFDF7)
+                    val tinta = if (oscura) Color(0xFFF3F4F6) else Color(0xFF18181B)
+                    Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
+                        val left = size.width * 0.14f
+                        val right = size.width * 0.86f
+                        val top = size.height * 0.10f
+                        val bottom = size.height * 0.90f
+                        val dientes = 9
+                        val paso = (right - left) / dientes
+                        val dienteH = 3.dp.toPx()
+                        val ruta = Path().apply {
+                            moveTo(left, top + dienteH)
+                            for (i in 0 until dientes) {
+                                lineTo(left + (i + 0.5f) * paso, top)
+                                lineTo(left + (i + 1) * paso, top + dienteH)
+                            }
+                            lineTo(right, bottom - dienteH)
+                            for (i in dientes - 1 downTo 0) {
+                                lineTo(left + (i + 0.5f) * paso, bottom)
+                                lineTo(left + i * paso, bottom - dienteH)
+                            }
+                            close()
+                        }
+                        drawPath(ruta, papel)
+                        val dashY = size.height * 0.28f
+                        var dx = left + 5.dp.toPx()
+                        while (dx < right - 5.dp.toPx()) {
+                            drawLine(tinta.copy(alpha = 0.35f), Offset(dx, dashY), Offset(dx + 3.dp.toPx(), dashY), strokeWidth = 1.dp.toPx())
+                            dx += 5.5.dp.toPx()
+                        }
+                        val barTop = size.height * 0.67f
+                        val barH = size.height * 0.14f
+                        var bx = left + (right - left) * 0.16f
+                        val pesos = floatArrayOf(1.2f, 2.2f, 1.0f, 1.8f, 1.0f, 2.5f, 1.1f, 1.6f, 2.1f, 1.0f, 1.8f)
+                        for (w in pesos) {
+                            if (bx + w.dp.toPx() > right - (right - left) * 0.14f) break
+                            drawRect(tinta.copy(alpha = 0.78f), topLeft = Offset(bx, barTop), size = Size(w.dp.toPx(), barH))
+                            bx += (w + 1.8f).dp.toPx()
+                        }
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-2).dp),
+                        color = tinta,
+                        fontSize = if (compacto) 13.sp else 17.sp,
+                        fontFamily = LocalMonoFont.current,
+                        fontWeight = FontWeight.Bold,
                     )
-                    drawRoundRect(
-                        color = ink,
-                        topLeft = Offset(ox, oy),
-                        size = Size(ow, oh),
-                        cornerRadius = CornerRadius(r, r),
-                        style = Stroke(width = strokeW),
+                }
+                TipoDisenoPreview.ARCADE -> {
+                    val fondo = if (oscura) Color(0xFF120E29) else Color(0xFFCADC9F)
+                    val marco = if (oscura) Color(0xFFFF4D8D) else Color(0xFF0F380F)
+                    val digitos = if (oscura) Color(0xFF3CF2FF) else Color(0xFF0F380F)
+                    val acento = if (oscura) Color(0xFFFFE66D) else Color(0xFF306230)
+                    Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
+                        val pad = size.width * 0.10f
+                        drawRect(marco, topLeft = Offset(pad, pad), size = Size(size.width - pad * 2, size.height - pad * 2), style = Stroke(width = 2.dp.toPx()))
+                        var sy = pad + 4.dp.toPx()
+                        while (sy < size.height - pad) {
+                            drawLine(marco.copy(alpha = 0.10f), Offset(pad, sy), Offset(size.width - pad, sy), strokeWidth = 1.dp.toPx())
+                            sy += 4.dp.toPx()
+                        }
+                        drawCircle(marco, radius = 3.2.dp.toPx(), center = Offset(size.width * 0.74f, size.height * 0.76f))
+                        drawCircle(acento, radius = 3.2.dp.toPx(), center = Offset(size.width * 0.83f, size.height * 0.70f))
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center),
+                        color = digitos,
+                        fontSize = if (compacto) 13.5.sp else 18.sp,
+                        fontFamily = LocalMonoFont.current,
+                        fontWeight = FontWeight.ExtraBold,
                     )
-                    val cx = ox + ow / 2f
-                    val cy = oy + oh / 2f
-                    val arm = 5.5.dp.toPx()
-                    drawLine(ink, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round)
-                    drawLine(ink, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round)
-
-                    // Pestaña lima superior derecha
-                    val tx = size.width * 0.60f
-                    val ty = size.height * 0.16f
-                    val tw = size.width * 0.28f
-                    val th = size.height * 0.20f
-                    drawRoundRect(
-                        color = Color(0xFFD9F369),
-                        topLeft = Offset(tx, ty),
-                        size = Size(tw, th),
-                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                }
+                TipoDisenoPreview.PLANO -> {
+                    val fondo = if (oscura) Color(0xFF0B2459) else Color(0xFF1448A8)
+                    val trazo = Color(0xFFEAF2FF)
+                    Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
+                        val paso = (if (compacto) 9.dp else 12.dp).toPx()
+                        var x = paso
+                        while (x < size.width) {
+                            drawLine(trazo.copy(alpha = 0.16f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 0.7.dp.toPx())
+                            x += paso
+                        }
+                        var y = paso
+                        while (y < size.height) {
+                            drawLine(trazo.copy(alpha = 0.16f), Offset(0f, y), Offset(size.width, y), strokeWidth = 0.7.dp.toPx())
+                            y += paso
+                        }
+                        val mx = size.width * 0.12f
+                        val my = size.height * 0.16f
+                        drawRect(trazo.copy(alpha = 0.75f), topLeft = Offset(mx, my), size = Size(size.width - mx * 2, size.height - my * 2), style = Stroke(width = 1.1.dp.toPx()))
+                        val cruz = 3.dp.toPx()
+                        listOf(Offset(mx, my), Offset(size.width - mx, my), Offset(mx, size.height - my), Offset(size.width - mx, size.height - my)).forEach { p ->
+                            drawLine(trazo, Offset(p.x - cruz, p.y), Offset(p.x + cruz, p.y), strokeWidth = 1.2.dp.toPx())
+                            drawLine(trazo, Offset(p.x, p.y - cruz), Offset(p.x, p.y + cruz), strokeWidth = 1.2.dp.toPx())
+                        }
+                        val cotaY = size.height * 0.75f
+                        drawLine(trazo.copy(alpha = 0.8f), Offset(size.width * 0.24f, cotaY), Offset(size.width * 0.76f, cotaY), strokeWidth = 1.dp.toPx())
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-3).dp),
+                        color = trazo,
+                        fontSize = if (compacto) 13.sp else 17.sp,
+                        fontFamily = LocalMonoFont.current,
+                        fontWeight = FontWeight.Bold,
                     )
-                    drawRoundRect(
-                        color = ink,
-                        topLeft = Offset(tx, ty),
-                        size = Size(tw, th),
-                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
-                        style = Stroke(width = strokeW),
+                }
+                TipoDisenoPreview.TERMINAL -> {
+                    val fondo = if (oscura) Color(0xFF282C34) else Color(0xFFFAFAFA)
+                    val barra = if (oscura) Color(0xFF21252B) else Color(0xFFEAEAEB)
+                    val linea = if (oscura) Color(0xFF3A3F4B) else Color(0xFFCFD2D9)
+                    val azul = if (oscura) Color(0xFF61AFEF) else Color(0xFF4078F2)
+                    val purpura = if (oscura) Color(0xFFC678DD) else Color(0xFFA626A4)
+                    val oro = if (oscura) Color(0xFFE5C07B) else Color(0xFFC18401)
+                    val digitos = if (oscura) Color(0xFFDCDFE4) else Color(0xFF24272E)
+                    Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
+                        val tabH = size.height * 0.22f
+                        drawRect(barra, topLeft = Offset.Zero, size = Size(size.width, tabH))
+                        drawRect(fondo, topLeft = Offset.Zero, size = Size(size.width * 0.44f, tabH))
+                        drawRect(azul, topLeft = Offset.Zero, size = Size(size.width * 0.44f, 2.dp.toPx()))
+                        drawLine(linea, Offset(0f, tabH), Offset(size.width, tabH), strokeWidth = 1.dp.toPx())
+                        drawLine(purpura, Offset(size.width * 0.16f, size.height * 0.74f), Offset(size.width * 0.44f, size.height * 0.74f), strokeWidth = 2.dp.toPx())
+                        drawLine(oro, Offset(size.width * 0.48f, size.height * 0.74f), Offset(size.width * 0.74f, size.height * 0.74f), strokeWidth = 2.dp.toPx())
+                        drawLine(azul, Offset(size.width * 0.16f, size.height * 0.85f), Offset(size.width * 0.58f, size.height * 0.85f), strokeWidth = 2.dp.toPx())
+                    }
+                    Text(
+                        "8.42",
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-2).dp),
+                        color = digitos,
+                        fontSize = if (compacto) 12.5.sp else 16.sp,
+                        fontFamily = LocalMonoFont.current,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -1078,16 +1400,21 @@ private fun DisenoPreviewCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .alpha(if (opcion.disponible) 1f else 0.58f)
+                .padding(horizontal = if (compacto) 7.dp else 10.dp, vertical = if (compacto) 7.dp else 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = titulo,
+                text = opcion.titulo,
                 color = tema.texto,
-                fontSize = 14.sp,
+                fontSize = if (compacto) 11.5.sp else 14.sp,
                 fontWeight = if (seleccionada || retro) FontWeight.ExtraBold else FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(4.dp))
             val checkFill = when {
                 !seleccionada -> Color.Transparent
                 retro && tema.esOscuro -> tema.retroLima
@@ -1100,19 +1427,25 @@ private fun DisenoPreviewCard(
                 retro -> Color(0xFFFFFBEE)
                 else -> tema.textoSobreAcento
             }
+            val indicadorSize = if (compacto) 16.dp else 20.dp
             Box(
                 modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
+                    .size(indicadorSize)
+                    .clip(if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape)
                     .background(checkFill)
                     .then(
-                        if (!seleccionada) Modifier.border(1.6.dp, tema.bordeBrutal.copy(alpha = 0.8f), CircleShape)
-                        else Modifier,
+                        if (!seleccionada) {
+                            Modifier.border(
+                                if (compacto) 1.3.dp else 1.6.dp,
+                                if (tema.esTerminal) tema.linea else tema.bordeBrutal.copy(alpha = if (opcion.disponible) 0.8f else 0.4f),
+                                if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape,
+                            )
+                        } else Modifier,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (seleccionada) {
-                    Icon(AppIcons.Check, null, tint = checkTint, modifier = Modifier.size(12.dp))
+                    Icon(AppIcons.Check, null, tint = checkTint, modifier = Modifier.size(if (compacto) 10.dp else 12.dp))
                 }
             }
         }
@@ -1222,6 +1555,60 @@ private fun FilaToggleAdaptive(
 @Composable
 private fun SelectorVarianteTema(titulo: String, actual: TemaRetro, onSelect: (TemaRetro) -> Unit) {
     val tema = LocalTemaApp.current
+    if (tema.esTerminal) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(titulo, color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .background(tema.superficie)
+                    .border(1.dp, tema.linea),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(TemaRetro.CLARO, TemaRetro.OSCURO, TemaRetro.SISTEMA).forEachIndexed { idx, opcion ->
+                    if (idx > 0) {
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(tema.terminalDivisorSuave))
+                    }
+                    val activo = actual == opcion
+                    val nombre = when (opcion) {
+                        TemaRetro.CLARO -> nombreTema(TemaApp.CLARO)
+                        TemaRetro.OSCURO -> nombreTema(TemaApp.OSCURO)
+                        TemaRetro.SISTEMA -> textoApp(R.string.base_idioma_sistema, "Sistema")
+                    }
+                    val tinta = if (activo) tema.acento else tema.textoSecundario
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(if (activo) tema.fondo else tema.superficie)
+                            .drawBehind {
+                                if (activo) {
+                                    drawRect(color = tema.acento, size = Size(size.width, 2.dp.toPx()))
+                                }
+                            }
+                            .selectable(selected = activo, role = Role.RadioButton) { onSelect(opcion) }
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = nombre,
+                            color = tinta,
+                            textAlign = TextAlign.Center,
+                            fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     val forma = RoundedCornerShape(9.dp)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -1382,6 +1769,12 @@ internal fun EncabezadoAjustes(titulo: String, tono: Color, colorRetro: Color) {
             fontFamily = tema.familiaTitulos,
         )
         tema.esRetro -> AdaptiveSectionHeader(titulo, retroContainerColor = colorRetro)
+        tema.esTerminal -> TerminalPaneHeader(titulo, acento = tono)
+        tema.esDiario -> DiarioEncabezadoSeccion(
+            titulo = titulo,
+            colorAcento = tono,
+            colorTextoTab = if (tono == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
+        )
         else -> Text(
             titulo.uppercase(),
             modifier = Modifier.padding(start = 20.dp),
@@ -1415,6 +1808,10 @@ private fun DivisorAdaptive() {
     val tema = LocalTemaApp.current
     if (tema.esPlumon) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(5.dp).trazoPlumon(tema.linea, 1.35.dp))
+    } else if (tema.esTerminal) {
+        HorizontalDivider(color = tema.terminalDivisorSuave)
+    } else if (tema.esDiario) {
+        HorizontalDivider(color = tema.diarioReglaSuave, modifier = Modifier.padding(horizontal = 16.dp))
     } else {
         HorizontalDivider(
             color = tema.linea.copy(alpha = if (tema.esHorizonte) .32f else .6f),

@@ -211,6 +211,10 @@ data class AjustesConfig(
     val temaPlumon: TemaRetro = TemaRetro.SISTEMA,
     val modoHorizonte: Boolean = false,
     val temaHorizonte: TemaRetro = TemaRetro.SISTEMA,
+    val modoTerminal: Boolean = false,
+    val temaTerminal: TemaRetro = TemaRetro.SISTEMA,
+    val modoDiario: Boolean = false,
+    val temaDiario: TemaRetro = TemaRetro.SISTEMA,
     val temaRetro: TemaRetro = TemaRetro.SISTEMA,
     // Temas del modo Normal
     val temaDelSistema: Boolean = true,
@@ -241,6 +245,10 @@ data class AjustesConfig(
         const val KEY_TEMA_PLUMON = "variantePlumon"
         const val KEY_MODO_HORIZONTE = "modoHorizonte"
         const val KEY_TEMA_HORIZONTE = "varianteHorizonte"
+        const val KEY_MODO_TERMINAL = "modoTerminal"
+        const val KEY_TEMA_TERMINAL = "varianteTerminal"
+        const val KEY_MODO_DIARIO = "modoDiario"
+        const val KEY_TEMA_DIARIO = "varianteDiario"
         const val KEY_TEMA_RETRO = "temaRetro"
         const val KEY_TEMA_APP = "temaApp"
         const val KEY_TEMA_SISTEMA = "temaDelSistema"

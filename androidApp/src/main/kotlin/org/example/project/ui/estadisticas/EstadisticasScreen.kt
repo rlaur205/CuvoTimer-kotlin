@@ -121,7 +121,7 @@ private data class DetallePromedioState(
     val esRecord: Boolean = false,
 )
 
-private data class MetricaItem(
+internal data class MetricaItem(
     val titulo: String,
     val valor: String,
     val valueColor: Color? = null,
@@ -229,6 +229,33 @@ fun EstadisticasScreen(
         modifier = modifier
             .fillMaxSize(),
     ) {
+        if (tema.esTerminal) {
+            TerminalEstadisticasScreen(
+                tiempos = tiempos,
+                nombreSesion = nombreSesion,
+                categoriaSesion = categoriaSesion,
+                mejorStr = mejorStr,
+                peorStr = peorStr,
+                mediaStr = mediaStr,
+                promediosActuales = promediosActuales,
+                recordsMetricas = recordsMetricas,
+                modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
+            )
+        } else if (tema.esDiario) {
+            DiarioEstadisticasScreen(
+                tiempos = tiempos,
+                nombreSesion = nombreSesion,
+                categoriaSesion = categoriaSesion,
+                mejorStr = mejorStr,
+                peorStr = peorStr,
+                mediaStr = mediaStr,
+                promediosActuales = promediosActuales,
+                recordsMetricas = recordsMetricas,
+                modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
+            )
+        } else {
         if (retro) {
             Row(
                 modifier = Modifier
@@ -320,6 +347,7 @@ fun EstadisticasScreen(
                 dockContentPadding = dockContentPadding,
             )
         }
+        }
     }
 
     val hoja = detalleHoja
@@ -329,7 +357,18 @@ fun EstadisticasScreen(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
             containerColor = if (retro) tema.fondo else tema.superficie,
             contentColor = tema.texto,
-            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            shape = RoundedCornerShape(
+                topStart = when {
+                    tema.esTerminal -> 0.dp
+                    tema.esDiario -> 12.dp
+                    else -> 26.dp
+                },
+                topEnd = when {
+                    tema.esTerminal -> 0.dp
+                    tema.esDiario -> 12.dp
+                    else -> 26.dp
+                },
+            ),
             dragHandle = {
                 BottomSheetDefaults.DragHandle(
                     color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
@@ -933,6 +972,15 @@ private fun DetalleTiemposPromedioContent(
                     letterSpacing = (-0.5).sp,
                     maxLines = 1,
                 )
+            } else if (tema.esTerminal) {
+                Text(
+                    text = titulo.uppercase(),
+                    color = tema.acento,
+                    fontFamily = LocalMonoFont.current,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
             } else {
                 Text(
                     text = titulo,
@@ -1027,7 +1075,7 @@ private fun ExtremoPromedioBadge(
         }
     } else {
         val accent = if (esMejor) tema.colorMejor else tema.colorPeligro
-        val shape = RoundedCornerShape(9.dp)
+        val shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else 9.dp)
         Box(
             modifier = Modifier
                 .clip(shape)
@@ -1039,6 +1087,7 @@ private fun ExtremoPromedioBadge(
             Text(
                 text = texto,
                 style = TextStyle(
+                    fontFamily = if (tema.esTerminal) LocalMonoFont.current else androidx.compose.ui.text.font.FontFamily.Default,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     fontFeatureSettings = "tnum",

@@ -43,6 +43,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.recortePrensaDiario
 import androidx.compose.ui.unit.sp
 import org.example.project.model.CompetenciaSimulada
 import org.example.project.model.ConfiguracionCompetencia
@@ -51,7 +57,9 @@ import org.example.project.model.textoMarcaCompetencia
 import org.example.project.platform.fechaHistorial
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.icons.AppIcons
+import org.example.project.ui.components.AdaptiveEmptyState
 import org.example.project.ui.components.BrutalCard
+import org.example.project.ui.terminal.terminalOro
 
 @Composable
 fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar: (String) -> Unit, onRepetir: (ConfiguracionCompetencia) -> Unit, modifier: Modifier = Modifier) {
@@ -72,14 +80,22 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
             }
         }
         if (historial.isEmpty()) item {
-            val vacio: @Composable () -> Unit = {
-                Column(Modifier.fillMaxWidth().then(if (tema.esRetro) Modifier.padding(20.dp) else Modifier.heightIn(min = 250.dp).padding(horizontal = 20.dp, vertical = 48.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tema.esRetro) 6.dp else 12.dp)) {
-                    Icon(AppIcons.Trophy, contentDescription = null, tint = tema.textoSecundario, modifier = Modifier.size(if (tema.esRetro) 32.dp else 44.dp))
-                    Text(textoApp(R.string.competir_936c39d93c, "Sin competencias"), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = if (tema.esRetro) 16.sp else 20.sp)
-                    Text(textoApp(R.string.competir_90da9e1d6b, "Inicia una competencia para verla aquí."), color = if (tema.esRetro) tema.textoSecundario else tema.texto, style = if (tema.esRetro) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            if (tema.esTerminal || tema.esDiario) {
+                AdaptiveEmptyState(
+                    icon = AppIcons.Trophy,
+                    titulo = textoApp(R.string.competir_936c39d93c, "Sin competencias"),
+                    descripcion = textoApp(R.string.competir_90da9e1d6b, "Inicia una competencia para verla aquí."),
+                )
+            } else {
+                val vacio: @Composable () -> Unit = {
+                    Column(Modifier.fillMaxWidth().then(if (tema.esRetro) Modifier.padding(20.dp) else Modifier.heightIn(min = 250.dp).padding(horizontal = 20.dp, vertical = 48.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tema.esRetro) 6.dp else 12.dp)) {
+                        Icon(AppIcons.Trophy, contentDescription = null, tint = tema.textoSecundario, modifier = Modifier.size(if (tema.esRetro) 32.dp else 44.dp))
+                        Text(textoApp(R.string.competir_936c39d93c, "Sin competencias"), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = if (tema.esRetro) 16.sp else 20.sp)
+                        Text(textoApp(R.string.competir_90da9e1d6b, "Inicia una competencia para verla aquí."), color = if (tema.esRetro) tema.textoSecundario else tema.texto, style = if (tema.esRetro) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    }
                 }
+                if (tema.esRetro) BrutalCard(radius = 14.dp) { vacio() } else vacio()
             }
-            if (tema.esRetro) BrutalCard(radius = 14.dp) { vacio() } else vacio()
         }
         items(historial, key = { it.id }) { competencia ->
             var desplazamiento by remember(competencia.id) { mutableFloatStateOf(0f) }
@@ -110,12 +126,43 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                                 else -> tema.retroLila
                             }
                             val colorEstado = when (competencia.resultado) {
-                                ResultadoCompetencia.CAMPEON -> if (tema.esOscuro) Color(0xFF81D99A) else Color(0xFF176C36)
-                                ResultadoCompetencia.ELIMINADO -> if (tema.esOscuro) Color(0xFFFFB4AB) else Color(0xFF9C241C)
-                                else -> tema.textoSecundario
+                                ResultadoCompetencia.CAMPEON -> if (tema.esTerminal) tema.colorMejor else if (tema.esDiario) tema.diarioEsmeralda else if (tema.esOscuro) Color(0xFF81D99A) else Color(0xFF176C36)
+                                ResultadoCompetencia.ELIMINADO -> if (tema.esTerminal) tema.colorPeligro else if (tema.esDiario) tema.diarioBermellon else if (tema.esOscuro) Color(0xFFFFB4AB) else Color(0xFF9C241C)
+                                else -> if (tema.esTerminal) tema.terminalOro else if (tema.esDiario) tema.diarioOcre else tema.textoSecundario
                             }
-                            val fondoEstado = if (tema.esRetro) fondo else colorEstado.copy(alpha = 0.16f).compositeOver(tema.superficie)
-                            Text(estado, Modifier.background(fondoEstado, if (tema.esRetro) RoundedCornerShape(5.dp) else RoundedCornerShape(percent = 50)).then(if (tema.esRetro) Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(5.dp)) else Modifier).padding(horizontal = 6.dp, vertical = 2.dp), color = if (tema.esRetro) tema.retroTintaOscura else colorEstado, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, maxLines = 1)
+                            val fondoEstado = when {
+                                tema.esRetro -> fondo
+                                tema.esDiario -> colorEstado
+                                else -> colorEstado.copy(alpha = 0.16f).compositeOver(tema.superficie)
+                            }
+                            val badgeShape = when {
+                                tema.esTerminal -> RoundedCornerShape(0.dp)
+                                tema.esRetro -> RoundedCornerShape(5.dp)
+                                tema.esDiario -> RoundedCornerShape(4.dp)
+                                else -> RoundedCornerShape(percent = 50)
+                            }
+                            Text(
+                                estado,
+                                Modifier
+                                    .background(fondoEstado, badgeShape)
+                                    .then(
+                                        when {
+                                            tema.esRetro -> Modifier.border(1.dp, tema.bordeBrutal, badgeShape)
+                                            tema.esTerminal -> Modifier.border(1.dp, colorEstado.copy(alpha = 0.6f), badgeShape)
+                                            else -> Modifier
+                                        },
+                                    )
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                color = when {
+                                    tema.esRetro -> tema.retroTintaOscura
+                                    tema.esDiario && colorEstado == tema.diarioOcre -> tema.diarioTextoSobreOcre
+                                    tema.esDiario -> tema.diarioTextoSobreTinta
+                                    else -> colorEstado
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                            )
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(fechaHistorial(competencia.fechaEpochMillis), Modifier.weight(1f), color = tema.textoSecundario, style = MaterialTheme.typography.bodySmall, fontFamily = if (tema.esRetro) FontFamily.Monospace else FontFamily.Default)
@@ -126,14 +173,23 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (tema.esRetro) {
                         BrutalCard(modifier = Modifier.weight(1f), radius = 14.dp, onClick = { seleccionId = competencia.id }) { contenido() }
+                    } else if (tema.esDiario) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .recortePrensaDiario(tema, radio = 6.dp, dobleFilete = false, sombraOffset = 2.5.dp)
+                                .clickable { seleccionId = competencia.id },
+                        ) { contenido() }
+                    } else if (tema.esTerminal) {
+                        Box(Modifier.weight(1f).background(tema.superficie).border(1.dp, tema.linea).clickable { seleccionId = competencia.id }) { contenido() }
                     } else {
                         Box(Modifier.weight(1f).background(tema.superficie, RoundedCornerShape(12.dp)).clickable { seleccionId = competencia.id }) { contenido() }
                     }
                     Icon(AppIcons.ChevronRight, contentDescription = null, tint = tema.textoSecundario, modifier = Modifier.size(20.dp))
                 }
                 if (revelarId == competencia.id) {
-                    IconButton(onClick = { eliminarId = competencia.id }, modifier = Modifier.padding(start = 8.dp).background(if (tema.esRetro) Color(0xFF922B21) else MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(if (tema.esRetro) 4.dp else 12.dp))) {
-                        Icon(AppIcons.Trash, contentDescription = textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), tint = if (tema.esRetro) Color.White else MaterialTheme.colorScheme.onErrorContainer)
+                    IconButton(onClick = { eliminarId = competencia.id }, modifier = Modifier.padding(start = 8.dp).background(if (tema.esRetro) Color(0xFF922B21) else if (tema.esTerminal || tema.esDiario) tema.colorPeligro else MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 4.dp else 12.dp))) {
+                        Icon(AppIcons.Trash, contentDescription = textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), tint = if (tema.esRetro || tema.esTerminal || tema.esDiario) Color.White else MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }
@@ -143,6 +199,7 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
     if (seleccion != null) {
         AlertDialog(
             onDismissRequest = { seleccionId = null },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             title = { Text(textoApp(R.string.competir_0570706989, "Detalle de competencia"), color = tema.texto) },
             text = {
@@ -163,6 +220,7 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
     if (eliminarId != null) {
         AlertDialog(
             onDismissRequest = { eliminarId = null },
+            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             title = { Text(textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), color = tema.texto) },
             text = { Text(textoApp(R.string.competir_8ac1088317, "¿Eliminar esta competencia del historial?"), color = tema.texto) },

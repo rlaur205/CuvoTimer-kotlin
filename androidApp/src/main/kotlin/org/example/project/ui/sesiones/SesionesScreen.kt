@@ -8,6 +8,7 @@ import org.example.project.ui.components.EncabezadoClasico
 import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.tituloCriterio
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontFamily
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -82,8 +83,25 @@ import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.components.rememberBrutalPressOffset
+import org.example.project.ui.diario.DiarioEtiquetaImpresa
+import org.example.project.ui.diario.DiarioSelloPrensa
+import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.diario.diarioBermellon
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioEsmeraldaFondo
+import org.example.project.ui.diario.diarioOcre
+import org.example.project.ui.diario.diarioParAcento
+import org.example.project.ui.diario.diarioTextoSobreOcre
+import org.example.project.ui.diario.diarioTextoSobreTinta
+import org.example.project.ui.diario.fondoPapelDiario
+import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.icons.IconoPuzzle
+import org.example.project.ui.terminal.TerminalToolbarButton
+import org.example.project.ui.terminal.TerminalTopTabBar
+import org.example.project.ui.terminal.terminalDivisorSuave
+import org.example.project.ui.terminal.terminalElevado
+import org.example.project.ui.terminal.terminalOro
 
 @Composable
 fun SesionesScreen(
@@ -104,7 +122,8 @@ fun SesionesScreen(
 
     Column(
         modifier = modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier),
     ) {
         if (retro) {
             Row(
@@ -179,6 +198,51 @@ fun SesionesScreen(
                     modifier = if (tema.esPlumon) Modifier.size(45.dp).marcoPlumon(azulPlumon, 2.8.dp, 12.dp)
                     else Modifier.clip(RoundedCornerShape(10.dp)).background(tema.acento))
             }
+        } else if (tema.esTerminal) {
+            TerminalTopTabBar(
+                titulo = textoApp(R.string.practica_sesiones_c2c4a, "Sesiones"),
+                badge = "${sesiones.size}",
+                badgeColor = tema.terminalOro,
+                trailing = {
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
+                        tint = tema.terminalOro,
+                    )
+                    Box(Modifier.width(1.dp).height(46.dp).background(tema.linea))
+                    TerminalToolbarButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                        onClick = { mostrarCrear = true },
+                        tint = tema.acento,
+                    )
+                },
+            )
+        } else if (tema.esDiario) {
+            DiarioTopMasthead(
+                titulo = textoApp(R.string.practica_sesiones_c2c4a, "Sesiones"),
+                subtitulo = "${sesiones.size} ${textoApp(R.string.practica_sesiones_c2c4a, "Sesiones").lowercase()}",
+                trailing = {
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
+                        tint = tema.diarioOcre,
+                    )
+                    DiarioSelloPrensa(
+                        icon = AppIcons.Plus,
+                        contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                        tint = tema.diarioEsmeralda,
+                        fillColor = tema.diarioEsmeraldaFondo,
+                        onClick = { mostrarCrear = true },
+                    )
+                },
+            )
         } else {
             EncabezadoClasico(textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")) {
                 Row(
@@ -210,8 +274,12 @@ fun SesionesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding),
-            verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else 0.dp),
+            contentPadding = if (tema.esTerminal || tema.esDiario) {
+                PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding)
+            } else {
+                PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding)
+            },
+            verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else if (tema.esTerminal || tema.esDiario) 10.dp else 0.dp),
         ) {
             itemsIndexed(sesiones, key = { _, s -> s.id }) { index, sesion ->
                 val seleccionada = sesion.id == idSesionActual
@@ -224,6 +292,24 @@ fun SesionesScreen(
                     SesionRowRetroCard(
                         sesion = sesion,
                         seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                } else if (tema.esDiario) {
+                    SesionRowDiarioCard(
+                        sesion = sesion,
+                        indice = index,
+                        seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                } else if (tema.esTerminal) {
+                    SesionRowTerminal(
+                        sesion = sesion,
+                        seleccionada = seleccionada,
+                        ultima = index == sesiones.lastIndex,
                         onClick = { onSeleccionar(sesion) },
                         onLongClick = { sesionAEliminar = sesion },
                         modifier = itemAnim,
@@ -252,6 +338,7 @@ fun SesionesScreen(
         if (sesiones.size <= 1) {
             AlertDialog(
                 onDismissRequest = { sesionAEliminar = null },
+                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
@@ -266,6 +353,7 @@ fun SesionesScreen(
         } else {
             AlertDialog(
                 onDismissRequest = { sesionAEliminar = null },
+                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
@@ -515,6 +603,228 @@ private fun SesionRowNormalCard(
         }
         if (tema.esPlumon && !ultima) {
             Box(Modifier.fillMaxWidth().height(11.dp).divisorPlumon(tema.linea, sesion.id.hashCode()))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SesionRowTerminal(
+    sesion: Sesion,
+    seleccionada: Boolean,
+    ultima: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (seleccionada) tema.terminalElevado else tema.superficie)
+            .border(1.dp, if (seleccionada) tema.acento else tema.linea)
+            .drawBehind {
+                if (seleccionada) {
+                    drawRect(
+                        color = tema.acento,
+                        size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height),
+                    )
+                }
+            }
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(tema.fondo)
+                    .border(1.dp, if (seleccionada) tema.acento else tema.linea),
+                contentAlignment = Alignment.Center,
+            ) {
+                IconoPuzzle(
+                    categoria = sesion.categoria,
+                    size = 24.dp,
+                    tint = if (seleccionada) tema.acento else tema.terminalOro,
+                    multiplicadorTrazo = 1.3f,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = sesion.nombre,
+                    fontFamily = mono,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tema.texto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = sesion.categoria,
+                    fontFamily = mono,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (seleccionada) tema.acento else tema.terminalOro,
+                    maxLines = 1,
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "${sesion.tiempos.size}",
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = mono,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum, zero",
+                    ),
+                    color = if (seleccionada) tema.texto else tema.textoSecundario,
+                )
+                if (seleccionada) {
+                    Icon(
+                        imageVector = AppIcons.Check,
+                        contentDescription = textoApp(R.string.practica_sesion_actual_3ec3a, "Sesión actual"),
+                        tint = tema.colorMejor,
+                        modifier = Modifier.size(14.dp),
+                    )
+                } else {
+                    Text(
+                        text = textoApp(R.string.practica_solves_a3b22, "Solves"),
+                        fontFamily = mono,
+                        fontSize = 10.sp,
+                        color = tema.textoTerciario,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SesionRowDiarioCard(
+    sesion: Sesion,
+    indice: Int,
+    seleccionada: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val (acentoRotativo, fondoSuave) = tema.diarioParAcento(indice)
+    val acento = if (seleccionada) tema.diarioBermellon else acentoRotativo
+    val fondo = if (seleccionada) tema.superficie else fondoSuave
+    val textoBadge = if (acento == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .recortePrensaDiario(
+                tema = tema,
+                radio = 6.dp,
+                fondo = fondo,
+                colorBorde = if (seleccionada) tema.diarioBermellon else acento.copy(alpha = 0.65f),
+                colorTrama = (if (seleccionada) tema.diarioBermellon else acento).copy(alpha = 0.32f),
+                dobleFilete = false,
+                sombraOffset = if (seleccionada) 3.5.dp else 2.5.dp,
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(if (seleccionada) 5.dp else 3.5.dp)
+                .background(acento),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (seleccionada) tema.diarioBermellon else tema.superficie)
+                    .border(1.3.dp, acento.copy(alpha = 0.72f), RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                IconoPuzzle(
+                    categoria = sesion.categoria,
+                    size = 24.dp,
+                    tint = if (seleccionada) tema.diarioTextoSobreTinta else acento,
+                    multiplicadorTrazo = 1.3f,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = sesion.nombre,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Black,
+                    color = tema.texto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                DiarioEtiquetaImpresa(
+                    texto = sesion.categoria,
+                    colorFondo = acento,
+                    colorTexto = textoBadge,
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "${sesion.tiempos.size}",
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = if (seleccionada) tema.diarioBermellon else tema.texto,
+                )
+                if (seleccionada) {
+                    Icon(
+                        imageVector = AppIcons.Check,
+                        contentDescription = textoApp(R.string.practica_sesion_actual_3ec3a, "Sesión actual"),
+                        tint = tema.diarioEsmeralda,
+                        modifier = Modifier.size(16.dp),
+                    )
+                } else {
+                    Text(
+                        text = textoApp(R.string.practica_solves_a3b22, "Solves").uppercase(),
+                        fontFamily = mono,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.textoSecundario,
+                    )
+                }
+            }
         }
     }
 }

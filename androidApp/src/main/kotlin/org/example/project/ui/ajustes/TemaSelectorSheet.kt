@@ -77,9 +77,14 @@ fun TemaSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = if (retro) Modifier else Modifier.padding(horizontal = 8.dp),
-        shape = if (retro) BottomSheetDefaults.ExpandedShape else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        containerColor = tema.superficie,
+        modifier = if (retro || tema.esTerminal || tema.esDiario) Modifier else Modifier.padding(horizontal = 8.dp),
+        shape = when {
+            tema.esTerminal -> RoundedCornerShape(0.dp)
+            tema.esDiario -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+            retro -> BottomSheetDefaults.ExpandedShape
+            else -> RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        },
+        containerColor = if (tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
         TemaSelectorContent(
