@@ -3,11 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build": "esbuild index.js --bundle --minify --format=iife --target=chrome52 --outfile=../src/main/assets/scramble-engine/engine.js && esbuild fto-source.js --minify --target=chrome52 --outfile=../src/main/assets/scramble-engine/fto.js",
+    "build": "esbuild index.js --bundle --minify --legal-comments=linked --format=esm --target=chrome105 --outfile=../src/main/assets/scramble-engine/engine.js && esbuild node_modules/cubing/dist/lib/cubing/chunks/search-worker-entry.js --bundle --minify --legal-comments=linked --format=esm --target=chrome105 --outfile=../src/main/assets/scramble-engine/search-worker-entry.js",
     "build:viewer": "esbuild viewer.js --bundle --minify --legal-comments=linked --format=iife --target=chrome105 --outfile=../src/main/assets/scramble-viewer/viewer.js"
   },
   "dependencies": {
-    "@cubesmith/scrambler": "0.15.0",
     "cubing": "0.66.1"
   },
   "devDependencies": {

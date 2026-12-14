@@ -29,13 +29,12 @@ class ScrambleService(
 
     fun iniciar(categoria: String) {
         activar(categoria)
-        precargar("2x2")
     }
 
     fun activar(categoria: String) {
         synchronized(lock) {
             for ((nombre, cola) in colas) {
-                if (nombre != categoria && nombre != "2x2" && cola.generando) {
+                if (nombre != categoria && cola.generando) {
                     cola.revision++
                     cola.trabajo?.cancel()
                     cola.trabajo = null

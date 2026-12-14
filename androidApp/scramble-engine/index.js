@@ -1,15 +1,17 @@
-import { generateScramble } from "@cubesmith/scrambler";
+import { randomScrambleForEvent } from "cubing/scramble";
+import { setSearchDebug } from "cubing/search";
 
-// Called by the Android bridge once the packaged scripts have loaded.
-window.generarScramble = async (id, event) => {
-  try {
-    const moves = event === "fto"
-      ? globalThis.__generarFTO()
-      : (await generateScramble(event)).moves;
-    if (typeof moves !== "string" || !moves.trim()) throw new Error("Scramble vacío");
-    window.CuvoEngine.resultado(id, moves.replace(/\s+/g, " ").trim(), "");
-  } catch (error) {
-    window.CuvoEngine.resultado(id, "", String(error?.message || error));
-  }
-};
-window.CuvoEngine.listo();
+if (typeof window !== "undefined" && window.CuvoEngine) {
+  setSearchDebug({ scramblePrefetchLevel: "none" });
+
+  window.generarScramble = async (id, event) => {
+    try {
+      const moves = (await randomScrambleForEvent(event)).toString().replace(/\s+/g, " ").trim();
+      if (!moves) throw new Error("Scramble vacío");
+      window.CuvoEngine.resultado(id, moves, "");
+    } catch (error) {
+      window.CuvoEngine.resultado(id, "", String(error?.message || error));
+    }
+  };
+  window.CuvoEngine.listo();
+}

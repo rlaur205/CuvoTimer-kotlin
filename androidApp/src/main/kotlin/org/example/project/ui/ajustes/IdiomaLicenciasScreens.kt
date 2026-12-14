@@ -122,7 +122,7 @@ fun LicenciasSheet(onDismiss: () -> Unit) {
     val retro = LocalModoRetro.current
     val context = LocalContext.current
     val licencias = remember(context) {
-        listOf(R.raw.fto_solver_mit, R.raw.cubesmith_mit, R.raw.nunito_ofl, R.raw.jost_ofl, R.raw.barlow_ofl).map { recurso ->
+        listOf(R.raw.cubing_mpl2, R.raw.nunito_ofl, R.raw.jost_ofl, R.raw.barlow_ofl).map { recurso ->
             context.resources.openRawResource(recurso).bufferedReader().use { it.readText() }
         }
     }

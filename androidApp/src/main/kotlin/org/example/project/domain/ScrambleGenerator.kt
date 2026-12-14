@@ -1,5 +1,8 @@
 package org.example.project.domain
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 /** Genera mezclas locales. La generación suspende hasta que la mezcla esté disponible. */
 object ScrambleGenerator {
     private val eventos = mapOf(
@@ -23,5 +26,9 @@ object ScrambleGenerator {
     internal fun evento(categoria: String): String =
         requireNotNull(eventos[categoria]) { "Categoría de scramble desconocida: $categoria" }
 
-    suspend fun generar(categoria: String): String = ScrambleWebEngine.generar(evento(categoria))
+    suspend fun generar(categoria: String): String = when (categoria) {
+        "2x2" -> withContext(Dispatchers.Default) { NativeScramblers.generar2x2() }
+        "Skewb" -> withContext(Dispatchers.Default) { NativeScramblers.generarSkewb() }
+        else -> ScrambleWebEngine.generar(evento(categoria))
+    }
 }
