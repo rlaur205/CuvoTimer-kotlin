@@ -88,6 +88,16 @@ import org.example.project.ui.diario.DiarioSelloPrensa
 import org.example.project.ui.diario.DiarioTopMasthead
 import org.example.project.ui.diario.diarioBermellon
 import org.example.project.ui.diario.diarioCiruela
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.tarjetaBoletoPerforado
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketFucsia
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketNaranja
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.diario.diarioCobalto
 import org.example.project.ui.diario.diarioCobaltoFondo
 import org.example.project.ui.diario.diarioEsmeralda
@@ -1728,6 +1738,141 @@ fun AdaptiveBottomBar(
                         }
                         val contentTint by animateColorAsState(
                             targetValue = if (active) activeTint else tema.texto.copy(alpha = 0.78f),
+                            animationSpec = MotionSpecs.colorTween(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .selectable(
+                                    selected = active,
+                                    role = Role.Tab,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { onSelect(tab) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (active) tab.iconoRelleno else tab.icono,
+                                contentDescription = when (tab) {
+                                    AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                    AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                    AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                    AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                    AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                                },
+                                tint = contentTint,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esTicket) {
+        val dockBlocker = remember { MutableInteractionSource() }
+        val tabColorTarget = when (selectedTab) {
+            AppTab.CRONOMETRO -> tema.ticketNaranja
+            AppTab.TIEMPOS -> tema.ticketIndigo
+            AppTab.ESTADISTICAS -> tema.ticketTeal
+            AppTab.SESIONES -> tema.ticketOro
+            AppTab.AJUSTES -> tema.ticketFucsia
+        }
+        val activeTabColor by animateColorAsState(
+            targetValue = tabColorTarget,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color.Transparent)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tarjetaBoletoPerforado(
+                        fondo = tema.superficie,
+                        borde = tema.ticketBorde,
+                        sombra = tema.ticketSombra,
+                        radio = 16.dp,
+                        muesca = 6.5.dp,
+                        ratioCorteY = 0.5f,
+                        mostrarPerforacion = false,
+                        grosorBorde = 1.2.dp,
+                        offsetSombraX = 1.5.dp,
+                        offsetSombraY = 3.5.dp,
+                    )
+                    .drawBehind {
+                        val slotW = size.width / tabs.size
+                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                            floatArrayOf(3.dp.toPx(), 3.dp.toPx()),
+                            0f,
+                        )
+                        val lineC = tema.ticketBorde.copy(alpha = 0.30f)
+                        for (i in 1 until tabs.size) {
+                            val x = slotW * i
+                            drawLine(
+                                color = lineC,
+                                start = Offset(x, 10.dp.toPx()),
+                                end = Offset(x, size.height - 10.dp.toPx()),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = dash,
+                            )
+                        }
+                    }
+                    .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
+                    .height(60.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            ) {
+                val slotWidth = maxWidth / tabs.size
+                val btnW = (slotWidth - 10.dp).coerceIn(42.dp, 54.dp)
+                val btnH = 44.dp
+                val indicatorOffset by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex + (slotWidth - btnW) / 2,
+                    animationSpec = MotionSpecs.snappySpring(),
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .align(Alignment.CenterStart)
+                        .size(width = btnW, height = btnH)
+                        .tarjetaBoletoCine(
+                            fondo = activeTabColor,
+                            borde = tema.ticketBorde,
+                            sombra = tema.ticketSombra,
+                            muesca = 4.5.dp,
+                            grosorBorde = 1.dp,
+                            offsetSombraX = 1.dp,
+                            offsetSombraY = 2.dp,
+                        ),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val active = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.86f else 1f,
+                            animationSpec = MotionSpecs.bouncySpring(),
+                        )
+                        val activeTint = tema.ticketTextoContraste(activeTabColor)
+                        val contentTint by animateColorAsState(
+                            targetValue = if (active) activeTint else tema.texto.copy(alpha = 0.72f),
                             animationSpec = MotionSpecs.colorTween(),
                         )
                         Box(

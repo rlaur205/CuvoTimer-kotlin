@@ -268,6 +268,19 @@ fun EstadisticasScreen(
                 modifier = Modifier.weight(1f),
                 dockContentPadding = dockContentPadding,
             )
+        } else if (tema.esTicket) {
+            TicketEstadisticasScreen(
+                tiempos = tiempos,
+                nombreSesion = nombreSesion,
+                categoriaSesion = categoriaSesion,
+                mejorStr = mejorStr,
+                peorStr = peorStr,
+                mediaStr = mediaStr,
+                promediosActuales = promediosActuales,
+                recordsMetricas = recordsMetricas,
+                modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
+            )
         } else {
         if (retro) {
             Row(
@@ -368,17 +381,19 @@ fun EstadisticasScreen(
         ModalBottomSheet(
             onDismissRequest = { detalleHoja = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-            containerColor = if (retro || tema.esArcade) tema.fondo else tema.superficie,
+            containerColor = if (retro || tema.esArcade || tema.esTicket) tema.fondo else tema.superficie,
             contentColor = tema.texto,
             shape = RoundedCornerShape(
                 topStart = when {
                     tema.esTerminal || tema.esArcade -> 0.dp
                     tema.esDiario -> 12.dp
+                    tema.esTicket -> 16.dp
                     else -> 26.dp
                 },
                 topEnd = when {
                     tema.esTerminal || tema.esArcade -> 0.dp
                     tema.esDiario -> 12.dp
+                    tema.esTicket -> 16.dp
                     else -> 26.dp
                 },
             ),

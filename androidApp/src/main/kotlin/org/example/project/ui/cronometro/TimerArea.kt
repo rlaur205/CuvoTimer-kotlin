@@ -366,13 +366,13 @@ fun TimerArea(
 
                 }
             },
-        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario || tema.esArcade) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
+        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
     ) {
         val monoFont = LocalMonoFont.current
         val estiloIlustrado = tema.esPlumon || tema.esHorizonte
         val timerTextStyle = fuenteTimer.estiloCronometro(
             tema,
-            if (retro || estiloIlustrado || tema.esTerminal || tema.esDiario || tema.esArcade) tamanoTimer.toFloat() else tamanoEfectivo,
+            if (retro || estiloIlustrado || tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) tamanoTimer.toFloat() else tamanoEfectivo,
             monoFont,
         )
 
@@ -438,7 +438,7 @@ fun TimerArea(
                         },
                 )
             }
-        } else if ((tema.esTerminal || tema.esDiario || tema.esArcade) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
+        } else if ((tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
             val frameWidthDp = with(density) { terminalFrameRect.width.toDp() }
             val frameHeightDp = with(density) { terminalFrameRect.height.toDp() }
             val penalizacion = resultadoEnReposo?.penalizacion
@@ -519,34 +519,37 @@ fun TimerArea(
                                 .background(if (estaPreparado) colorListo else tema.textoSecundario),
                         )
                     } else if (!timerState.enCurso && (penalizacion != null || mostrarRecordPersonal)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (penalizacion != null) {
-                                val dnf = penalizacion == PenalizacionTiempo.DNF
-                                val c = if (dnf) tema.colorPeligro else tema.colorMasDos
-                                Text(
-                                    text = if (dnf) "DNF" else "+2",
-                                    fontFamily = monoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = c,
-                                    modifier = Modifier
-                                        .background(c.copy(alpha = 0.14f))
-                                        .border(1.dp, c.copy(alpha = 0.5f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
-                            }
-                            if (mostrarRecordPersonal) {
-                                Text(
-                                    text = "PB",
-                                    fontFamily = monoFont,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tema.colorMejor,
-                                    modifier = Modifier
-                                        .background(tema.colorMejor.copy(alpha = 0.14f))
-                                        .border(1.dp, tema.colorMejor.copy(alpha = 0.5f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
+                        val mostrarBadgePenalizacion = penalizacion != null && !(tema.esTicket && penalizacion == PenalizacionTiempo.DNF)
+                        if (mostrarBadgePenalizacion || mostrarRecordPersonal) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (mostrarBadgePenalizacion && penalizacion != null) {
+                                    val dnf = penalizacion == PenalizacionTiempo.DNF
+                                    val c = if (dnf) tema.colorPeligro else tema.colorMasDos
+                                    Text(
+                                        text = if (dnf) "DNF" else "+2",
+                                        fontFamily = monoFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = c,
+                                        modifier = Modifier
+                                            .background(c.copy(alpha = 0.14f))
+                                            .border(1.dp, c.copy(alpha = 0.5f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                                if (mostrarRecordPersonal) {
+                                    Text(
+                                        text = "PB",
+                                        fontFamily = monoFont,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tema.colorMejor,
+                                        modifier = Modifier
+                                            .background(tema.colorMejor.copy(alpha = 0.14f))
+                                            .border(1.dp, tema.colorMejor.copy(alpha = 0.5f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                     }

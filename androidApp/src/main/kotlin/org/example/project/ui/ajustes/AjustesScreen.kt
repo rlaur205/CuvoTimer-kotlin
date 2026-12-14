@@ -182,6 +182,8 @@ fun AjustesScreen(
     onTemaDiario: (TemaRetro) -> Unit = {},
     onModoArcade: () -> Unit = {},
     onTemaArcade: (TemaRetro) -> Unit = {},
+    onModoTicket: () -> Unit = {},
+    onTemaTicket: (TemaRetro) -> Unit = {},
     dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
@@ -323,13 +325,14 @@ fun AjustesScreen(
                                 val terminalOscuro = when (ajustes.temaTerminal) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val diarioOscuro = when (ajustes.temaDiario) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val arcadeOscuro = when (ajustes.temaArcade) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val ticketOscuro = when (ajustes.temaTicket) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val opciones = listOf(
-                                    OpcionDisenoPreview(TipoDisenoPreview.CLASICO, textoApp(R.string.base_64811355f3, "Clásico"), clasicoOscuro, !ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon && !ajustes.modoTerminal && !ajustes.modoDiario && !ajustes.modoArcade, true) { onModoRetro(false) },
+                                    OpcionDisenoPreview(TipoDisenoPreview.CLASICO, textoApp(R.string.base_64811355f3, "Clásico"), clasicoOscuro, !ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon && !ajustes.modoTerminal && !ajustes.modoDiario && !ajustes.modoArcade && !ajustes.modoTicket, true) { onModoRetro(false) },
                                     OpcionDisenoPreview(TipoDisenoPreview.RETRO, "Retro", retroOscuro, ajustes.modoRetro, true) { onModoRetro(true) },
                                     OpcionDisenoPreview(TipoDisenoPreview.HORIZONTE, "Horizonte", horizonteOscuro, ajustes.modoHorizonte, true, onModoHorizonte),
                                     OpcionDisenoPreview(TipoDisenoPreview.PLUMON, "Plumón", plumonOscuro, ajustes.modoPlumon, true, onModoPlumon),
                                     OpcionDisenoPreview(TipoDisenoPreview.DIARIO, "Diario", diarioOscuro, ajustes.modoDiario, true, onModoDiario),
-                                    OpcionDisenoPreview(TipoDisenoPreview.TICKET, "Ticket", oscuroSistema, false, false) {},
+                                    OpcionDisenoPreview(TipoDisenoPreview.TICKET, "Ticket", ticketOscuro, ajustes.modoTicket, true, onModoTicket),
                                     OpcionDisenoPreview(TipoDisenoPreview.ARCADE, "Arcade", arcadeOscuro, ajustes.modoArcade, true, onModoArcade),
                                     OpcionDisenoPreview(TipoDisenoPreview.PLANO, "Plano", oscuroSistema, false, false) {},
                                     OpcionDisenoPreview(TipoDisenoPreview.TERMINAL, "Terminal", terminalOscuro, ajustes.modoTerminal, true, onModoTerminal),
@@ -361,6 +364,7 @@ fun AjustesScreen(
                                 ajustes.modoTerminal -> SelectorVarianteTema(tituloTema, ajustes.temaTerminal, onTemaTerminal)
                                 ajustes.modoDiario -> SelectorVarianteTema(tituloTema, ajustes.temaDiario, onTemaDiario)
                                 ajustes.modoArcade -> SelectorVarianteTema(tituloTema, ajustes.temaArcade, onTemaArcade)
+                                ajustes.modoTicket -> SelectorVarianteTema(tituloTema, ajustes.temaTicket, onTemaTicket)
                                 ajustes.modoRetro -> SelectorVarianteTema(tituloTema, ajustes.temaRetro, onTemaRetro)
                                 else -> FilaValorAdaptive(
                                     titulo = tituloTema,
@@ -1319,53 +1323,65 @@ private fun DisenoPreviewCard(
                     )
                 }
                 TipoDisenoPreview.TICKET -> {
-                    val fondo = if (oscura) Color(0xFF14161A) else Color(0xFFE4E7EC)
-                    val papel = if (oscura) Color(0xFF23262D) else Color(0xFFFFFDF7)
-                    val tinta = if (oscura) Color(0xFFF3F4F6) else Color(0xFF18181B)
+                    val fondo = if (oscura) Color(0xFF0D1017) else Color(0xFFE4E9F2)
+                    val papel = if (oscura) Color(0xFF171C28) else Color(0xFFFFFFFF)
+                    val naranja = if (oscura) Color(0xFFFF7849) else Color(0xFFFF5A1F)
+                    val indigo = if (oscura) Color(0xFF7C8CFF) else Color(0xFF3B49DF)
+                    val linea = if (oscura) Color(0xFF334155) else Color(0xFF94A3B8)
+                    val tinta = if (oscura) Color(0xFFF8FAFC) else Color(0xFF0F172A)
                     Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
-                        val left = size.width * 0.14f
-                        val right = size.width * 0.86f
+                        val left = size.width * 0.13f
+                        val right = size.width * 0.87f
                         val top = size.height * 0.10f
                         val bottom = size.height * 0.90f
-                        val dientes = 9
-                        val paso = (right - left) / dientes
-                        val dienteH = 3.dp.toPx()
+                        val w = right - left
+                        val h = bottom - top
+                        val cr = 4.dp.toPx()
+                        val notchR = 4.dp.toPx()
+                        val tearY = top + h * 0.25f
                         val ruta = Path().apply {
-                            moveTo(left, top + dienteH)
-                            for (i in 0 until dientes) {
-                                lineTo(left + (i + 0.5f) * paso, top)
-                                lineTo(left + (i + 1) * paso, top + dienteH)
-                            }
-                            lineTo(right, bottom - dienteH)
-                            for (i in dientes - 1 downTo 0) {
-                                lineTo(left + (i + 0.5f) * paso, bottom)
-                                lineTo(left + i * paso, bottom - dienteH)
-                            }
+                            moveTo(left + cr, top)
+                            lineTo(right - cr, top)
+                            quadraticTo(right, top, right, top + cr)
+                            lineTo(right, tearY - notchR)
+                            arcTo(androidx.compose.ui.geometry.Rect(right - notchR, tearY - notchR, right + notchR, tearY + notchR), -90f, -180f, false)
+                            lineTo(right, bottom - cr)
+                            quadraticTo(right, bottom, right - cr, bottom)
+                            lineTo(left + cr, bottom)
+                            quadraticTo(left, bottom, left, bottom - cr)
+                            lineTo(left, tearY + notchR)
+                            arcTo(androidx.compose.ui.geometry.Rect(left - notchR, tearY - notchR, left + notchR, tearY + notchR), 90f, -180f, false)
+                            lineTo(left, top + cr)
+                            quadraticTo(left, top, left + cr, top)
                             close()
                         }
                         drawPath(ruta, papel)
-                        val dashY = size.height * 0.28f
-                        var dx = left + 5.dp.toPx()
-                        while (dx < right - 5.dp.toPx()) {
-                            drawLine(tinta.copy(alpha = 0.35f), Offset(dx, dashY), Offset(dx + 3.dp.toPx(), dashY), strokeWidth = 1.dp.toPx())
-                            dx += 5.5.dp.toPx()
+                        // Franja superior del talón en naranja
+                        drawRoundRect(naranja, topLeft = Offset(left + 4.dp.toPx(), top + 4.dp.toPx()), size = Size(w - 8.dp.toPx(), h * 0.14f), cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()))
+                        drawPath(ruta, linea, style = Stroke(width = 1.dp.toPx()))
+                        // Línea punteada de corte
+                        var dx = left + notchR + 3.dp.toPx()
+                        while (dx < right - notchR - 3.dp.toPx()) {
+                            drawLine(indigo.copy(alpha = 0.55f), Offset(dx, tearY), Offset(dx + 2.5.dp.toPx(), tearY), strokeWidth = 1.dp.toPx())
+                            dx += 4.5.dp.toPx()
                         }
-                        val barTop = size.height * 0.67f
-                        val barH = size.height * 0.14f
-                        var bx = left + (right - left) * 0.16f
-                        val pesos = floatArrayOf(1.2f, 2.2f, 1.0f, 1.8f, 1.0f, 2.5f, 1.1f, 1.6f, 2.1f, 1.0f, 1.8f)
-                        for (w in pesos) {
-                            if (bx + w.dp.toPx() > right - (right - left) * 0.14f) break
-                            drawRect(tinta.copy(alpha = 0.78f), topLeft = Offset(bx, barTop), size = Size(w.dp.toPx(), barH))
-                            bx += (w + 1.8f).dp.toPx()
+                        // Código de barras inferior
+                        val barTop = size.height * 0.69f
+                        val barH = size.height * 0.13f
+                        var bx = left + w * 0.16f
+                        val pesos = floatArrayOf(1.2f, 2.2f, 1.0f, 1.8f, 1.0f, 2.4f, 1.1f, 1.6f, 2.0f, 1.0f)
+                        for (pw in pesos) {
+                            if (bx + pw.dp.toPx() > right - w * 0.14f) break
+                            drawRect(tinta.copy(alpha = 0.80f), topLeft = Offset(bx, barTop), size = Size(pw.dp.toPx(), barH))
+                            bx += (pw + 1.8f).dp.toPx()
                         }
                     }
                     Text(
                         "8.42",
-                        modifier = Modifier.align(Alignment.Center).offset(y = (-2).dp),
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-1).dp),
                         color = tinta,
-                        fontSize = if (compacto) 13.sp else 17.sp,
-                        fontFamily = LocalMonoFont.current,
+                        fontSize = if (compacto) 14.5.sp else 18.sp,
+                        fontFamily = org.example.project.theme.FuenteTicket,
                         fontWeight = FontWeight.Bold,
                     )
                 }

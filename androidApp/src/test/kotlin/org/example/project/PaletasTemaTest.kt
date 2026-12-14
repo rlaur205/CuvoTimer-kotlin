@@ -157,4 +157,35 @@ class PaletasTemaTest {
         assertTrue(TemaVisual.ArcadeClaro.esArcade)
         assertFalse(TemaVisual.ArcadeClaro.esOscuro)
     }
+
+    @Test
+    fun ticketConservaVarianteYPermiteVolverAClasico() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        vm.setModoTicket()
+        vm.setTemaTicket(TemaRetro.OSCURO)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.modoTicket)
+        assertFalse(restaurado.uiState.value.ajustes.modoArcade)
+        assertFalse(restaurado.uiState.value.ajustes.modoDiario)
+        assertFalse(restaurado.uiState.value.ajustes.modoTerminal)
+        assertFalse(restaurado.uiState.value.ajustes.modoRetro)
+        assertFalse(restaurado.uiState.value.ajustes.modoHorizonte)
+        assertFalse(restaurado.uiState.value.ajustes.modoPlumon)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaTicket)
+
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.modoTicket)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaTicket)
+
+        restaurado.setModoRetro(false)
+        val clasico = rubikDePrueba(storage)
+        assertFalse(clasico.uiState.value.ajustes.modoTicket)
+        assertFalse(clasico.uiState.value.ajustes.modoRetro)
+
+        assertTrue(TemaVisual.TicketOscuro.esTicket)
+        assertTrue(TemaVisual.TicketOscuro.esOscuro)
+        assertTrue(TemaVisual.TicketClaro.esTicket)
+        assertFalse(TemaVisual.TicketClaro.esOscuro)
+    }
 }

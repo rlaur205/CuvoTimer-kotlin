@@ -183,6 +183,13 @@ fun App(
             TemaRetro.SISTEMA -> sistemaOscuro
         }
         if (oscuro) TemaVisual.ArcadeOscuro else TemaVisual.ArcadeClaro
+    } else if (ajustes.modoTicket) {
+        val oscuro = when (ajustes.temaTicket) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.TicketOscuro else TemaVisual.TicketClaro
     } else if (ajustes.modoRetro) {
         when (ajustes.temaRetro) {
             TemaRetro.CLARO -> TemaVisual.RetroClaro
@@ -219,6 +226,8 @@ fun App(
             if (oscuro) TemaVisual.DiarioOscuro else TemaVisual.DiarioClaro
         } else if (ajustes.modoArcade) {
             if (oscuro) TemaVisual.ArcadeOscuro else TemaVisual.ArcadeClaro
+        } else if (ajustes.modoTicket) {
+            if (oscuro) TemaVisual.TicketOscuro else TemaVisual.TicketClaro
         } else if (ajustes.modoRetro) {
             if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
         } else {
@@ -260,7 +269,7 @@ fun App(
         val temaAnimado = LocalTemaApp.current
         val dockReservation = when {
             temaAnimado.esTerminal || temaAnimado.esDiario -> 76.dp
-            temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade -> 78.dp
+            temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade || temaAnimado.esTicket -> 78.dp
             else -> 74.dp
         }
         val dockContentPadding = dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -346,7 +355,7 @@ fun App(
                             )
                         }
                     }
-                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade)) {
+                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade && !temaAnimado.esTicket)) {
                         Box(Modifier.navigationBarsPadding()) {
                             NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
                                 if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
@@ -464,6 +473,8 @@ fun App(
                         onTemaDiario = vm::setTemaDiario,
                         onModoArcade = vm::setModoArcade,
                         onTemaArcade = vm::setTemaArcade,
+                        onModoTicket = vm::setModoTicket,
+                        onTemaTicket = vm::setTemaTicket,
                         onTemaRetro = vm::setTemaRetro,
                         onTemaDelSistema = vm::setTemaDelSistema,
                         onTemaElegido = vm::setTemaElegido,

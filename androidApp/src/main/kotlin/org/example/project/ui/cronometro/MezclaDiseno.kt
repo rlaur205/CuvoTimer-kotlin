@@ -37,6 +37,8 @@ import org.example.project.ui.arcade.colorearScrambleArcade
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.diario.colorearScrambleDiario
+import org.example.project.ui.ticket.colorearScrambleTicket
+import org.example.project.ui.ticket.ticketBorde
 import org.example.project.ui.icons.ScrambleDiagramaCanvas
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.viewmodel.EstadoScramble
@@ -93,6 +95,18 @@ internal fun TextoMezclaDiseno(state: RubikUiState) {
         )
         return
     }
+    if (tema.esTicket) {
+        Text(
+            colorearScrambleTicket(state.scrambleActual, tema),
+            textAlign = TextAlign.Center,
+            style = ajustes.fuenteScramble.textStyle(
+                sizeSp = tamano,
+                weightOverride = FontWeight.Bold,
+                monoFontOverride = LocalMonoFont.current,
+            ).copy(lineHeight = (tamano * 1.35).sp),
+        )
+        return
+    }
     Text(
         state.scrambleActual,
         textAlign = TextAlign.Center,
@@ -123,6 +137,7 @@ internal fun DiagramaAnclado(
             tema.esRetro -> 14.dp
             tema.esTerminal || tema.esArcade -> 0.dp
             tema.esDiario -> 8.dp
+            tema.esTicket -> 14.dp
             else -> 18.dp
         },
     )
@@ -136,12 +151,13 @@ internal fun DiagramaAnclado(
             shape = forma,
             containerColor = tema.superficie,
             tonalElevation = 0.dp,
-            shadowElevation = if (tema.esRetro) 3.dp else if (tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 7.dp,
+            shadowElevation = if (tema.esRetro) 3.dp else if (tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else if (tema.esTicket) 4.dp else 7.dp,
             border = when {
                 tema.esRetro -> BorderStroke(1.6.dp, tema.bordeBrutal)
                 tema.esTerminal -> BorderStroke(1.dp, tema.linea)
                 tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
                 tema.esArcade -> BorderStroke(2.dp, tema.linea)
+                tema.esTicket -> BorderStroke(1.2.dp, tema.ticketBorde)
                 tema.esPlumon -> null
                 else -> BorderStroke(1.dp, tema.linea)
             },
