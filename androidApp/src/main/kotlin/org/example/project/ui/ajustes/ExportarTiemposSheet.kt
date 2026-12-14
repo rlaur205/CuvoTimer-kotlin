@@ -45,6 +45,8 @@ import org.example.project.platform.GuardarTextoExportable
 import org.example.project.platform.TextoExportable
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
 import org.example.project.ui.diario.DiarioDragHandle
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.terminal.TerminalToolbarTextButton
@@ -90,16 +92,16 @@ fun ExportarTiemposSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
-                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()

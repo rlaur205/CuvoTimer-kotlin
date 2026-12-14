@@ -49,10 +49,23 @@ import org.example.project.salas.ConexionSala
 import org.example.project.salas.jugadoresPorPuntos
 import org.example.project.salas.jugadoresPorMedia
 import org.example.project.salas.esUltimoGanador
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.ArcadeBotonPixelCircular
+import org.example.project.ui.arcade.ArcadeEtiquetaPixel
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.colorearScrambleArcade
+import org.example.project.ui.arcade.fondoArcade
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.trazoPlumon
 import org.example.project.ui.components.escalaBotonSuperior
@@ -124,12 +137,15 @@ internal fun RondaSalaScreen(
         Modifier
             .fillMaxSize()
             .then(
-                if (tema.esDiario) Modifier.fondoPapelDiario(tema)
-                else Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso),
+                when {
+                    tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esArcade -> Modifier.fondoArcade(tema, intentoActivo = state.timerState.enCurso)
+                    else -> Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso)
+                },
             )
-            .then(if (tema.esTerminal) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
-            .then(if (tema.esTerminal) Modifier else Modifier.padding(horizontal = 16.dp)),
+            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.padding(horizontal = 16.dp)),
     ) {
         if (tema.esTerminal && !state.timerState.enCurso) {
             TerminalTopTabBar(
@@ -335,6 +351,137 @@ internal fun RondaSalaScreen(
                     )
                 }
             }
+        } else if (tema.esArcade && !state.timerState.enCurso) {
+            ArcadeTopHeader(
+                titulo = ronda.categoria ?: "3x3",
+                subtitulo = textoApp(R.string.competir_solve_categoria, "Solve %1\$d · %2\$s", ronda.numero, ronda.categoria ?: textoApp(R.string.competir_b1974fda13, "Categoría pendiente")),
+                trailing = {
+                    ArcadeEtiquetaPixel(
+                        texto = "S${ronda.numero}",
+                        colorFondo = tema.arcadeAmarillo,
+                        colorTexto = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+                        paso = 2.8.dp,
+                    )
+                    ArcadeBotonPixelCircular(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala"),
+                        colorBoton = tema.arcadeRojo,
+                        colorIcono = tema.arcadeTextoContraste(tema.arcadeRojo),
+                        onClick = onSalir,
+                    )
+                },
+            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier
+                            .weight(.32f)
+                            .marcoPixelArcade(
+                                fondo = tema.arcadeSuperficieProfunda,
+                                borde = tema.linea,
+                                sombra = tema.arcadeSombra,
+                                paso = 4.dp,
+                                dobleLinea = false,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Text(textoApp(R.string.competir_0b2b1641aa, "Puntos").uppercase(), color = tema.arcadeAmarillo, fontFamily = FuenteArcade, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            lideres.forEach { jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(jugador.points.toString(), color = tema.arcadeAmarillo, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .weight(.68f)
+                            .marcoPixelArcade(
+                                fondo = tema.arcadeSuperficieProfunda,
+                                borde = tema.linea,
+                                sombra = tema.arcadeSombra,
+                                paso = 4.dp,
+                                dobleLinea = false,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(textoApp(R.string.competir_0a1cad2b10, "Jugador").uppercase(), Modifier.weight(1f), color = tema.arcadeCian, fontFamily = FuenteArcade, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            Text(textoApp(R.string.competir_476eed0034, "Último").uppercase(), Modifier.width(60.dp), color = tema.arcadeCian, fontFamily = FuenteArcade, fontSize = 9.5.sp, textAlign = TextAlign.End)
+                            Text(textoApp(R.string.competir_3b563524fd, "Media").uppercase(), Modifier.width(50.dp), color = tema.arcadeCian, fontFamily = FuenteArcade, fontSize = 9.5.sp, textAlign = TextAlign.End)
+                        }
+                        Column(Modifier.fillMaxWidth().heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            jugadores.forEachIndexed { indice, jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
+                                            Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        val estadoVisible = if (jugador.id == state.jugadorLocalId) {
+                                            when {
+                                                state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
+                                                state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
+                                                state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
+                                                else -> estadoJugador(jugador.estado)
+                                            }
+                                        } else estadoJugador(jugador.estado)
+                                        Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(
+                                        if (jugador.lastIsDnf) "DNF" else tiempoSala(jugador.lastMilliseconds),
+                                        Modifier.width(60.dp),
+                                        color = if (jugador.lastIsDnf) tema.arcadeRojo else tema.texto,
+                                        fontFamily = LocalMonoFont.current,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        tiempoSala(jugador.averageMilliseconds),
+                                        Modifier.width(50.dp),
+                                        color = tema.arcadeCian,
+                                        fontFamily = LocalMonoFont.current,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (mostrarScramble) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .marcoPixelArcade(
+                                fondo = tema.arcadeSuperficieProfunda,
+                                borde = tema.linea,
+                                sombra = tema.arcadeSombra,
+                                paso = 5.5.dp,
+                                dobleLinea = true,
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            colorearScrambleArcade(ronda.scramble, tema),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(scrollScramble)
+                                .clearAndSetSemantics { text = AnnotatedString(ronda.scramble) },
+                            textAlign = TextAlign.Center,
+                            style = ajustes.fuenteScramble.textStyle(
+                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(ronda.categoria.orEmpty()),
+                                weightOverride = FontWeight.Bold,
+                                monoFontOverride = LocalMonoFont.current,
+                            ),
+                        )
+                    }
+                }
+            }
         } else if (!tema.esTerminal && !tema.esDiario && (!ilustrado || !state.timerState.enCurso)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (tema.esPlumon) {
@@ -510,13 +657,13 @@ internal fun RondaSalaScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)
                     .background(
-                        if (retro) tema.retroNaranja else if (tema.esTerminal) tema.superficie else if (tema.esDiario) tema.superficie else tema.acento.copy(alpha = .10f),
-                        RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 10.dp),
+                        if (retro) tema.retroNaranja else if (tema.esTerminal) tema.superficie else if (tema.esDiario) tema.superficie else if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.acento.copy(alpha = .10f),
+                        RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 10.dp),
                     )
                     .then(
                         when {
                             retro -> Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(10.dp))
-                            tema.esTerminal -> Modifier.border(1.dp, tema.linea)
+                            tema.esTerminal || tema.esArcade -> Modifier.border(1.5.dp, tema.linea)
                             tema.esDiario -> Modifier.border(1.5.dp, tema.linea, RoundedCornerShape(6.dp))
                             else -> Modifier
                         },
@@ -528,25 +675,25 @@ internal fun RondaSalaScreen(
         if (state.conexion == ConexionSala.DESCONECTADA && !state.timerState.enCurso) {
             TextButton(onClick = onReconectar) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
         }
-        if (state.esAnfitrion && ((!ilustrado && !tema.esTerminal) || !state.timerState.enCurso)) {
+        if (state.esAnfitrion && ((!ilustrado && !tema.esTerminal && !tema.esArcade) || !state.timerState.enCurso)) {
             Button(
                 onClick = onSiguienteRonda,
                 enabled = state.puedeIniciarSiguienteRonda,
                 modifier = Modifier.fillMaxWidth()
-                    .then(if (tema.esTerminal) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier.padding(vertical = 8.dp))
+                    .then(if (tema.esTerminal || tema.esArcade) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier.padding(vertical = 8.dp))
                     .then(
                         if (tema.esPlumon) Modifier.marcoPlumon(if (state.puedeIniciarSiguienteRonda) acento else tema.linea, 2.3.dp, 10.dp)
                         else Modifier,
                     ),
-                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 12.dp),
+                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 12.dp),
                 border = when {
                     retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
-                    tema.esDiario -> BorderStroke(1.5.dp, tema.linea)
+                    tema.esDiario || tema.esArcade -> BorderStroke(1.5.dp, tema.linea)
                     else -> null
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (retro) tema.retroNaranja else if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else acento,
-                    contentColor = if (retro) tema.textoSobre(tema.retroNaranja) else if (tema.esPlumon) acento else tema.textoSobreAcento,
+                    containerColor = if (retro) tema.retroNaranja else if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else if (tema.esArcade) tema.arcadeAmarillo else acento,
+                    contentColor = if (retro) tema.textoSobre(tema.retroNaranja) else if (tema.esPlumon) acento else if (tema.esArcade) tema.arcadeTextoContraste(tema.arcadeAmarillo) else tema.textoSobreAcento,
                     disabledContainerColor = if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else acento.copy(alpha = .25f),
                     disabledContentColor = tema.textoSecundario,
                 ),
@@ -555,14 +702,14 @@ internal fun RondaSalaScreen(
     }
     if (state.confirmarSiguienteRonda) {
         Dialog(onDismissRequest = onCancelarSiguienteRonda) {
-            AdaptiveCard(radius = if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 18.dp) {
+            AdaptiveCard(radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 18.dp) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         textoApp(R.string.competir_b05b673b58, "Aún hay competidores en curso"),
                         color = tema.texto,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = if (tema.esDiario) FontFamily.Serif else null,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null,
                     )
                     Text(textoApp(R.string.competir_15f91b7b60, "Los competidores que no hayan terminado recibirán un DNF."), color = tema.textoSecundario)
                     TextButton(

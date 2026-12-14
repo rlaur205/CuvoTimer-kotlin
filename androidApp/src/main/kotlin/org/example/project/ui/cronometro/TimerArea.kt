@@ -366,13 +366,13 @@ fun TimerArea(
 
                 }
             },
-        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
+        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario || tema.esArcade) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
     ) {
         val monoFont = LocalMonoFont.current
         val estiloIlustrado = tema.esPlumon || tema.esHorizonte
         val timerTextStyle = fuenteTimer.estiloCronometro(
             tema,
-            if (retro || estiloIlustrado || tema.esTerminal || tema.esDiario) tamanoTimer.toFloat() else tamanoEfectivo,
+            if (retro || estiloIlustrado || tema.esTerminal || tema.esDiario || tema.esArcade) tamanoTimer.toFloat() else tamanoEfectivo,
             monoFont,
         )
 
@@ -438,7 +438,7 @@ fun TimerArea(
                         },
                 )
             }
-        } else if ((tema.esTerminal || tema.esDiario) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
+        } else if ((tema.esTerminal || tema.esDiario || tema.esArcade) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
             val frameWidthDp = with(density) { terminalFrameRect.width.toDp() }
             val frameHeightDp = with(density) { terminalFrameRect.height.toDp() }
             val penalizacion = resultadoEnReposo?.penalizacion
@@ -481,18 +481,36 @@ fun TimerArea(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
-                    Text(
-                        text = textoTerminal,
-                        style = fittedTextStyle,
-                        color = colorTextoTerminal,
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = digitScale
-                            scaleY = digitScale
-                        },
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        if (tema.esArcade) {
+                            Text(
+                                text = textoTerminal,
+                                style = fittedTextStyle,
+                                color = if (tema.esOscuro) Color(0xFF060818) else Color(0xFF151738).copy(alpha = 0.28f),
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .offset(x = 3.dp, y = 4.dp)
+                                    .graphicsLayer {
+                                        scaleX = digitScale
+                                        scaleY = digitScale
+                                    },
+                            )
+                        }
+                        Text(
+                            text = textoTerminal,
+                            style = fittedTextStyle,
+                            color = colorTextoTerminal,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = digitScale
+                                scaleY = digitScale
+                            },
+                        )
+                    }
 
                     if (presionando && currentHold && !timerState.estaCorriendo) {
                         Box(

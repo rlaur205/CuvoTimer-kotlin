@@ -78,6 +78,7 @@ import org.example.project.theme.EstiloBloqueTema
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.FuenteMonoCuvo
 import org.example.project.theme.FuenteRedondeada
 import org.example.project.theme.TemaApp
@@ -96,6 +97,24 @@ import org.example.project.ui.diario.diarioTextoSobreOcre
 import org.example.project.ui.diario.diarioTextoSobreTinta
 import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.diario.rememberHalftoneDotBrush
+import org.example.project.ui.arcade.ArcadeBotonPixelCircular
+import org.example.project.ui.arcade.ArcadeBotonTextoPixel
+import org.example.project.ui.arcade.ArcadeEncabezadoPellet
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeMagenta
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeTextoSobreClaro
+import org.example.project.ui.arcade.arcadeTextoSobreOscuro
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.arcade.arcadeVerdeFondo
+import org.example.project.ui.arcade.botonCirculoPixelFondo
+import org.example.project.ui.arcade.marcoPixelArcade
+import org.example.project.ui.arcade.placaPixelArcade
 import org.example.project.ui.icons.AppIcons
 import org.example.project.R
 import org.example.project.platform.textoApp
@@ -184,9 +203,9 @@ fun TimeCuberTheme(
         )
     }
     val baseShapes = MaterialTheme.shapes
-    val themeShapes = remember(baseShapes, tema.esTerminal, tema.esDiario) {
+    val themeShapes = remember(baseShapes, tema.esTerminal, tema.esDiario, tema.esArcade) {
         when {
-            tema.esTerminal -> {
+            tema.esTerminal || tema.esArcade -> {
                 val zero = RoundedCornerShape(0.dp)
                 Shapes(
                     extraSmall = zero,
@@ -553,6 +572,21 @@ fun MinimalCard(
         )
         return
     }
+    if (tema.esArcade) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .marcoPixelArcade(
+                    fondo = containerColor,
+                    borde = tema.linea,
+                    sombra = tema.arcadeSombra,
+                    paso = 5.5.dp,
+                    dobleLinea = true,
+                ),
+            content = content,
+        )
+        return
+    }
     val resolvedRadius = if (tema.esTerminal) 0.dp else radius
     val resolvedBorder = if (tema.esTerminal) tema.linea else borderColor
     Surface(
@@ -709,6 +743,34 @@ fun AdaptiveCard(
                     .then(clickMod),
                 content = content,
             )
+        } else if (tema.esArcade) {
+            val pressed by interactionSource.collectIsPressedAsState()
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .offset(y = if (onClick != null && pressed) 1.5.dp else 0.dp)
+                    .marcoPixelArcade(
+                        fondo = containerColor,
+                        borde = tema.linea,
+                        sombra = tema.arcadeSombra,
+                        paso = 5.5.dp,
+                        dobleLinea = true,
+                        offsetSombraX = 2.dp,
+                        offsetSombraY = if (onClick != null && pressed) 2.dp else 4.dp,
+                    )
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                content = content,
+            )
         } else if (tema.esPlumon) {
             val shape = RoundedCornerShape(radius)
             Column(
@@ -752,6 +814,16 @@ fun AdaptiveTopBar(
     }
     if (tema.esDiario) {
         DiarioTopMasthead(
+            titulo = title,
+            modifier = modifier,
+            subtitulo = subtitle,
+            leading = leading,
+            trailing = trailing,
+        )
+        return
+    }
+    if (tema.esArcade) {
+        ArcadeTopHeader(
             titulo = title,
             modifier = modifier,
             subtitulo = subtitle,
@@ -847,6 +919,21 @@ fun AdaptiveIconButton(
             modifier = modifier.graphicsLayer { rotationZ = iconRotation },
             enabled = enabled,
         )
+    } else if (LocalTemaApp.current.esArcade) {
+        val tema = LocalTemaApp.current
+        val esNeutral = tint == tema.texto || tint == tema.textoSecundario
+        val colorBoton = if (esNeutral) tema.superficie else tint
+        val colorIcono = if (esNeutral) tint else tema.arcadeTextoContraste(colorBoton)
+        ArcadeBotonPixelCircular(
+            icon = icon,
+            contentDescription = contentDescription,
+            colorBoton = colorBoton,
+            colorIcono = colorIcono,
+            onClick = onClick,
+            modifier = modifier.graphicsLayer { rotationZ = iconRotation },
+            size = 40.dp * escala,
+            enabled = enabled,
+        )
     } else {
         val interactionSource = remember { MutableInteractionSource() }
         IconButton(
@@ -889,6 +976,13 @@ fun AdaptiveSectionHeader(
             titulo = titulo,
             colorAcento = tema.diarioCobalto,
             colorTextoTab = tema.diarioTextoSobreTinta,
+            modifier = modifier,
+        )
+    } else if (tema.esArcade) {
+        ArcadeEncabezadoPellet(
+            titulo = titulo,
+            colorAcento = tema.arcadeCian,
+            colorTexto = tema.arcadeTextoContraste(tema.arcadeCian),
             modifier = modifier,
         )
     } else {
@@ -1043,6 +1137,15 @@ fun AdaptiveActionButton(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    } else if (tema.esArcade) {
+        ArcadeBotonTextoPixel(
+            texto = texto,
+            onClick = onClick,
+            modifier = modifier,
+            containerColor = containerColor,
+            textColor = tema.arcadeTextoContraste(containerColor),
+            enabled = enabled,
+        )
     } else {
         Button(
             onClick = onClick,
@@ -1166,6 +1269,41 @@ fun AdaptiveSwitch(
                     .background(if (checked) tema.diarioEsmeralda else tema.textoSecundario),
             )
         }
+    } else if (tema.esArcade) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        Box(
+            modifier = modifier
+                .size(width = 48.dp, height = 26.dp)
+                .placaPixelArcade(
+                    fondo = if (checked) tema.arcadeVerdeFondo else tema.arcadeSuperficieProfunda,
+                    borde = if (checked) tema.arcadeVerde else tema.linea,
+                    paso = 2.8.dp,
+                    grosorBorde = 1.6.dp,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(18.dp)
+                    .placaPixelArcade(
+                        fondo = if (checked) tema.arcadeVerde else tema.textoSecundario,
+                        borde = tema.arcadeSombra,
+                        paso = 2.dp,
+                        grosorBorde = 1.2.dp,
+                    ),
+            )
+        }
     } else {
         Switch(
             checked = checked,
@@ -1256,6 +1394,60 @@ fun <T> AdaptiveSegmentedControl(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(4.dp))
                     .background(tema.diarioBermellon),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickableNoRipple { onSelect(item) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        label(item, isSelected)
+                    }
+                }
+            }
+        }
+        return
+    }
+    if (tema.esArcade) {
+        val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
+        BoxWithConstraints(
+            modifier = modifier
+                .marcoPixelArcade(
+                    fondo = tema.arcadeSuperficieProfunda,
+                    borde = tema.linea,
+                    sombra = tema.arcadeSombra,
+                    paso = 4.dp,
+                    dobleLinea = false,
+                    offsetSombraX = 1.5.dp,
+                    offsetSombraY = 2.5.dp,
+                )
+                .padding(4.dp)
+                .height(38.dp),
+        ) {
+            val count = items.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / count
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = MotionSpecs.snappySpring(),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .placaPixelArcade(
+                        fondo = tema.arcadeAmarillo,
+                        borde = tema.arcadeSombra,
+                        paso = 2.8.dp,
+                        grosorBorde = 1.4.dp,
+                    ),
             )
             Row(
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(),
@@ -1446,6 +1638,123 @@ fun AdaptiveBottomBar(
                                 tint = contentTint,
                                 modifier = Modifier
                                     .size(23.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esArcade) {
+        val dockBlocker = remember { MutableInteractionSource() }
+        val tabColorTarget = when (selectedTab) {
+            AppTab.CRONOMETRO -> tema.arcadeRojo
+            AppTab.TIEMPOS -> tema.arcadeCian
+            AppTab.ESTADISTICAS -> tema.arcadeAmarillo
+            AppTab.SESIONES -> tema.arcadeVerde
+            AppTab.AJUSTES -> tema.arcadeMagenta
+        }
+        val activeTabColor by animateColorAsState(
+            targetValue = tabColorTarget,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color.Transparent)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .marcoPixelArcade(
+                        fondo = tema.superficie,
+                        borde = tema.linea,
+                        sombra = tema.arcadeSombra,
+                        paso = 6.dp,
+                        dobleLinea = true,
+                        offsetSombraX = 2.dp,
+                        offsetSombraY = 4.dp,
+                    )
+                    .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
+                    .height(60.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            ) {
+                val slotWidth = maxWidth / tabs.size
+                val btnSize = 44.dp
+                val indicatorOffset by animateDpAsState(
+                    targetValue = slotWidth * selectedIndex + (slotWidth - btnSize) / 2,
+                    animationSpec = MotionSpecs.snappySpring(),
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .align(Alignment.CenterStart)
+                        .size(btnSize)
+                        .padding(bottom = 2.dp)
+                        .botonCirculoPixelFondo(
+                            fondo = activeTabColor,
+                            borde = tema.arcadeSombra,
+                            sombra = tema.arcadeSombra,
+                            paso = 3.5.dp,
+                            lipY = 2.5.dp,
+                            brillo = true,
+                        ),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val active = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.86f else 1f,
+                            animationSpec = MotionSpecs.bouncySpring(),
+                        )
+                        val activeTint = when (tab) {
+                            AppTab.ESTADISTICAS -> tema.arcadeTextoSobreClaro
+                            AppTab.TIEMPOS, AppTab.SESIONES -> if (tema.esOscuro) tema.arcadeTextoSobreClaro else tema.arcadeTextoSobreOscuro
+                            else -> tema.arcadeTextoSobreOscuro
+                        }
+                        val contentTint by animateColorAsState(
+                            targetValue = if (active) activeTint else tema.texto.copy(alpha = 0.78f),
+                            animationSpec = MotionSpecs.colorTween(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .selectable(
+                                    selected = active,
+                                    role = Role.Tab,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { onSelect(tab) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (active) tab.iconoRelleno else tab.icono,
+                                contentDescription = when (tab) {
+                                    AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                    AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                    AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                    AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                    AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                                },
+                                tint = contentTint,
+                                modifier = Modifier
+                                    .size(22.dp)
                                     .graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale
@@ -1909,6 +2218,52 @@ fun AdaptiveEmptyState(
                 text = descripcion,
                 color = tema.textoSecundario,
                 fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else if (tema.esArcade) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 28.dp)
+                .marcoPixelArcade(
+                    fondo = tema.arcadeSuperficieProfunda,
+                    borde = tema.linea,
+                    sombra = tema.arcadeSombra,
+                    paso = 6.dp,
+                    dobleLinea = true,
+                )
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .botonCirculoPixelFondo(
+                        fondo = tema.arcadeCian,
+                        borde = tema.arcadeSombra,
+                        sombra = tema.arcadeSombra,
+                        paso = 3.5.dp,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.arcadeTextoContraste(tema.arcadeCian), modifier = Modifier.size(22.dp))
+            }
+            Text(
+                text = titulo.uppercase(),
+                color = tema.texto,
+                fontFamily = FuenteArcade,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontSize = 13.sp,
                 lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )

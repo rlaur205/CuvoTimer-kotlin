@@ -176,6 +176,13 @@ fun App(
             TemaRetro.SISTEMA -> sistemaOscuro
         }
         if (oscuro) TemaVisual.DiarioOscuro else TemaVisual.DiarioClaro
+    } else if (ajustes.modoArcade) {
+        val oscuro = when (ajustes.temaArcade) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.ArcadeOscuro else TemaVisual.ArcadeClaro
     } else if (ajustes.modoRetro) {
         when (ajustes.temaRetro) {
             TemaRetro.CLARO -> TemaVisual.RetroClaro
@@ -210,6 +217,8 @@ fun App(
             if (oscuro) TemaVisual.TerminalOscuro else TemaVisual.TerminalClaro
         } else if (ajustes.modoDiario) {
             if (oscuro) TemaVisual.DiarioOscuro else TemaVisual.DiarioClaro
+        } else if (ajustes.modoArcade) {
+            if (oscuro) TemaVisual.ArcadeOscuro else TemaVisual.ArcadeClaro
         } else if (ajustes.modoRetro) {
             if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
         } else {
@@ -251,7 +260,7 @@ fun App(
         val temaAnimado = LocalTemaApp.current
         val dockReservation = when {
             temaAnimado.esTerminal || temaAnimado.esDiario -> 76.dp
-            temaAnimado.esHorizonte || temaAnimado.esRetro -> 78.dp
+            temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade -> 78.dp
             else -> 74.dp
         }
         val dockContentPadding = dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -337,7 +346,7 @@ fun App(
                             )
                         }
                     }
-                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario)) {
+                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade)) {
                         Box(Modifier.navigationBarsPadding()) {
                             NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
                                 if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
@@ -453,6 +462,8 @@ fun App(
                         onTemaTerminal = vm::setTemaTerminal,
                         onModoDiario = vm::setModoDiario,
                         onTemaDiario = vm::setTemaDiario,
+                        onModoArcade = vm::setModoArcade,
+                        onTemaArcade = vm::setTemaArcade,
                         onTemaRetro = vm::setTemaRetro,
                         onTemaDelSistema = vm::setTemaDelSistema,
                         onTemaElegido = vm::setTemaElegido,
@@ -509,7 +520,7 @@ fun App(
         if (confirmarSalidaSala) {
             AlertDialog(
                 onDismissRequest = { confirmarSalidaSala = false },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (temaAnimado.esTerminal) 0.dp else if (temaAnimado.esDiario) 12.dp else 28.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esDiario) 12.dp else 28.dp),
                 containerColor = temaAnimado.superficie,
                 titleContentColor = temaAnimado.texto,
                 textContentColor = temaAnimado.textoSecundario,
@@ -522,7 +533,7 @@ fun App(
         if (preguntarCompetencia) {
             val activa = competenciaState.activa != null
             Dialog(onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) {
-                AdaptiveCard(radius = if (temaAnimado.esTerminal) 0.dp else if (temaAnimado.esDiario) 8.dp else 18.dp, containerColor = temaAnimado.superficie) {
+                AdaptiveCard(radius = if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esDiario) 8.dp else 18.dp, containerColor = temaAnimado.superficie) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

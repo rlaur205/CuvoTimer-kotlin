@@ -37,6 +37,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeVerde
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.diario.diarioBermellon
 import org.example.project.ui.diario.diarioCobalto
@@ -68,7 +73,7 @@ fun DialogoRondaCompetencia(
     val ronda = competencia.rondaActual ?: return
     val continua = ronda.indice < competencia.configuracion.metas.lastIndex && competencia.clasifica(ronda)
     Dialog(onDismissRequest = onPausar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        AdaptiveCard(modifier = Modifier.padding(horizontal = 18.dp).widthIn(max = 500.dp).fillMaxWidth(), radius = if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 14.dp, containerColor = tema.superficie) {
+        AdaptiveCard(modifier = Modifier.padding(horizontal = 18.dp).widthIn(max = 500.dp).fillMaxWidth(), radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 14.dp, containerColor = tema.superficie) {
             Column(Modifier.fillMaxWidth()
                 .then(if (tema.esHorizonte) Modifier.fondoHorizonte(tema) else Modifier)
                 .heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -86,7 +91,7 @@ fun DialogoRondaCompetencia(
 fun DialogoResumenCompetencia(competencia: CompetenciaSimulada, onCerrar: () -> Unit, onRepetir: () -> Unit) {
     val tema = LocalTemaApp.current
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        AdaptiveCard(modifier = Modifier.padding(horizontal = 18.dp).widthIn(max = 500.dp).fillMaxWidth(), radius = if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 14.dp, containerColor = tema.superficie) {
+        AdaptiveCard(modifier = Modifier.padding(horizontal = 18.dp).widthIn(max = 500.dp).fillMaxWidth(), radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 14.dp, containerColor = tema.superficie) {
             Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ResumenCompetencia(competencia)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,12 +106,13 @@ fun DialogoResumenCompetencia(competencia: CompetenciaSimulada, onCerrar: () -> 
 @Composable
 private fun BotonDialogoCompetencia(texto: String, onClick: () -> Unit, modifier: Modifier, primario: Boolean, habilitado: Boolean = true) {
     val tema = LocalTemaApp.current
-    val forma = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 8.dp else 12.dp)
+    val forma = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 8.dp else 12.dp)
     val fondo = when {
         tema.esPlumon -> Color.Transparent
         !primario -> tema.fondo
         tema.esRetro -> tema.retroLima
         tema.esDiario -> tema.diarioBermellon
+        tema.esArcade -> tema.arcadeAmarillo
         else -> tema.acento
     }
     val textoColor = when {
@@ -114,6 +120,7 @@ private fun BotonDialogoCompetencia(texto: String, onClick: () -> Unit, modifier
         tema.esPlumon -> tema.acento
         tema.esRetro -> tema.retroTintaOscura
         tema.esDiario -> tema.diarioTextoSobreTinta
+        tema.esArcade -> tema.arcadeTextoContraste(tema.arcadeAmarillo)
         else -> tema.textoSobreAcento
     }
     Box(modifier.background(fondo.copy(alpha = if (habilitado) fondo.alpha else fondo.alpha * .45f), forma)
@@ -163,17 +170,17 @@ internal fun ResumenCompetencia(competencia: CompetenciaSimulada, mostrarDetalle
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TarjetaMetricaCompetencia(
             textoApp(R.string.competir_fc67cc30f6, "Mejor tiempo"), competencia.mejorTiempo?.let(::textoIntentoCompetencia) ?: "—",
-            Modifier.weight(1f), if (tema.esTerminal) tema.acento else if (tema.esDiario) tema.diarioCobalto else Color(0xFF2979E5),
+            Modifier.weight(1f), if (tema.esTerminal) tema.acento else if (tema.esDiario) tema.diarioCobalto else if (tema.esArcade) tema.arcadeCian else Color(0xFF2979E5),
         )
         TarjetaMetricaCompetencia(
             textoApp(R.string.competir_42d3a85778, "Peor tiempo"), competencia.peorTiempo?.let(::textoIntentoCompetencia) ?: "—",
-            Modifier.weight(1f), if (tema.esTerminal) tema.colorPeligro else if (tema.esDiario) tema.diarioBermellon else Color(0xFFEA535C),
+            Modifier.weight(1f), if (tema.esTerminal) tema.colorPeligro else if (tema.esDiario) tema.diarioBermellon else if (tema.esArcade) tema.arcadeRojo else Color(0xFFEA535C),
         )
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TarjetaMetricaCompetencia(
             textoApp(R.string.competir_mejor_formato, "Mejor %1\$s", configuracion.formato.titulo), competencia.mejorPromedio?.let(::textoMarcaCompetencia) ?: "—",
-            Modifier.weight(1f), if (tema.esTerminal) tema.colorMejor else if (tema.esDiario) tema.diarioEsmeralda else Color(0xFF2DBA6C),
+            Modifier.weight(1f), if (tema.esTerminal) tema.colorMejor else if (tema.esDiario) tema.diarioEsmeralda else if (tema.esArcade) tema.arcadeVerde else Color(0xFF2DBA6C),
         )
         TarjetaMetricaCompetencia("DNF", competencia.cantidadDNF.toString(), Modifier.weight(1f))
     }
@@ -186,7 +193,7 @@ internal fun ResumenCompetencia(competencia: CompetenciaSimulada, mostrarDetalle
 @Composable
 private fun TarjetaMetricaCompetencia(nombre: String, valor: String, modifier: Modifier, acento: Color? = null) {
     val tema = LocalTemaApp.current
-    val forma = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 5.dp else 8.dp)
+    val forma = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 5.dp else 8.dp)
     val fondo = acento?.copy(alpha = if (tema.esOscuro) 0.23f else 0.17f)?.compositeOver(tema.superficie)
         ?: tema.fondo
     Column(
@@ -242,21 +249,21 @@ internal fun TarjetaRondaCompetencia(competencia: CompetenciaSimulada, ronda: Ro
             }
             repeat(formato.cantidadIntentos) { indice ->
                 val intento = ronda.intentos.getOrNull(indice)
-                Row(Modifier.fillMaxWidth().background(if (indice % 2 == 0) tema.texto.copy(alpha = 0.04f) else Color.Transparent, RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 5.dp else 5.dp)).padding(horizontal = 3.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().background(if (indice % 2 == 0) tema.texto.copy(alpha = 0.04f) else Color.Transparent, RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 5.dp else 5.dp)).padding(horizontal = 3.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${indice + 1}", Modifier.sizeIn(minWidth = 17.dp), color = tema.textoSecundario, style = MaterialTheme.typography.labelMedium)
                     Text(intento?.let(::textoIntentoCompetencia) ?: "—", Modifier.weight(1f), color = if (intento?.id in descartados) tema.textoSecundario else tema.texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textDecoration = if (intento?.id in descartados) TextDecoration.LineThrough else TextDecoration.None)
                     if (intento != null && onPenalizar != null && !(intento.tiempo == 0.0 && intento.penalizacion == PenalizacionTiempo.DNF)) {
                         var menu by remember(intento.id) { mutableStateOf(false) }
                         Box {
-                            val badgeShape = RoundedCornerShape(if (tema.esTerminal) 0.dp else 6.dp)
+                            val badgeShape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else 6.dp)
                             Text(if (intento.penalizacion == PenalizacionTiempo.NINGUNA) "✓" else nombrePenalizacion(intento.penalizacion), Modifier.semantics { contentDescription = textoApp(R.string.competir_penalizacion_intento, "Penalización del intento %1\$d", indice + 1) }.background(tema.fondo, badgeShape).border(1.dp, tema.linea, badgeShape).clickable { menu = true }.padding(horizontal = 8.dp, vertical = 4.dp), color = tema.texto, style = MaterialTheme.typography.labelMedium)
                             DropdownMenu(
                                 expanded = menu,
                                 onDismissRequest = { menu = false },
-                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
                                 containerColor = tema.superficie,
-                                shadowElevation = if (tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
-                                border = if (tema.esTerminal || tema.esDiario) BorderStroke(1.dp, tema.linea) else null,
+                                shadowElevation = if (tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 8.dp,
+                                border = if (tema.esTerminal || tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
                             ) {
                                 PenalizacionTiempo.entries.forEach { penalizacion ->
                                     DropdownMenuItem(text = { Text(nombrePenalizacion(penalizacion)) }, onClick = { menu = false; onPenalizar(intento.id, penalizacion) })

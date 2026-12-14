@@ -71,12 +71,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.PuzzleCatalog
 import org.example.project.model.PuzzleOption
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.arcade.ArcadeBotonTextoPixel
+import org.example.project.ui.arcade.ArcadeEncabezadoPellet
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeAmarilloFondo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.components.AdaptiveActionButton
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.AdaptiveSectionHeader
@@ -117,17 +128,17 @@ fun CrearSesionSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(tema.superficie)
+                        .background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie)
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(width = 36.dp, height = 3.dp).background(tema.linea))
+                    Box(Modifier.size(width = 40.dp, height = 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()
@@ -178,6 +189,24 @@ fun CrearSesionContent(
         )
     } else if (tema.esDiario) {
         CrearSesionDiario(
+            nombre = nombre,
+            onNombreChange = { nombre = limitarNombreSesion(it) },
+            puzzleIdx = puzzleIdx,
+            eventoId = eventoId,
+            onSelectPuzzle = { idx ->
+                if (puzzleIdx != idx) {
+                    puzzleIdx = idx
+                    eventoId = PuzzleCatalog.puzzles[idx].eventos.first().id
+                }
+            },
+            onSelectEvento = { eventoId = it },
+            onCrear = {
+                if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+            },
+            modifier = modifier,
+        )
+    } else if (tema.esArcade) {
+        CrearSesionArcade(
             nombre = nombre,
             onNombreChange = { nombre = limitarNombreSesion(it) },
             puzzleIdx = puzzleIdx,
@@ -594,15 +623,26 @@ fun CrearSesionContent(
     if (mostrarAlertaInvalido) {
         AlertDialog(
             onDismissRequest = { mostrarAlertaInvalido = false },
-            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
-            title = { Text(textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido"), fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    if (tema.esArcade) textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido").uppercase() else textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido"),
+                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
             text = { Text(textoApp(R.string.practica_el_nombre_no_puede_estar_vacio_y_tiene_un_maximo_d_4b704, "El nombre no puede estar vacío y tiene un máximo de 10 caracteres.")) },
             confirmButton = {
                 TextButton(onClick = { mostrarAlertaInvalido = false }) {
-                    Text(textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"), color = tema.acento, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (tema.esArcade) textoApp(R.string.practica_aceptar_d1cdc, "Aceptar").uppercase() else textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"),
+                        color = tema.acento,
+                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
         )
@@ -1174,6 +1214,192 @@ private fun CrearSesionDiario(
     }
 }
 
+@Composable
+private fun CrearSesionArcade(
+    nombre: String,
+    onNombreChange: (String) -> Unit,
+    puzzleIdx: Int,
+    eventoId: String,
+    onSelectPuzzle: (Int) -> Unit,
+    onSelectEvento: (String) -> Unit,
+    onCrear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+    val puedeCrear = nombre.trim().isNotEmpty()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión").uppercase(),
+            fontFamily = FuenteArcade,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = tema.texto,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArcadeEncabezadoPellet(
+                titulo = textoApp(R.string.practica_nombre_de_la_sesion_3e80d, "Nombre de la sesión"),
+                colorAcento = tema.arcadeCian,
+                colorTexto = tema.arcadeTextoContraste(tema.arcadeCian),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .marcoPixelArcade(
+                        fondo = tema.arcadeSuperficieProfunda,
+                        borde = tema.linea,
+                        sombra = tema.arcadeSombra,
+                        paso = 4.dp,
+                        dobleLinea = false,
+                    )
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+            ) {
+                BasicTextField(
+                    value = nombre,
+                    onValueChange = onNombreChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.texto,
+                    ),
+                    cursorBrush = SolidColor(tema.arcadeAmarillo),
+                    decorationBox = { inner ->
+                        if (nombre.isEmpty()) {
+                            Text(
+                                text = textoApp(R.string.practica_nombre_4777b, "Nombre"),
+                                fontFamily = mono,
+                                fontSize = 16.sp,
+                                color = tema.textoTerciario,
+                            )
+                        }
+                        inner()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArcadeEncabezadoPellet(
+                titulo = textoApp(R.string.practica_puzzle_78947, "Puzzle"),
+                colorAcento = tema.arcadeAmarillo,
+                colorTexto = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+            )
+            val filas = PuzzleCatalog.puzzles.chunked(3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                filas.forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        fila.forEach { puzzle ->
+                            val idx = PuzzleCatalog.puzzles.indexOf(puzzle)
+                            val sel = idx == puzzleIdx
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .marcoPixelArcade(
+                                        fondo = if (sel) tema.arcadeAmarilloFondo else tema.arcadeSuperficieProfunda,
+                                        borde = if (sel) tema.arcadeAmarillo else tema.linea,
+                                        sombra = tema.arcadeSombra,
+                                        paso = 3.5.dp,
+                                        dobleLinea = false,
+                                        offsetSombraX = 1.5.dp,
+                                        offsetSombraY = if (sel) 3.dp else 2.dp,
+                                    )
+                                    .clickable { onSelectPuzzle(idx) }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                IconoPuzzle(
+                                    categoria = puzzle.eventos.first().id,
+                                    size = 24.dp,
+                                    tint = if (sel) tema.arcadeAmarillo else tema.texto,
+                                    multiplicadorTrazo = 1.25f,
+                                )
+                                Text(
+                                    text = puzzle.display.let { if (it.firstOrNull()?.isDigit() == true) it.replace("x", "×") else it },
+                                    fontFamily = FuenteArcade,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) tema.arcadeAmarillo else tema.texto,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        if (puzzleActual.eventos.size > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ArcadeEncabezadoPellet(
+                    titulo = textoApp(R.string.practica_evento_1_s_2e20d, "Evento").substringBefore("·").trim(),
+                    colorAcento = tema.arcadeVerde,
+                    colorTexto = tema.arcadeTextoContraste(tema.arcadeVerde),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    puzzleActual.eventos.forEach { ev ->
+                        val sel = ev.id == eventoId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .marcoPixelArcade(
+                                    fondo = if (sel) tema.arcadeVerde else tema.arcadeSuperficieProfunda,
+                                    borde = if (sel) tema.arcadeSombra else tema.linea,
+                                    sombra = tema.arcadeSombra,
+                                    paso = 3.dp,
+                                    dobleLinea = false,
+                                    offsetSombraX = 1.5.dp,
+                                    offsetSombraY = 2.dp,
+                                )
+                                .height(38.dp)
+                                .clickable { onSelectEvento(ev.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = ev.nombre.uppercase(),
+                                fontFamily = FuenteArcade,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) tema.arcadeTextoContraste(tema.arcadeVerde) else tema.texto,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        ArcadeBotonTextoPixel(
+            texto = textoApp(R.string.practica_crear_sesion_69479, "Crear sesión"),
+            onClick = onCrear,
+            enabled = puedeCrear,
+            containerColor = tema.arcadeAmarillo,
+            textColor = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun CrearSesionRetroPreview() {
@@ -1183,6 +1409,7 @@ private fun CrearSesionRetroPreview() {
         }
     }
 }
+
 @Preview(showBackground = true)
 @Composable
 private fun CrearSesionNormalPreview() {

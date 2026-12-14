@@ -36,9 +36,14 @@ import androidx.compose.ui.unit.sp
 import org.example.project.model.FuenteAjuste
 import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.model.FuenteTimerAjuste
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.ArcadeDivisorPellets
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeCianFondo
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
 import org.example.project.ui.diario.DiarioDragHandle
 import org.example.project.ui.diario.diarioCobaltoFondo
 import org.example.project.ui.diario.diarioReglaSuave
@@ -67,16 +72,16 @@ fun <F : FuenteAjuste> FuenteSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
-                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()
@@ -121,8 +126,14 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                 BrutalPillTag(texto = titulo)
                 Spacer(Modifier.weight(1f))
             } else {
-                Text(titulo, Modifier.weight(1f), color = tema.texto, fontSize = 22.sp,
-                    fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold)
+                Text(
+                    if (tema.esArcade) titulo.uppercase() else titulo,
+                    Modifier.weight(1f),
+                    color = tema.texto,
+                    fontSize = if (tema.esArcade) 19.sp else 22.sp,
+                    fontFamily = if (tema.esArcade) FuenteArcade else tema.familiaTitulos,
+                    fontWeight = FontWeight.Bold,
+                )
             }
             TextButton(onClick = onDismiss) {
                 Text(if (retro) textoApp(R.string.base_73a3ed0d9b, "CERRAR") else textoApp(R.string.base_92eb39a140, "Cerrar"), color = tema.acento, fontWeight = FontWeight.Bold)
@@ -140,6 +151,7 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         active && retro -> tema.rellenoInvertido
                         active && tema.esTerminal -> tema.terminalElevado
                         active && tema.esDiario -> tema.diarioCobaltoFondo
+                        active && tema.esArcade -> tema.arcadeCianFondo
                         active -> tema.acento.copy(alpha = .10f)
                         else -> tema.superficie
                     }
@@ -178,9 +190,13 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         }
                     }
                     if (idx < opciones.lastIndex) {
-                        HorizontalDivider(
-                            color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.16f else 0.45f),
-                        )
+                        if (tema.esArcade) {
+                            ArcadeDivisorPellets()
+                        } else {
+                            HorizontalDivider(
+                                color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.16f else 0.45f),
+                            )
+                        }
                     }
                 }
             }

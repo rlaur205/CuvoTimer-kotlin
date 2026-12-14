@@ -215,6 +215,8 @@ data class AjustesConfig(
     val temaTerminal: TemaRetro = TemaRetro.SISTEMA,
     val modoDiario: Boolean = false,
     val temaDiario: TemaRetro = TemaRetro.SISTEMA,
+    val modoArcade: Boolean = false,
+    val temaArcade: TemaRetro = TemaRetro.SISTEMA,
     val temaRetro: TemaRetro = TemaRetro.SISTEMA,
     // Temas del modo Normal
     val temaDelSistema: Boolean = true,
@@ -249,6 +251,8 @@ data class AjustesConfig(
         const val KEY_TEMA_TERMINAL = "varianteTerminal"
         const val KEY_MODO_DIARIO = "modoDiario"
         const val KEY_TEMA_DIARIO = "varianteDiario"
+        const val KEY_MODO_ARCADE = "modoArcade"
+        const val KEY_TEMA_ARCADE = "varianteArcade"
         const val KEY_TEMA_RETRO = "temaRetro"
         const val KEY_TEMA_APP = "temaApp"
         const val KEY_TEMA_SISTEMA = "temaDelSistema"

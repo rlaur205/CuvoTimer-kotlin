@@ -3,6 +3,16 @@ package org.example.project.ui.salas
 import org.example.project.ui.ajustes.nombreTema
 import org.example.project.R
 import org.example.project.platform.textoApp
+import org.example.project.theme.FuenteArcade
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.botonCirculoPixelFondo
+import org.example.project.ui.arcade.fondoArcade
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.horizonte.fondoHorizonte
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -165,6 +175,58 @@ internal fun NavegacionSala(actual: PestanaSala, onSeleccionar: (PestanaSala) ->
                 }
             }
         }
+    } else if (tema.esArcade) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .marcoPixelArcade(
+                    fondo = tema.superficie,
+                    borde = tema.linea,
+                    sombra = tema.arcadeSombra,
+                    paso = 6.dp,
+                    dobleLinea = true,
+                )
+                .height(60.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PestanaSala.entries.forEachIndexed { indice, pestana ->
+                val active = actual == pestana
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .selectable(selected = active, role = Role.Tab) { onSeleccionar(pestana) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .then(
+                                if (active) {
+                                    Modifier.botonCirculoPixelFondo(
+                                        fondo = tema.arcadeRojo,
+                                        borde = tema.arcadeSombra,
+                                        sombra = tema.arcadeSombra,
+                                        paso = 3.dp,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            iconos[indice],
+                            contentDescription = nombres[indice],
+                            tint = if (active) tema.arcadeTextoContraste(tema.arcadeRojo) else tema.texto,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                }
+            }
+        }
     } else if (tema.esDiario) {
         val dockShape = RoundedCornerShape(10.dp)
         val tabShape = RoundedCornerShape(6.dp)
@@ -235,11 +297,19 @@ internal fun AjustesSalaScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier.fondoHorizonte(tema))
-            .then(if (tema.esTerminal) Modifier else Modifier.statusBarsPadding()),
+            .then(
+                when {
+                    tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esArcade -> Modifier.fondoArcade(tema)
+                    else -> Modifier.fondoHorizonte(tema)
+                },
+            )
+            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.statusBarsPadding()),
     ) {
         if (tema.esTerminal) {
             TerminalTopTabBar(titulo = textoApp(R.string.competir_9b8c5566f1, "Ajustes"))
+        } else if (tema.esArcade) {
+            ArcadeTopHeader(titulo = textoApp(R.string.competir_9b8c5566f1, "Ajustes"))
         } else if (tema.esDiario) {
             DiarioTopMasthead(
                 titulo = textoApp(R.string.competir_9b8c5566f1, "Ajustes"),
@@ -267,8 +337,8 @@ internal fun AjustesSalaScreen(
                             val fondo = if (seleccionado) { if (retro) tema.retroLima else tema.acento } else if (retro) tema.superficie else tema.fondo
                             OutlinedButton(
                                 onClick = { onSeleccionTema(id) }, modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 10.dp),
-                                border = BorderStroke(if (retro || tema.esDiario) 1.5.dp else 1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario) tema.linea else tema.linea.copy(alpha = .3f)),
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 10.dp),
+                                border = BorderStroke(if (retro || tema.esDiario || tema.esArcade) 1.5.dp else 1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.linea else tema.linea.copy(alpha = .3f)),
                                 colors = ButtonDefaults.outlinedButtonColors(containerColor = fondo),
                                 contentPadding = PaddingValues(horizontal = 4.dp),
                             ) {
@@ -279,7 +349,7 @@ internal fun AjustesSalaScreen(
                     TextButton(onClick = { onSeleccionTema(TemaSala.CRONOMETRO) }) {
                         Text((if (seleccionTema == TemaSala.CRONOMETRO) "✓ " else "") + textoApp(R.string.competir_3b6917dc2c, "Tema del cronómetro"), color = tema.texto)
                     }
-                    if (!retro && !tema.esHorizonte && !tema.esPlumon && !tema.esTerminal && !tema.esDiario) TextButton(onClick = { mostrarSelector = true }) {
+                    if (!retro && !tema.esHorizonte && !tema.esPlumon && !tema.esTerminal && !tema.esDiario && !tema.esArcade) TextButton(onClick = { mostrarSelector = true }) {
                         Text(textoApp(R.string.competir_ecbbc116b7, "Más temas") + if (seleccionTema == TemaSala.PERSONALIZADO) ": ${nombreTema(temaPersonalizado)}" else "", color = tema.texto)
                     }
                 }
@@ -292,7 +362,7 @@ internal fun AjustesSalaScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(textoApp(R.string.competir_bd6d0f9706, "Mostrar scramble"), color = tema.texto, modifier = Modifier.weight(1f))
-                        if (tema.esTerminal || tema.esDiario) {
+                        if (tema.esTerminal || tema.esDiario || tema.esArcade) {
                             AdaptiveSwitch(checked = mostrarScramble, onCheckedChange = onMostrarScramble)
                         } else {
                             Switch(checked = mostrarScramble, onCheckedChange = null)
@@ -314,7 +384,7 @@ internal fun AjustesSalaScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(textoApp(R.string.competir_8621ab4d64, "Inspección"), color = tema.texto, modifier = Modifier.weight(1f))
-                        if (tema.esTerminal || tema.esDiario) {
+                        if (tema.esTerminal || tema.esDiario || tema.esArcade) {
                             AdaptiveSwitch(checked = inspeccionSiguiente, onCheckedChange = { if (puedeCambiarInspeccion) onInspeccionSiguiente(it) })
                         } else {
                             Switch(checked = inspeccionSiguiente, onCheckedChange = null, enabled = puedeCambiarInspeccion)
@@ -327,7 +397,7 @@ internal fun AjustesSalaScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TituloAjusteSala(textoApp(R.string.competir_828bf4c36b, "Invitar amigos"), AppIcons.User)
                     Text(textoApp(R.string.competir_f19fd478b3, "Código de sala"), color = tema.textoSecundario)
-                    Text(codigo, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else null)
+                    Text(codigo, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null)
                     Row {
                         TextButton(onClick = onCopiar) { Text(textoApp(R.string.competir_c442b95bfa, "Copiar código"), color = tema.texto) }
                         TextButton(onClick = onCompartir) { Text(textoApp(R.string.competir_fba5ba0a6d, "Compartir"), color = tema.texto) }
@@ -336,8 +406,8 @@ internal fun AjustesSalaScreen(
             }
             OutlinedButton(
                 onClick = onSalir,
-                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
-                border = if (tema.esDiario) BorderStroke(1.5.dp, tema.linea) else null,
+                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
+                border = if (tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala")) }
         }

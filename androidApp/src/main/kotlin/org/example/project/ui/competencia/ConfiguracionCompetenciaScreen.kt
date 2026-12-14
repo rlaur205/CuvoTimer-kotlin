@@ -2,6 +2,13 @@ package org.example.project.ui.competencia
 
 import org.example.project.R
 import org.example.project.platform.textoApp
+import org.example.project.ui.arcade.ArcadeEncabezadoPellet
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.arcade.placaPixelArcade
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.divisorPlumon
 import androidx.compose.foundation.BorderStroke
@@ -134,12 +141,13 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                     DropdownMenu(
                         expanded = menu,
                         onDismissRequest = { menu = false },
-                        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+                        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
                         containerColor = tema.superficie,
-                        shadowElevation = if (tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
+                        shadowElevation = if (tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 8.dp,
                         border = when {
                             tema.esTerminal -> BorderStroke(1.dp, tema.linea)
                             tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
+                            tema.esArcade -> BorderStroke(2.dp, tema.linea)
                             else -> null
                         },
                     ) {
@@ -270,6 +278,7 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                                                     tema.esPlumon -> Modifier.marcoPlumon(tema.linea, 1.6.dp, 12.dp)
                                                     tema.esTerminal -> Modifier.background(tema.fondo).border(1.dp, tema.linea).padding(horizontal = 8.dp)
                                                     tema.esDiario -> Modifier.background(tema.fondo, RoundedCornerShape(6.dp)).border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp)
+                                                    tema.esArcade -> Modifier.placaPixelArcade(tema.arcadeSuperficieProfunda, tema.linea, paso = 2.8.dp).padding(horizontal = 10.dp)
                                                     else -> Modifier
                                                 },
                                             )
@@ -311,12 +320,17 @@ fun ConfiguracionCompetenciaScreen(onIniciar: (ConfiguracionCompetencia) -> Unit
                 Icon(AppIcons.Play, contentDescription = null, tint = tema.acento, modifier = Modifier.size(18.dp))
                 Text("  " + textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"), color = tema.acento, fontWeight = FontWeight.Bold)
             }
-        } else if (tema.esTerminal || tema.esDiario) {
+        } else if (tema.esTerminal || tema.esDiario || tema.esArcade) {
+            val btnBg = when {
+                tema.esDiario -> tema.diarioBermellon
+                tema.esArcade -> tema.arcadeAmarillo
+                else -> tema.acento
+            }
             AdaptiveActionButton(
                 texto = textoApp(R.string.competir_iniciar_competencia, "Iniciar competencia"),
                 onClick = iniciar,
-                containerColor = if (tema.esDiario) tema.diarioBermellon else tema.acento,
-                textColor = if (tema.esDiario) tema.diarioTextoSobreTinta else tema.textoSobreAcento,
+                containerColor = btnBg,
+                textColor = if (tema.esDiario) tema.diarioTextoSobreTinta else if (tema.esArcade) tema.arcadeTextoContraste(btnBg) else tema.textoSobreAcento,
             )
         } else if (tema.esHorizonte) {
             Row(
@@ -361,6 +375,20 @@ private fun BloqueConfiguracion(titulo: String, colorTag: Color, contenido: @Com
                 colorTextoTab = if (acentoDiario == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
             )
             AdaptiveCard(radius = 8.dp, content = contenido)
+            return@Column
+        }
+        if (tema.esArcade) {
+            val acentoArcade = when (colorTag) {
+                tema.retroLila -> tema.arcadeCian
+                tema.retroAmarillo -> tema.arcadeAmarillo
+                else -> tema.arcadeVerde
+            }
+            ArcadeEncabezadoPellet(
+                titulo = titulo,
+                colorAcento = acentoArcade,
+                colorTexto = tema.arcadeTextoContraste(acentoArcade),
+            )
+            AdaptiveCard(radius = 0.dp, content = contenido)
             return@Column
         }
         if (tema.esRetro) {

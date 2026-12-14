@@ -30,6 +30,7 @@ internal suspend fun compartirImagenTiempo(
             tema.esHorizonte -> TarjetaHorizonte(context, tema, fuenteTimer).individual(tiempo, categoria)
             tema.esTerminal -> TarjetaTerminal(context, tema, fuenteTimer).individual(tiempo, categoria)
             tema.esDiario -> TarjetaDiario(context, tema, fuenteTimer).individual(tiempo, categoria)
+            tema.esArcade -> TarjetaArcade(context, tema, fuenteTimer).individual(tiempo, categoria)
             else -> TarjetaClasica(context, tema, fuenteTimer).individual(tiempo, categoria)
         }
         guardarTarjetaRenderizada(context, tarjeta)
@@ -59,6 +60,8 @@ internal suspend fun compartirImagenPromedio(
             tema.esTerminal -> TarjetaTerminal(context, tema, fuenteTimer)
                 .promedio(titulo, valor, categoria, tiempos, esRecord, mostrarExtremos)
             tema.esDiario -> TarjetaDiario(context, tema, fuenteTimer)
+                .promedio(titulo, valor, categoria, tiempos, esRecord, mostrarExtremos)
+            tema.esArcade -> TarjetaArcade(context, tema, fuenteTimer)
                 .promedio(titulo, valor, categoria, tiempos, esRecord, mostrarExtremos)
             else -> TarjetaClasica(context, tema, fuenteTimer)
                 .promedio(titulo, valor, categoria, tiempos, esRecord, mostrarExtremos)

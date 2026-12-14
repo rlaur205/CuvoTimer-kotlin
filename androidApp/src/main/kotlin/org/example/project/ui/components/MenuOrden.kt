@@ -41,7 +41,11 @@ import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.R
 import org.example.project.platform.textoApp
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeCianFondo
+import org.example.project.ui.arcade.placaPixelArcade
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.terminal.terminalElevado
 
@@ -83,32 +87,35 @@ fun <C : Any> MenuOrden(
         DropdownMenu(
             expanded = expandido,
             onDismissRequest = { expandido = false },
-            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
             containerColor = tema.superficie,
             tonalElevation = 0.dp,
-            shadowElevation = if (retro || tema.esTerminal || tema.esDiario) 0.dp else 8.dp,
+            shadowElevation = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 8.dp,
             border = when {
                 retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
                 tema.esTerminal -> BorderStroke(1.dp, tema.linea)
                 tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
+                tema.esArcade -> BorderStroke(2.dp, tema.linea)
                 else -> null
             },
         ) {
             criterios.forEach { criterio ->
                 val activo = criterio == ordenActual.criterio
                 val textoCriterio = tituloCriterio(criterio)
-                val textoVisible = if (retro) textoCriterio.uppercase() else textoCriterio
+                val textoVisible = if (retro || tema.esArcade) textoCriterio.uppercase() else textoCriterio
                 val colorTexto = when {
                     activo && retro -> tema.textoInvertido
                     activo && tema.esDiario -> tema.diarioCobalto
+                    activo && tema.esArcade -> tema.arcadeCian
                     activo -> tema.acento
                     else -> tema.texto
                 }
-                val formaFila = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 8.dp)
+                val formaFila = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 8.dp)
                 val fondoFila = when {
                     activo && retro -> tema.rellenoInvertido
                     activo && tema.esTerminal -> tema.terminalElevado
                     activo && tema.esDiario -> tema.diarioCobaltoFondo
+                    activo && tema.esArcade -> Color.Transparent
                     activo -> tema.acento.copy(alpha = 0.14f)
                     else -> Color.Transparent
                 }
@@ -125,6 +132,12 @@ fun <C : Any> MenuOrden(
                                         activo && retro -> Modifier.border(1.dp, tema.bordeBrutal, formaFila)
                                         activo && tema.esTerminal -> Modifier.border(1.dp, tema.acento, formaFila)
                                         activo && tema.esDiario -> Modifier.border(1.dp, tema.diarioCobalto.copy(alpha = 0.65f), formaFila)
+                                        activo && tema.esArcade -> Modifier.placaPixelArcade(
+                                            fondo = tema.arcadeCianFondo,
+                                            borde = tema.arcadeCian,
+                                            paso = 2.8.dp,
+                                            grosorBorde = 1.4.dp,
+                                        )
                                         else -> Modifier
                                     },
                                 )
@@ -145,9 +158,10 @@ fun <C : Any> MenuOrden(
                                 fontFamily = when {
                                     retro || tema.esTerminal -> monoFont
                                     tema.esDiario -> FontFamily.Serif
+                                    tema.esArcade -> FuenteArcade
                                     else -> FontFamily.Default
                                 },
-                                fontSize = if (tema.esTerminal) 13.sp else 14.sp,
+                                fontSize = if (tema.esTerminal || tema.esArcade) 12.sp else 14.sp,
                                 fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
                                 maxLines = 1,
                             )

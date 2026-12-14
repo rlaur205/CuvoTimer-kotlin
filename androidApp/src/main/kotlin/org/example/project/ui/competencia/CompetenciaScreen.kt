@@ -23,10 +23,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.*
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.colorMasDos
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.arcade.ArcadeBotonPixelCircular
+import org.example.project.ui.arcade.ArcadeEtiquetaPixel
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeCianFondo
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeRojoFondo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.arcade.arcadeVerdeFondo
+import org.example.project.ui.arcade.colorearScrambleArcade
+import org.example.project.ui.arcade.fondoArcade
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.diario.DiarioEtiquetaImpresa
 import org.example.project.ui.diario.DiarioSelloPrensa
 import org.example.project.ui.diario.DiarioTopMasthead
@@ -80,10 +97,13 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         Modifier
             .fillMaxSize()
             .then(
-                if (tema.esDiario) Modifier.fondoPapelDiario(tema)
-                else Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso),
+                when {
+                    tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esArcade -> Modifier.fondoArcade(tema, intentoActivo = state.timerState.enCurso)
+                    else -> Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso)
+                },
             )
-            .then(if (tema.esTerminal || tema.esDiario) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -110,6 +130,19 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                                 contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
                                 tint = tema.diarioCobalto,
                                 fillColor = tema.diarioCobaltoFondo,
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else if (tema.esArcade) {
+                    ArcadeTopHeader(
+                        titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                        leading = {
+                            ArcadeBotonPixelCircular(
+                                icon = AppIcons.Back,
+                                contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                                colorBoton = tema.arcadeCian,
+                                colorIcono = tema.arcadeTextoContraste(tema.arcadeCian),
                                 onClick = ::salir,
                             )
                         },
@@ -168,6 +201,26 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                             )
                         },
                     )
+                } else if (tema.esArcade) {
+                    ArcadeTopHeader(
+                        titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
+                        trailing = {
+                            ArcadeBotonPixelCircular(
+                                icon = AppIcons.ClockHistory,
+                                contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                colorBoton = tema.arcadeAmarillo,
+                                colorIcono = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+                                onClick = { historial = true },
+                            )
+                            ArcadeBotonPixelCircular(
+                                icon = AppIcons.Close,
+                                contentDescription = textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                colorBoton = tema.arcadeRojo,
+                                colorIcono = tema.arcadeTextoContraste(tema.arcadeRojo),
+                                onClick = ::salir,
+                            )
+                        },
+                    )
                 } else {
                     Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                         Text(textoApp(R.string.competir_81673611fc, "Competencia"), color = tema.texto, fontWeight = if (tema.esRetro) FontWeight.Black else FontWeight.Bold, fontSize = 18.sp)
@@ -199,7 +252,7 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .then(if (tema.esTerminal || tema.esDiario) Modifier else Modifier.padding(horizontal = 16.dp))
+                        .then(if (tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.padding(horizontal = 16.dp))
                         .then(if (puedeDesplazar) Modifier.verticalScroll(scroll, enabled = !state.timerState.enCurso) else Modifier),
                 ) {
                     if (!state.timerState.enCurso) {
@@ -441,6 +494,163 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                             } else if (state.generandoScramble) {
                                 Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 8.dp), fontFamily = LocalMonoFont.current, color = tema.textoSecundario, textAlign = TextAlign.Center)
                             }
+                        } else if (tema.esArcade && ronda != null) {
+                            ArcadeTopHeader(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                trailing = {
+                                    ArcadeEtiquetaPixel(
+                                        texto = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                        colorFondo = tema.arcadeAmarillo,
+                                        colorTexto = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+                                        paso = 2.8.dp,
+                                    )
+                                    ArcadeBotonPixelCircular(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        colorBoton = tema.arcadeAmarillo,
+                                        colorIcono = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+                                        onClick = { historial = true },
+                                    )
+                                    ArcadeBotonPixelCircular(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        colorBoton = tema.arcadeCian,
+                                        colorIcono = tema.arcadeTextoContraste(tema.arcadeCian),
+                                        enabled = activa.scramblePendiente != null,
+                                        onClick = { mostrarDiagrama = true },
+                                    )
+                                    ArcadeBotonPixelCircular(
+                                        icon = AppIcons.Close,
+                                        contentDescription = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        colorBoton = tema.arcadeRojo,
+                                        colorIcono = tema.arcadeTextoContraste(tema.arcadeRojo),
+                                        onClick = ::salir,
+                                    )
+                                },
+                            )
+                            val guia = when (val meta = activa.metaUltimoIntento) {
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.arcadeVerde
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.arcadeRojo
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.arcadeCian
+                                null -> null
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .marcoPixelArcade(
+                                            fondo = tema.arcadeSuperficieProfunda,
+                                            borde = tema.linea,
+                                            sombra = tema.arcadeSombra,
+                                            paso = 4.dp,
+                                            dobleLinea = false,
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = "${textoApp(R.string.competir_b6755d218d, "Meta").uppercase()} ${textoMarcaCompetencia(activa.configuracion.metas[ronda.indice])}",
+                                        fontFamily = FuenteArcade,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tema.texto,
+                                    )
+                                    if (guia != null) {
+                                        ArcadeEtiquetaPixel(
+                                            texto = guia.first,
+                                            colorFondo = guia.second,
+                                            colorTexto = tema.arcadeTextoContraste(guia.second),
+                                            paso = 2.5.dp,
+                                        )
+                                    }
+                                }
+                                if (ronda.intentos.isNotEmpty()) {
+                                    val mejorInt = ronda.intentos.minByOrNull { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        ronda.intentos.forEach { intento ->
+                                            val esMejorInt = intento.id == mejorInt?.id
+                                            val colBorde = when {
+                                                intento.penalizacion == PenalizacionTiempo.DNF -> tema.arcadeRojo
+                                                esMejorInt -> tema.arcadeVerde
+                                                intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+                                                else -> tema.linea
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .marcoPixelArcade(
+                                                        fondo = when {
+                                                            intento.penalizacion == PenalizacionTiempo.DNF -> tema.arcadeRojoFondo
+                                                            esMejorInt -> tema.arcadeVerdeFondo
+                                                            else -> tema.superficie
+                                                        },
+                                                        borde = colBorde,
+                                                        sombra = tema.arcadeSombra,
+                                                        paso = 3.dp,
+                                                        dobleLinea = false,
+                                                        offsetSombraX = 1.5.dp,
+                                                        offsetSombraY = 2.dp,
+                                                    )
+                                                    .padding(vertical = 6.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    text = textoIntentoCompetencia(intento),
+                                                    fontFamily = LocalMonoFont.current,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = colBorde,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                val scrambleText = activa.scramblePendiente
+                                if (scrambleText != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .marcoPixelArcade(
+                                                fondo = tema.arcadeSuperficieProfunda,
+                                                borde = tema.linea,
+                                                sombra = tema.arcadeSombra,
+                                                paso = 5.5.dp,
+                                                dobleLinea = true,
+                                            )
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = colorearScrambleArcade(scrambleText, tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria),
+                                                weightOverride = FontWeight.Bold,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                } else if (state.generandoScramble) {
+                                    Text(
+                                        text = textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"),
+                                        fontFamily = LocalMonoFont.current,
+                                        color = tema.textoSecundario,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
                         } else if (tema.esDiario && ronda != null) {
                             DiarioTopMasthead(
                                 titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
@@ -672,11 +882,25 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     }
     if (mostrarDiagrama && activa != null) AlertDialog(
         onDismissRequest = { mostrarDiagrama = false },
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
         containerColor = tema.superficie,
-        title = { Text(textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria)) },
+        title = {
+            Text(
+                if (tema.esArcade) textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria).uppercase() else textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria),
+                fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                fontWeight = FontWeight.Bold,
+            )
+        },
         text = { Column { Text(activa.scramblePendiente ?: ""); ScrambleDiagramaCanvas(scramble = activa.scramblePendiente ?: "", categoria = activa.configuracion.categoria, modifier = Modifier.fillMaxWidth().height(210.dp)) } },
-        confirmButton = { TextButton(onClick = { mostrarDiagrama = false }) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.acento) } },
+        confirmButton = {
+            TextButton(onClick = { mostrarDiagrama = false }) {
+                Text(
+                    if (tema.esArcade) textoApp(R.string.competir_92eb39a140, "Cerrar").uppercase() else textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                    color = tema.acento,
+                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                )
+            }
+        },
     )
     if (!historial && activa != null && activa.listaParaConfirmar) {
         DialogoRondaCompetencia(competencia = activa, onPenalizar = vm::penalizar, onConfirmar = vm::confirmarRonda, onPausar = onCerrar)
@@ -686,11 +910,25 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     }
     if (state.aviso != null) AlertDialog(
         onDismissRequest = vm::limpiarAviso,
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
         containerColor = tema.superficie,
-        title = { Text(textoApp(R.string.competir_81673611fc, "Competencia")) },
+        title = {
+            Text(
+                if (tema.esArcade) textoApp(R.string.competir_81673611fc, "Competencia").uppercase() else textoApp(R.string.competir_81673611fc, "Competencia"),
+                fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                fontWeight = FontWeight.Bold,
+            )
+        },
         text = { Text(state.aviso ?: "") },
-        confirmButton = { TextButton(onClick = vm::limpiarAviso) { Text(textoApp(R.string.competir_aceptar, "Aceptar"), color = tema.acento) } },
+        confirmButton = {
+            TextButton(onClick = vm::limpiarAviso) {
+                Text(
+                    if (tema.esArcade) textoApp(R.string.competir_aceptar, "Aceptar").uppercase() else textoApp(R.string.competir_aceptar, "Aceptar"),
+                    color = tema.acento,
+                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                )
+            }
+        },
     )
 }
 

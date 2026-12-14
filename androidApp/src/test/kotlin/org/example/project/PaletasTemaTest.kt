@@ -127,4 +127,34 @@ class PaletasTemaTest {
         assertFalse(TemaVisual.DiarioClaro.esOscuro)
         assertEquals(Color.White, TemaVisual.DiarioClaro.textoSobreAcento)
     }
+
+    @Test
+    fun arcadeConservaVarianteYPermiteVolverAClasico() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        vm.setModoArcade()
+        vm.setTemaArcade(TemaRetro.OSCURO)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.modoArcade)
+        assertFalse(restaurado.uiState.value.ajustes.modoDiario)
+        assertFalse(restaurado.uiState.value.ajustes.modoTerminal)
+        assertFalse(restaurado.uiState.value.ajustes.modoRetro)
+        assertFalse(restaurado.uiState.value.ajustes.modoHorizonte)
+        assertFalse(restaurado.uiState.value.ajustes.modoPlumon)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaArcade)
+
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.modoArcade)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaArcade)
+
+        restaurado.setModoRetro(false)
+        val clasico = rubikDePrueba(storage)
+        assertFalse(clasico.uiState.value.ajustes.modoArcade)
+        assertFalse(clasico.uiState.value.ajustes.modoRetro)
+
+        assertTrue(TemaVisual.ArcadeOscuro.esArcade)
+        assertTrue(TemaVisual.ArcadeOscuro.esOscuro)
+        assertTrue(TemaVisual.ArcadeClaro.esArcade)
+        assertFalse(TemaVisual.ArcadeClaro.esOscuro)
+    }
 }

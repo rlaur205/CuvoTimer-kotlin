@@ -78,6 +78,7 @@ import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import org.example.project.platform.fechaHistorial
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.familiaTitulos
@@ -86,6 +87,20 @@ import org.example.project.theme.colorMasDos
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.arcade.ArcadeBotonPixelCircular
+import org.example.project.ui.arcade.ArcadeBotonTextoPixel
+import org.example.project.ui.arcade.ArcadeDivisorPellets
+import org.example.project.ui.arcade.ArcadeEtiquetaPixel
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeRojoFondo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.arcade.colorearScrambleArcade
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.compartir.compartirImagenTiempo
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.AdaptiveIconButton
@@ -140,21 +155,21 @@ fun TiempoDetalleSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 26.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 26.dp),
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(tema.superficie)
+                        .background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie)
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(36.dp)
-                            .height(3.dp)
-                            .background(tema.linea),
+                            .width(40.dp)
+                            .height(4.dp)
+                            .background(if (tema.esArcade) tema.arcadeCian else tema.linea),
                     )
                 }
             } else if (tema.esDiario) {
@@ -442,6 +457,21 @@ fun TiempoDetalleContent(
 
     if (tema.esDiario) {
         TiempoDetalleDiario(
+            tiempo = tiempo,
+            categoria = categoria,
+            compartir = compartir,
+            compartiendo = compartiendo,
+            onAplicarPenalizacion = onAplicarPenalizacion,
+            onEliminar = onEliminar,
+            onCerrar = onCerrar,
+            soloLectura = soloLectura,
+            modifier = modifier,
+        )
+        return
+    }
+
+    if (tema.esArcade) {
+        TiempoDetalleArcade(
             tiempo = tiempo,
             categoria = categoria,
             compartir = compartir,
@@ -1225,6 +1255,219 @@ private fun TiempoDetalleDiario(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TiempoDetalleArcade(
+    tiempo: Tiempo,
+    categoria: String,
+    compartir: () -> Unit,
+    compartiendo: Boolean,
+    onAplicarPenalizacion: (PenalizacionTiempo) -> Unit,
+    onEliminar: () -> Unit,
+    onCerrar: (() -> Unit)?,
+    soloLectura: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = true) }
+    val valorColor = when (tiempo.penalizacion) {
+        PenalizacionTiempo.DNF -> tema.arcadeRojo
+        PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+        PenalizacionTiempo.NINGUNA -> tema.texto
+    }
+    val colorBadge = when (tiempo.penalizacion) {
+        PenalizacionTiempo.DNF -> tema.arcadeRojo
+        PenalizacionTiempo.MAS_DOS -> tema.arcadeAmarillo
+        PenalizacionTiempo.NINGUNA -> tema.arcadeCian
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                ArcadeEtiquetaPixel(
+                    texto = categoria,
+                    colorFondo = colorBadge,
+                    colorTexto = tema.arcadeTextoContraste(colorBadge),
+                    paso = 2.8.dp,
+                )
+                Text(
+                    text = fechaHistorial(tiempo.fechaEpochMillis),
+                    fontFamily = mono,
+                    fontSize = 11.5.sp,
+                    color = tema.textoSecundario,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ArcadeBotonPixelCircular(
+                    icon = AppIcons.Share,
+                    contentDescription = textoApp(R.string.practica_compartir_resultado_6a310, "Compartir resultado"),
+                    colorBoton = tema.arcadeCian,
+                    colorIcono = tema.arcadeTextoContraste(tema.arcadeCian),
+                    enabled = !compartiendo,
+                    onClick = compartir,
+                )
+                if (onCerrar != null) {
+                    ArcadeBotonPixelCircular(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                        colorBoton = tema.superficie,
+                        colorIcono = tema.texto,
+                        onClick = onCerrar,
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .marcoPixelArcade(
+                    fondo = if (tiempo.penalizacion == PenalizacionTiempo.DNF) tema.arcadeRojoFondo else tema.arcadeSuperficieProfunda,
+                    borde = if (tiempo.penalizacion == PenalizacionTiempo.DNF) tema.arcadeRojo else tema.linea,
+                    sombra = tema.arcadeSombra,
+                    paso = 5.5.dp,
+                    dobleLinea = true,
+                )
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ArcadeEtiquetaPixel(
+                texto = tiempo.categoria?.ifBlank { categoria } ?: categoria,
+                colorFondo = colorBadge,
+                colorTexto = tema.arcadeTextoContraste(colorBadge),
+                paso = 3.dp,
+            )
+            AnimatedContent(
+                targetState = valorLimpio,
+                transitionSpec = {
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.92f, animationSpec = MotionSpecs.bouncySpring()))
+                        .togetherWith(fadeOut(tween(120)))
+                },
+                label = "detalleTimeArcade",
+            ) { formatted ->
+                Text(
+                    text = formatted,
+                    style = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = valorColor,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        if (!soloLectura) {
+            val opciones = listOf(
+                Triple(PenalizacionTiempo.NINGUNA, textoApp(R.string.practica_opcion_normal, "Normal"), tema.arcadeVerde),
+                Triple(PenalizacionTiempo.MAS_DOS, "+2", tema.arcadeAmarillo),
+                Triple(PenalizacionTiempo.DNF, "DNF", tema.arcadeRojo),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                opciones.forEach { (pen, label, color) ->
+                    val activo = tiempo.penalizacion == pen
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .marcoPixelArcade(
+                                fondo = if (activo) color else tema.arcadeSuperficieProfunda,
+                                borde = if (activo) tema.arcadeSombra else tema.linea,
+                                sombra = tema.arcadeSombra,
+                                paso = 3.5.dp,
+                                dobleLinea = false,
+                                offsetSombraX = 1.5.dp,
+                                offsetSombraY = if (activo) 3.dp else 2.dp,
+                            )
+                            .height(42.dp)
+                            .clickable { onAplicarPenalizacion(pen) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label.uppercase(),
+                            fontFamily = FuenteArcade,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = if (activo) tema.arcadeTextoContraste(color) else tema.texto,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (tiempo.scramble.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .marcoPixelArcade(
+                        fondo = tema.arcadeSuperficieProfunda,
+                        borde = tema.linea,
+                        sombra = tema.arcadeSombra,
+                        paso = 5.5.dp,
+                        dobleLinea = true,
+                    )
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = colorearScrambleArcade(tiempo.scramble, tema),
+                        fontFamily = mono,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 20.sp,
+                    )
+                }
+                ArcadeDivisorPellets()
+                ScrambleDiagramaCanvas(
+                    scramble = tiempo.scramble,
+                    categoria = tiempo.categoria?.ifBlank { categoria } ?: categoria,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp),
+                )
+            }
+        }
+
+        if (!soloLectura) {
+            ArcadeBotonTextoPixel(
+                texto = textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"),
+                onClick = onEliminar,
+                containerColor = tema.arcadeRojo,
+                textColor = tema.arcadeTextoContraste(tema.arcadeRojo),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 

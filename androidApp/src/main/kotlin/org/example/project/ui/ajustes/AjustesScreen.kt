@@ -94,6 +94,7 @@ import org.example.project.platform.GuardarTextoExportable
 import org.example.project.model.TamanoScramble
 import org.example.project.model.TemaRetro
 import org.example.project.platform.appVersionString
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.estiloCronometro
@@ -103,6 +104,16 @@ import org.example.project.theme.tamanoTituloPantalla
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
+import org.example.project.ui.arcade.ArcadeDivisorPellets
+import org.example.project.ui.arcade.ArcadeEncabezadoPellet
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeAmarillo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.colorearScrambleArcade
+import org.example.project.ui.arcade.fondoArcade
+import org.example.project.ui.arcade.placaPixelArcade
 import org.example.project.ui.components.EncabezadoClasico
 import org.example.project.ui.components.AdaptiveActionButton
 import org.example.project.ui.components.AdaptiveCard
@@ -169,6 +180,8 @@ fun AjustesScreen(
     onTemaTerminal: (TemaRetro) -> Unit = {},
     onModoDiario: () -> Unit = {},
     onTemaDiario: (TemaRetro) -> Unit = {},
+    onModoArcade: () -> Unit = {},
+    onTemaArcade: (TemaRetro) -> Unit = {},
     dockContentPadding: Dp = 0.dp,
 ) {
     val tema = LocalTemaApp.current
@@ -200,6 +213,7 @@ fun AjustesScreen(
             .then(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esArcade -> Modifier.fondoArcade(tema)
                     tema.esHorizonte || tema.esTerminal -> Modifier
                     else -> Modifier.background(tema.fondo)
                 },
@@ -223,6 +237,10 @@ fun AjustesScreen(
             )
         } else if (tema.esDiario) {
             DiarioTopMasthead(
+                titulo = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
+            )
+        } else if (tema.esArcade) {
+            ArcadeTopHeader(
                 titulo = textoApp(R.string.base_9b8c5566f1, "Ajustes"),
             )
         } else if (tema.esPlumon || tema.esHorizonte) {
@@ -304,14 +322,15 @@ fun AjustesScreen(
                                 val plumonOscuro = when (ajustes.temaPlumon) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val terminalOscuro = when (ajustes.temaTerminal) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val diarioOscuro = when (ajustes.temaDiario) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
+                                val arcadeOscuro = when (ajustes.temaArcade) { TemaRetro.SISTEMA -> oscuroSistema; TemaRetro.OSCURO -> true; TemaRetro.CLARO -> false }
                                 val opciones = listOf(
-                                    OpcionDisenoPreview(TipoDisenoPreview.CLASICO, textoApp(R.string.base_64811355f3, "Clásico"), clasicoOscuro, !ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon && !ajustes.modoTerminal && !ajustes.modoDiario, true) { onModoRetro(false) },
+                                    OpcionDisenoPreview(TipoDisenoPreview.CLASICO, textoApp(R.string.base_64811355f3, "Clásico"), clasicoOscuro, !ajustes.modoRetro && !ajustes.modoHorizonte && !ajustes.modoPlumon && !ajustes.modoTerminal && !ajustes.modoDiario && !ajustes.modoArcade, true) { onModoRetro(false) },
                                     OpcionDisenoPreview(TipoDisenoPreview.RETRO, "Retro", retroOscuro, ajustes.modoRetro, true) { onModoRetro(true) },
                                     OpcionDisenoPreview(TipoDisenoPreview.HORIZONTE, "Horizonte", horizonteOscuro, ajustes.modoHorizonte, true, onModoHorizonte),
                                     OpcionDisenoPreview(TipoDisenoPreview.PLUMON, "Plumón", plumonOscuro, ajustes.modoPlumon, true, onModoPlumon),
                                     OpcionDisenoPreview(TipoDisenoPreview.DIARIO, "Diario", diarioOscuro, ajustes.modoDiario, true, onModoDiario),
                                     OpcionDisenoPreview(TipoDisenoPreview.TICKET, "Ticket", oscuroSistema, false, false) {},
-                                    OpcionDisenoPreview(TipoDisenoPreview.ARCADE, "Arcade", oscuroSistema, false, false) {},
+                                    OpcionDisenoPreview(TipoDisenoPreview.ARCADE, "Arcade", arcadeOscuro, ajustes.modoArcade, true, onModoArcade),
                                     OpcionDisenoPreview(TipoDisenoPreview.PLANO, "Plano", oscuroSistema, false, false) {},
                                     OpcionDisenoPreview(TipoDisenoPreview.TERMINAL, "Terminal", terminalOscuro, ajustes.modoTerminal, true, onModoTerminal),
                                 )
@@ -341,6 +360,7 @@ fun AjustesScreen(
                                 ajustes.modoHorizonte -> SelectorVarianteTema(tituloTema, ajustes.temaHorizonte, onTemaHorizonte)
                                 ajustes.modoTerminal -> SelectorVarianteTema(tituloTema, ajustes.temaTerminal, onTemaTerminal)
                                 ajustes.modoDiario -> SelectorVarianteTema(tituloTema, ajustes.temaDiario, onTemaDiario)
+                                ajustes.modoArcade -> SelectorVarianteTema(tituloTema, ajustes.temaArcade, onTemaArcade)
                                 ajustes.modoRetro -> SelectorVarianteTema(tituloTema, ajustes.temaRetro, onTemaRetro)
                                 else -> FilaValorAdaptive(
                                     titulo = tituloTema,
@@ -433,10 +453,11 @@ fun AjustesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .animateContentSize(MotionSpecs.smoothSpring())
-                                        .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
+                                        .clip(RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
                                         .background(
                                             when {
                                                 retro -> tema.retroLila
+                                                tema.esArcade -> Color.Transparent
                                                 tema.esTerminal || tema.esDiario -> tema.fondo
                                                 else -> tema.fondo.copy(alpha = 0.7f)
                                             },
@@ -446,6 +467,11 @@ fun AjustesScreen(
                                                 retro -> Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp))
                                                 tema.esTerminal -> Modifier.border(1.dp, tema.linea)
                                                 tema.esDiario -> Modifier.border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                tema.esArcade -> Modifier.placaPixelArcade(
+                                                    fondo = tema.arcadeSuperficieProfunda,
+                                                    borde = tema.linea,
+                                                    paso = 3.5.dp,
+                                                )
                                                 else -> Modifier
                                             },
                                         )
@@ -457,6 +483,17 @@ fun AjustesScreen(
                                             text = colorearScrambleOneDark("R U2 F' D L2 B R' U", tema),
                                             style = ajustes.fuenteScramble.textStyle(
                                                 sizeSp = animatedScrambleSp,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                        )
+                                    } else if (tema.esArcade) {
+                                        Text(
+                                            text = colorearScrambleArcade("R U2 F' D L2 B R' U", tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = animatedScrambleSp,
+                                                weightOverride = FontWeight.Bold,
                                                 monoFontOverride = LocalMonoFont.current,
                                             ),
                                             textAlign = TextAlign.Center,
@@ -542,13 +579,24 @@ fun AjustesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .animateContentSize(MotionSpecs.smoothSpring())
-                                        .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
-                                        .background(if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.fondo.copy(alpha = 0.7f))
+                                        .clip(RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 14.dp))
+                                        .background(
+                                            when {
+                                                tema.esArcade -> Color.Transparent
+                                                retro || tema.esTerminal || tema.esDiario -> tema.fondo
+                                                else -> tema.fondo.copy(alpha = 0.7f)
+                                            },
+                                        )
                                         .then(
                                             when {
                                                 retro -> Modifier.border(1.6.dp, tema.bordeBrutal, RoundedCornerShape(14.dp))
                                                 tema.esTerminal -> Modifier.border(1.dp, tema.linea)
                                                 tema.esDiario -> Modifier.border(1.2.dp, tema.linea.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                tema.esArcade -> Modifier.placaPixelArcade(
+                                                    fondo = tema.arcadeSuperficieProfunda,
+                                                    borde = tema.linea,
+                                                    paso = 3.5.dp,
+                                                )
                                                 else -> Modifier
                                             },
                                         )
@@ -880,11 +928,17 @@ fun AjustesScreen(
     if (confirmarRestablecer) {
         AlertDialog(
             onDismissRequest = { confirmarRestablecer = false },
-            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
-            title = { Text(textoApp(R.string.base_fd3986c38a, "¿Restablecer los ajustes?"), fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    if (tema.esArcade) textoApp(R.string.base_fd3986c38a, "¿Restablecer los ajustes?").uppercase() else textoApp(R.string.base_fd3986c38a, "¿Restablecer los ajustes?"),
+                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
             text = { Text(textoApp(R.string.base_9df05bb866, "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.")) },
             confirmButton = {
                 TextButton(
@@ -893,12 +947,21 @@ fun AjustesScreen(
                         confirmarRestablecer = false
                     },
                 ) {
-                    Text(textoApp(R.string.base_7c0341a497, "Restablecer"), color = tema.colorPeligro, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (tema.esArcade) textoApp(R.string.base_7c0341a497, "Restablecer").uppercase() else textoApp(R.string.base_7c0341a497, "Restablecer"),
+                        color = tema.colorPeligro,
+                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarRestablecer = false }) {
-                    Text(textoApp(R.string.base_847607d75e, "Cancelar"), color = tema.textoSecundario)
+                    Text(
+                        if (tema.esArcade) textoApp(R.string.base_847607d75e, "Cancelar").uppercase() else textoApp(R.string.base_847607d75e, "Cancelar"),
+                        color = tema.textoSecundario,
+                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    )
                 }
             },
         )
@@ -931,7 +994,7 @@ private fun DisenoPreviewCard(
     val retro = LocalModoRetro.current
     val seleccionada = opcion.seleccionada
     val oscura = opcion.oscura
-    val shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (compacto) 12.dp else 14.dp)
+    val shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (compacto) 12.dp else 14.dp)
     val interactionSource = remember { MutableInteractionSource() }
 
     val borderColor by animateColorAsState(
@@ -942,7 +1005,7 @@ private fun DisenoPreviewCard(
             seleccionada -> tema.acento
             !opcion.disponible -> tema.linea.copy(alpha = 0.45f)
             retro -> tema.bordeBrutal.copy(alpha = 0.7f)
-            tema.esTerminal -> tema.linea
+            tema.esTerminal || tema.esArcade -> tema.linea
             else -> tema.linea.copy(alpha = 0.75f)
         },
         animationSpec = MotionSpecs.colorTween(),
@@ -1307,28 +1370,40 @@ private fun DisenoPreviewCard(
                     )
                 }
                 TipoDisenoPreview.ARCADE -> {
-                    val fondo = if (oscura) Color(0xFF120E29) else Color(0xFFCADC9F)
-                    val marco = if (oscura) Color(0xFFFF4D8D) else Color(0xFF0F380F)
-                    val digitos = if (oscura) Color(0xFF3CF2FF) else Color(0xFF0F380F)
-                    val acento = if (oscura) Color(0xFFFFE66D) else Color(0xFF306230)
+                    val fondo = if (oscura) Color(0xFF050924) else Color(0xFFCFE6FF)
+                    val pantalla = if (oscura) Color(0xFF03061A) else Color(0xFFE6F2FF)
+                    val borde = if (oscura) Color(0xFF2B55FF) else Color(0xFF1A2B7A)
+                    val rojo = if (oscura) Color(0xFFFF3B4E) else Color(0xFFDC2638)
+                    val oro = if (oscura) Color(0xFFFFD93B) else Color(0xFFE59F00)
+                    val cian = if (oscura) Color(0xFF00F0FF) else Color(0xFF0086B8)
+                    val digitos = if (oscura) Color(0xFFFFFFFF) else Color(0xFF0E1642)
                     Canvas(modifier = Modifier.fillMaxSize().background(fondo)) {
-                        val pad = size.width * 0.10f
-                        drawRect(marco, topLeft = Offset(pad, pad), size = Size(size.width - pad * 2, size.height - pad * 2), style = Stroke(width = 2.dp.toPx()))
-                        var sy = pad + 4.dp.toPx()
-                        while (sy < size.height - pad) {
-                            drawLine(marco.copy(alpha = 0.10f), Offset(pad, sy), Offset(size.width - pad, sy), strokeWidth = 1.dp.toPx())
-                            sy += 4.dp.toPx()
+                        // Marco CRT pixelado de doble riel (0dp, sin curvas suaves)
+                        val padX = size.width * 0.11f
+                        val padTop = size.height * 0.12f
+                        val crtW = size.width - padX * 2
+                        val crtH = size.height * 0.56f
+                        drawRect(pantalla, topLeft = Offset(padX, padTop), size = Size(crtW, crtH))
+                        drawRect(borde, topLeft = Offset(padX, padTop), size = Size(crtW, crtH), style = Stroke(width = 1.8.dp.toPx()))
+                        val ins = 3.dp.toPx()
+                        drawRect(borde.copy(alpha = 0.42f), topLeft = Offset(padX + ins, padTop + ins), size = Size(crtW - ins * 2, crtH - ins * 2), style = Stroke(width = 0.9.dp.toPx()))
+                        // 3 pulsadores pixelados 8-bit en la base
+                        val btnY = size.height * 0.77f
+                        val bSize = 7.5.dp.toPx()
+                        val lip = 1.8.dp.toPx()
+                        listOf(size.width * 0.24f to rojo, size.width * 0.46f to oro, size.width * 0.68f to cian).forEach { (bx, col) ->
+                            drawRect(Color.Black.copy(alpha = 0.6f), topLeft = Offset(bx, btnY + lip), size = Size(bSize, bSize))
+                            drawRect(col, topLeft = Offset(bx, btnY), size = Size(bSize, bSize))
+                            drawRect(Color.White.copy(alpha = 0.5f), topLeft = Offset(bx + 1.5.dp.toPx(), btnY + 1.5.dp.toPx()), size = Size(2.dp.toPx(), 2.dp.toPx()))
                         }
-                        drawCircle(marco, radius = 3.2.dp.toPx(), center = Offset(size.width * 0.74f, size.height * 0.76f))
-                        drawCircle(acento, radius = 3.2.dp.toPx(), center = Offset(size.width * 0.83f, size.height * 0.70f))
                     }
                     Text(
                         "8.42",
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center).offset(y = (-5).dp),
                         color = digitos,
-                        fontSize = if (compacto) 13.5.sp else 18.sp,
-                        fontFamily = LocalMonoFont.current,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compacto) 12.5.sp else 16.sp,
+                        fontFamily = org.example.project.theme.FuenteArcade,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
                 TipoDisenoPreview.PLANO -> {
@@ -1775,6 +1850,11 @@ internal fun EncabezadoAjustes(titulo: String, tono: Color, colorRetro: Color) {
             colorAcento = tono,
             colorTextoTab = if (tono == tema.diarioOcre) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
         )
+        tema.esArcade -> ArcadeEncabezadoPellet(
+            titulo = titulo,
+            colorAcento = tono,
+            colorTexto = tema.arcadeTextoContraste(tono),
+        )
         else -> Text(
             titulo.uppercase(),
             modifier = Modifier.padding(start = 20.dp),
@@ -1812,6 +1892,8 @@ private fun DivisorAdaptive() {
         HorizontalDivider(color = tema.terminalDivisorSuave)
     } else if (tema.esDiario) {
         HorizontalDivider(color = tema.diarioReglaSuave, modifier = Modifier.padding(horizontal = 16.dp))
+    } else if (tema.esArcade) {
+        ArcadeDivisorPellets(modifier = Modifier.padding(horizontal = 16.dp))
     } else {
         HorizontalDivider(
             color = tema.linea.copy(alpha = if (tema.esHorizonte) .32f else .6f),
@@ -1822,8 +1904,16 @@ private fun DivisorAdaptive() {
 
 @Composable
 private fun adaptiveSliderColors(tema: TemaVisual, retro: Boolean) = SliderDefaults.colors(
-    thumbColor = if (retro) tema.retroLima else tema.acento,
-    activeTrackColor = if (retro) tema.retroLima else tema.acento,
+    thumbColor = when {
+        retro -> tema.retroLima
+        tema.esArcade -> tema.arcadeAmarillo
+        else -> tema.acento
+    },
+    activeTrackColor = when {
+        retro -> tema.retroLima
+        tema.esArcade -> tema.arcadeAmarillo
+        else -> tema.acento
+    },
     inactiveTrackColor = tema.linea.copy(alpha = if (retro) 0.25f else 0.55f),
 )
 

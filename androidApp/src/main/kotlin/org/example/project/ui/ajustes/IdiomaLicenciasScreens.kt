@@ -33,9 +33,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.R
 import org.example.project.model.IdiomaAjuste
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.ArcadeDivisorPellets
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeCianFondo
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
 import org.example.project.ui.diario.DiarioDragHandle
 import org.example.project.ui.diario.diarioCobaltoFondo
 import org.example.project.ui.diario.diarioReglaSuave
@@ -59,16 +64,16 @@ fun IdiomaSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
-                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()
@@ -109,6 +114,7 @@ fun IdiomaSelectorContent(
                     selected && retro -> tema.rellenoInvertido
                     selected && tema.esTerminal -> tema.terminalElevado
                     selected && tema.esDiario -> tema.diarioCobaltoFondo
+                    selected && tema.esArcade -> tema.arcadeCianFondo
                     else -> tema.superficie
                 }
                 val fg = if (selected && retro) tema.textoInvertido else tema.texto
@@ -131,7 +137,11 @@ fun IdiomaSelectorContent(
                     }
                 }
                 if (idx < IdiomaAjuste.entries.lastIndex) {
-                    HorizontalDivider(color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
+                    if (tema.esArcade) {
+                        ArcadeDivisorPellets()
+                    } else {
+                        HorizontalDivider(color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.18f else 0.45f))
+                    }
                 }
             }
         }
@@ -156,16 +166,16 @@ fun LicenciasSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
-                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()
@@ -176,7 +186,7 @@ fun LicenciasSheet(onDismiss: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (retro) BrutalPillTag(texto = textoApp(R.string.base_7b10c717e6, "LICENCIAS DE TERCEROS")) else Text(textoApp(R.string.base_361116e169, "Licencias de terceros"), color = tema.texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (retro) BrutalPillTag(texto = textoApp(R.string.base_7b10c717e6, "LICENCIAS DE TERCEROS")) else Text(if (tema.esArcade) textoApp(R.string.base_361116e169, "Licencias de terceros").uppercase() else textoApp(R.string.base_361116e169, "Licencias de terceros"), color = tema.texto, fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) {
                     Text(if (retro) textoApp(R.string.base_81c3320691, "LISTO") else textoApp(R.string.base_8ddd8d8839, "Listo"), color = tema.acento, fontWeight = FontWeight.Bold)

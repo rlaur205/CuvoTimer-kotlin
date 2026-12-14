@@ -56,6 +56,8 @@ import org.example.project.platform.rememberTextFilePicker
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.components.AdaptiveActionButton
@@ -83,16 +85,16 @@ fun ImportarTiemposSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
-            if (tema.esTerminal) {
+            if (tema.esTerminal || tema.esArcade) {
                 Box(
-                    Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp, 3.dp).background(tema.linea))
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()

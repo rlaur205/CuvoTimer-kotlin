@@ -56,8 +56,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.cuenta.CuentaUiState
 import org.example.project.R
+import org.example.project.theme.FuenteArcade
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.arcade.ArcadeBotonPixelCircular
+import org.example.project.ui.arcade.ArcadeDivisorPellets
+import org.example.project.ui.arcade.ArcadeTopHeader
+import org.example.project.ui.arcade.arcadeCian
+import org.example.project.ui.arcade.arcadeCianFondo
+import org.example.project.ui.arcade.arcadeRojo
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeSuperficieProfunda
+import org.example.project.ui.arcade.arcadeTextoContraste
+import org.example.project.ui.arcade.fondoArcade
+import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.components.BotonTextoSuperior
 import org.example.project.ui.components.AdaptiveCard
 import org.example.project.ui.components.BrutalCard
@@ -180,8 +192,14 @@ internal fun CuentaScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .then(if (tema.esDiario) Modifier.fondoPapelDiario(tema) else Modifier.background(tema.fondo))
-            .then(if (tema.esTerminal || tema.esDiario) Modifier else Modifier.statusBarsPadding())
+            .then(
+                when {
+                    tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esArcade -> Modifier.fondoArcade(tema)
+                    else -> Modifier.background(tema.fondo)
+                },
+            )
+            .then(if (tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -205,6 +223,19 @@ internal fun CuentaScreen(
                         contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
                         tint = tema.diarioBermellon,
                         fillColor = tema.superficie,
+                        onClick = onVolver,
+                    )
+                },
+            )
+        } else if (tema.esArcade) {
+            ArcadeTopHeader(
+                titulo = textoApp(R.string.base_d1ef184f21, "Cuenta"),
+                trailing = {
+                    ArcadeBotonPixelCircular(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                        colorBoton = tema.arcadeRojo,
+                        colorIcono = tema.arcadeTextoContraste(tema.arcadeRojo),
                         onClick = onVolver,
                     )
                 },
@@ -241,7 +272,7 @@ internal fun CuentaScreen(
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp),
         ) {
-            AdaptiveCard(radius = if (tema.esTerminal) 0.dp else if (tema.esDiario) 8.dp else 18.dp) {
+            AdaptiveCard(radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 18.dp) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -251,13 +282,28 @@ internal fun CuentaScreen(
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 12.dp))
-                                    .background(if (retro) tema.retroLila else if (tema.esTerminal) tema.fondo else if (tema.esDiario) tema.diarioCobaltoFondo else tema.acento.copy(alpha = 0.13f))
                                     .then(
-                                        when {
-                                            tema.esTerminal -> Modifier.border(1.dp, tema.acento)
-                                            tema.esDiario -> Modifier.border(1.2.dp, tema.diarioCobalto.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
-                                            else -> Modifier
+                                        if (tema.esArcade) {
+                                            Modifier.marcoPixelArcade(
+                                                fondo = tema.arcadeCianFondo,
+                                                borde = tema.arcadeCian,
+                                                sombra = tema.arcadeSombra,
+                                                paso = 3.5.dp,
+                                                dobleLinea = false,
+                                                offsetSombraX = 1.5.dp,
+                                                offsetSombraY = 2.dp,
+                                            )
+                                        } else {
+                                            Modifier
+                                                .clip(RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 12.dp))
+                                                .background(if (retro) tema.retroLila else if (tema.esTerminal) tema.fondo else if (tema.esDiario) tema.diarioCobaltoFondo else tema.acento.copy(alpha = 0.13f))
+                                                .then(
+                                                    when {
+                                                        tema.esTerminal -> Modifier.border(1.dp, tema.acento)
+                                                        tema.esDiario -> Modifier.border(1.2.dp, tema.diarioCobalto.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                        else -> Modifier
+                                                    },
+                                                )
                                         },
                                     ),
                                 contentAlignment = Alignment.Center,
@@ -265,7 +311,7 @@ internal fun CuentaScreen(
                                 Icon(
                                     imageVector = AppIcons.User,
                                     contentDescription = null,
-                                    tint = if (retro) tema.textoSobre(tema.retroLila) else tema.acento,
+                                    tint = if (retro) tema.textoSobre(tema.retroLila) else if (tema.esArcade) tema.arcadeCian else tema.acento,
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
@@ -274,8 +320,9 @@ internal fun CuentaScreen(
                         Text(
                             text = if (usuario == null) textoApp(R.string.base_2eea080f34, "Iniciar sesión") else textoApp(R.string.base_74190d4b6b, "Tu cuenta"),
                             color = tema.texto,
-                            fontSize = 18.sp,
-                            fontWeight = if (retro) FontWeight.Black else FontWeight.Bold,
+                            fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                            fontSize = if (tema.esArcade) 16.sp else 18.sp,
+                            fontWeight = if (retro || tema.esArcade) FontWeight.Bold else FontWeight.Bold,
                         )
                     }
                     if (usuario == null) {
@@ -337,8 +384,8 @@ internal fun CuentaScreen(
                                 onClick = { editandoNombre = false; nombre = usuario.username.orEmpty() },
                                 enabled = !state.ocupada,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 50.dp),
-                                border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario) tema.linea else tema.textoSecundario),
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 50.dp),
+                                border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.linea else tema.textoSecundario),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = tema.texto),
                             ) { Text(textoApp(R.string.base_847607d75e, "Cancelar")) }
                         }
@@ -354,17 +401,32 @@ internal fun CuentaScreen(
                             Box(
                                 modifier = Modifier
                                     .size(76.dp)
-                                    .then(if (retro) Modifier.drawBehind {
-                                        drawRoundRect(tema.sombraBrutal, topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
-                                    } else Modifier)
-                                    .clip(if (retro) RoundedCornerShape(12.dp) else if (tema.esTerminal) RoundedCornerShape(0.dp) else if (tema.esDiario) RoundedCornerShape(6.dp) else CircleShape)
-                                    .background(if (retro) tema.retroNaranja else if (tema.esTerminal) tema.fondo else if (tema.esDiario) tema.diarioCobaltoFondo else tema.acento.copy(alpha = 0.13f))
                                     .then(
-                                        when {
-                                            retro -> Modifier.border(1.8.dp, tema.bordeBrutal, RoundedCornerShape(12.dp))
-                                            tema.esTerminal -> Modifier.border(1.dp, tema.acento)
-                                            tema.esDiario -> Modifier.border(1.3.dp, tema.diarioCobalto.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
-                                            else -> Modifier
+                                        if (tema.esArcade) {
+                                            Modifier.marcoPixelArcade(
+                                                fondo = tema.arcadeCianFondo,
+                                                borde = tema.arcadeCian,
+                                                sombra = tema.arcadeSombra,
+                                                paso = 4.5.dp,
+                                                dobleLinea = false,
+                                                offsetSombraX = 2.dp,
+                                                offsetSombraY = 3.dp,
+                                            )
+                                        } else {
+                                            Modifier
+                                                .then(if (retro) Modifier.drawBehind {
+                                                    drawRoundRect(tema.sombraBrutal, topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), cornerRadius = CornerRadius(12.dp.toPx()))
+                                                } else Modifier)
+                                                .clip(if (retro) RoundedCornerShape(12.dp) else if (tema.esTerminal) RoundedCornerShape(0.dp) else if (tema.esDiario) RoundedCornerShape(6.dp) else CircleShape)
+                                                .background(if (retro) tema.retroNaranja else if (tema.esTerminal) tema.fondo else if (tema.esDiario) tema.diarioCobaltoFondo else tema.acento.copy(alpha = 0.13f))
+                                                .then(
+                                                    when {
+                                                        retro -> Modifier.border(1.8.dp, tema.bordeBrutal, RoundedCornerShape(12.dp))
+                                                        tema.esTerminal -> Modifier.border(1.dp, tema.acento)
+                                                        tema.esDiario -> Modifier.border(1.3.dp, tema.diarioCobalto.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                                        else -> Modifier
+                                                    },
+                                                )
                                         },
                                     )
                                     .clearAndSetSemantics {},
@@ -372,21 +434,26 @@ internal fun CuentaScreen(
                             ) {
                                 Text(
                                     inicial,
-                                    color = if (retro) tema.textoSobre(tema.retroNaranja) else tema.acento,
+                                    color = if (retro) tema.textoSobre(tema.retroNaranja) else if (tema.esArcade) tema.arcadeCian else tema.acento,
+                                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.Black,
                                 )
                             }
-                            Text(usuario.username, color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(usuario.username, color = tema.texto, fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             OutlinedButton(
                                 onClick = { nombre = usuario.username; editandoNombre = true },
                                 enabled = !state.ocupada,
-                                shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 12.dp),
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 12.dp),
                                 border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else tema.acento),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = if (retro) tema.texto else tema.acento),
                             ) { Text(textoApp(R.string.base_3f6587b76c, "Editar nombre")) }
                         }
-                        HorizontalDivider(color = if (tema.esDiario) tema.diarioReglaSuave else tema.texto.copy(alpha = if (retro) 0.7f else 0.15f))
+                        if (tema.esArcade) {
+                            ArcadeDivisorPellets()
+                        } else {
+                            HorizontalDivider(color = if (tema.esDiario) tema.diarioReglaSuave else tema.texto.copy(alpha = if (retro) 0.7f else 0.15f))
+                        }
                         val correo = usuario.email?.trim()?.takeIf {
                             it.isNotEmpty() && !it.endsWith("@identity.invalid", ignoreCase = true)
                         }
@@ -409,8 +476,8 @@ internal fun CuentaScreen(
                             onClick = onCerrarSesion,
                             enabled = !state.ocupada,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 12.dp),
-                            border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario) tema.linea else tema.textoSecundario),
+                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (retro) 8.dp else 12.dp),
+                            border = BorderStroke(1.dp, if (retro) tema.bordeBrutal else if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.linea else tema.textoSecundario),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = tema.texto),
                         ) { Text(textoApp(R.string.base_0daed4d439, "Cerrar sesión")) }
                     }
@@ -440,7 +507,7 @@ private fun BotonGoogle(texto: String, enabled: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else if (tema.esDiario) 6.dp else 50.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 50.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
             contentColor = Color(0xFF1F1F1F),

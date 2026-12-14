@@ -255,6 +255,19 @@ fun EstadisticasScreen(
                 modifier = Modifier.weight(1f),
                 dockContentPadding = dockContentPadding,
             )
+        } else if (tema.esArcade) {
+            ArcadeEstadisticasScreen(
+                tiempos = tiempos,
+                nombreSesion = nombreSesion,
+                categoriaSesion = categoriaSesion,
+                mejorStr = mejorStr,
+                peorStr = peorStr,
+                mediaStr = mediaStr,
+                promediosActuales = promediosActuales,
+                recordsMetricas = recordsMetricas,
+                modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
+            )
         } else {
         if (retro) {
             Row(
@@ -355,24 +368,33 @@ fun EstadisticasScreen(
         ModalBottomSheet(
             onDismissRequest = { detalleHoja = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-            containerColor = if (retro) tema.fondo else tema.superficie,
+            containerColor = if (retro || tema.esArcade) tema.fondo else tema.superficie,
             contentColor = tema.texto,
             shape = RoundedCornerShape(
                 topStart = when {
-                    tema.esTerminal -> 0.dp
+                    tema.esTerminal || tema.esArcade -> 0.dp
                     tema.esDiario -> 12.dp
                     else -> 26.dp
                 },
                 topEnd = when {
-                    tema.esTerminal -> 0.dp
+                    tema.esTerminal || tema.esArcade -> 0.dp
                     tema.esDiario -> 12.dp
                     else -> 26.dp
                 },
             ),
             dragHandle = {
-                BottomSheetDefaults.DragHandle(
-                    color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
-                )
+                if (tema.esArcade) {
+                    Box(
+                        Modifier.fillMaxWidth().background(tema.superficie).padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(40.dp, 4.dp).background(tema.acento))
+                    }
+                } else {
+                    BottomSheetDefaults.DragHandle(
+                        color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
+                    )
+                }
             },
         ) {
             DetalleTiemposPromedioContent(
