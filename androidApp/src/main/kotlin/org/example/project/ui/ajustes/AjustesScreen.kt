@@ -88,7 +88,6 @@ import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.IdiomaAjuste
 import org.example.project.model.Sesion
 import org.example.project.platform.GuardarTextoExportable
-import org.example.project.model.PrecisionAjuste
 import org.example.project.model.TamanoScramble
 import org.example.project.model.TemaRetro
 import org.example.project.platform.appVersionString
@@ -136,7 +135,6 @@ fun AjustesScreen(
     onIdioma: (IdiomaAjuste) -> Unit,
     onInspeccion15s: (Boolean) -> Unit,
     onOcultarTiempoCorriendo: (Boolean) -> Unit,
-    onPrecision: (PrecisionAjuste) -> Unit,
     onVibracion: (Boolean) -> Unit,
     onSincronizarNube: (Boolean) -> Unit,
     onRestablecer: () -> Unit,
@@ -630,36 +628,6 @@ fun AjustesScreen(
                                             }
                                         }
                                     }
-                                }
-                            }
-                            if (!retro) DivisorAdaptive()
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(if (retro) Modifier else Modifier.padding(horizontal = 16.dp, vertical = 14.dp)),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    text = textoApp(R.string.base_precision, "Precisión"),
-                                    color = tema.texto,
-                                    fontSize = 15.sp,
-                                    fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                )
-                                AdaptiveSegmentedControl(
-                                    items = PrecisionAjuste.entries,
-                                    selected = ajustes.precision,
-                                    onSelect = onPrecision,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) { p, selected ->
-                                    Text(
-                                        text = p.titulo,
-                                        fontFamily = if (retro) LocalMonoFont.current else FontFamily.Default,
-                                        color = if (selected) {
-                                            if (retro) tema.retroTintaOscura else tema.textoSobreAcento
-                                        } else tema.texto,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (retro) FontWeight.Black else FontWeight.SemiBold,
-                                    )
                                 }
                             }
                             if (!retro) DivisorAdaptive()
@@ -1473,7 +1441,7 @@ private fun AjustesRetroPreview() {
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
             onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
-            onPrecision = {}, onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
+            onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )
     }
 }
@@ -1489,7 +1457,7 @@ private fun AjustesRetroOscuroPreview() {
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
             onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
-            onPrecision = {}, onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
+            onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )
     }
 }
@@ -1505,7 +1473,7 @@ private fun AjustesNormalPreview() {
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
             onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
-            onPrecision = {}, onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
+            onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )
     }
 }

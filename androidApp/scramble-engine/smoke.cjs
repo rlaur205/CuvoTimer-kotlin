@@ -15,7 +15,7 @@ global.__relojMonotono = () => performance.now();
 vm.runInThisContext(fs.readFileSync(path.join(assets, 'fto.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(assets, 'engine.js'), 'utf8'));
 (async () => {
-  const events = ['222', '333', '333bf', '444', '555', '666', '777', 'pyram', 'minx', 'skewb', 'sq1', 'fto'];
+  const events = ['222', '333', '333bf', '444', '444bf', '555', '555bf', '666', '777', 'pyram', 'minx', 'skewb', 'sq1', 'fto'];
   for (const [id, event] of events.entries()) {
     const start = Date.now();
     const result = new Promise((resolve) => { resolveResult = resolve; });

@@ -79,6 +79,15 @@ class ParidadAndroidTest {
         assertContains(twisty, "\"333\";\"A; B (OH) (2)\"")
         assertContains(twisty, "\"30000\";\"1700000001000\";\"L\";\"2\"")
         assertEquals(1, ExportadorTiempos.cantidadOmitidaTwistyTimer(sesiones))
+
+        val reimportado = org.example.project.domain.importacion.ImportadorTwistyTimer.interpretar(twisty, "CuvoTimer.txt")
+        assertEquals(2, reimportado.sesiones.size)
+        assertEquals(listOf("3x3 OH", "3x3 OH"), reimportado.sesiones.map { it.categoria })
+        assertEquals(listOf("A; B", "A; B (2)"), reimportado.sesiones.map { it.nombre })
+        val tiemposReimportados = reimportado.sesiones.first().tiempos
+        assertEquals(listOf(12_345, 30_000), tiemposReimportados.map { it.milisegundos })
+        assertEquals(listOf(PenalizacionTiempo.MAS_DOS, PenalizacionTiempo.DNF), tiemposReimportados.map { it.penalizacion })
+        assertEquals("R U \"F\"", tiemposReimportados.first().scramble)
     }
 
     @Test

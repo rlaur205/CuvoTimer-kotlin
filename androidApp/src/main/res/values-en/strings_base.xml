@@ -177,7 +177,6 @@
     <string name="base_font_typewriter_compacta">"Condensed Typewriter"</string>
     <string name="base_font_sans_limpia">"Clean Sans"</string>
     <string name="base_font_sans_suave">"Soft Sans"</string>
-    <string name="base_precision">"Precision"</string>
     <string name="base_pronto">"SOON"</string>
     <string name="base_google_sin_configurar">"Google sign-in has not been configured yet."</string>
     <string name="base_google_preparar_error">"Could not prepare Google sign-in."</string>

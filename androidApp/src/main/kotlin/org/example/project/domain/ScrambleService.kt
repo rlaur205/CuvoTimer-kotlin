@@ -40,6 +40,7 @@ class ScrambleService(
                     cola.trabajo?.cancel()
                     cola.trabajo = null
                     cola.generando = false
+                    cola.cambios.value++
                 }
             }
         }
@@ -62,20 +63,21 @@ class ScrambleService(
                             cola.mezclas.addLast(mezcla)
                             cola.cambios.value++
                             if (cola.mezclas.size >= 5) {
-                                cola.generando = false
                                 return@launch
                             }
                         }
                     }
                 } catch (cancelada: CancellationException) {
-                    synchronized(lock) { if (cola.revision == revision) cola.generando = false }
                     throw cancelada
                 } catch (error: Exception) {
                     synchronized(lock) {
                         if (cola.revision != revision) return@launch
                         cola.error = error
-                        cola.generando = false
                         cola.cambios.value++
+                    }
+                } finally {
+                    synchronized(lock) {
+                        if (cola.revision == revision) cola.generando = false
                     }
                 }
             }

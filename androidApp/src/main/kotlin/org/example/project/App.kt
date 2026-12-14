@@ -445,7 +445,6 @@ fun App(
                         onInspeccion15s = vm::setInspeccion15s,
                         onAvisosInspeccion = vm::setAvisosInspeccion,
                         onOcultarTiempoCorriendo = vm::setOcultarTiempoCorriendo,
-                        onPrecision = vm::setPrecision,
                         onVibracion = vm::setVibracion,
                         onSincronizarNube = vm::setSincronizarNube,
                         onRestablecer = vm::restablecerAjustes,

@@ -38,14 +38,18 @@ internal object ScrambleWebEngine {
         mutex.withLock {
             val peticion = Peticion(++siguienteId, evento)
             pendiente = peticion
+            var agotoTiempo = false
             try {
                 if (webView == null) iniciar() else if (listo) ejecutar(peticion)
                 withTimeoutOrNull(TIMEOUT_MS) { peticion.resultado.await() }
-                    ?: throw IllegalStateException("La generación de la mezcla agotó el tiempo de espera")
+                    ?: run {
+                        agotoTiempo = true
+                        throw IllegalStateException("La generación de la mezcla agotó el tiempo de espera")
+                    }
             } finally {
                 if (pendiente === peticion) {
                     pendiente = null
-                    destruir()
+                    if (agotoTiempo) destruir()
                 }
             }
         }

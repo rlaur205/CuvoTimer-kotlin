@@ -177,7 +177,6 @@
     <string name="base_font_typewriter_compacta">"Typewriter Compacta"</string>
     <string name="base_font_sans_limpia">"Sans Limpia"</string>
     <string name="base_font_sans_suave">"Sans Suave"</string>
-    <string name="base_precision">"Precisión"</string>
     <string name="base_pronto">"PRONTO"</string>
     <string name="base_google_sin_configurar">"El inicio de sesión con Google aún no está configurado."</string>
     <string name="base_google_preparar_error">"No se pudo preparar el inicio de sesión con Google."</string>

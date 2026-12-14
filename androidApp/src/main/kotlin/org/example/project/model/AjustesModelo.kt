@@ -200,7 +200,7 @@ enum class PrecisionAjuste(val id: String, val titulo: String, val ejemplo: Stri
     MILESIMAS("milesimas", "0.000", "12.345");
 
     companion object {
-        fun fromId(id: String?): PrecisionAjuste = entries.firstOrNull { it.id == id } ?: CENTESIMAS
+        fun fromId(@Suppress("UNUSED_PARAMETER") id: String?): PrecisionAjuste = CENTESIMAS
     }
 }
 

@@ -13,6 +13,7 @@ interface KeyValueStorage {
 
     fun readLargeText(key: String): String? = getString(key)
     fun writeLargeText(key: String, value: String) = putString(key, value)
+    fun backupCorruptLargeText(key: String) {}
 }
 
 data class ArchivoTextoSeleccionado(

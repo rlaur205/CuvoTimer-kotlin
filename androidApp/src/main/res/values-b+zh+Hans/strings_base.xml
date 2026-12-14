@@ -178,7 +178,6 @@
     <string name="base_font_typewriter_compacta">Typewriter 紧凑</string>
     <string name="base_font_sans_limpia">简洁无衬线</string>
     <string name="base_font_sans_suave">柔和无衬线</string>
-    <string name="base_precision">精度</string>
     <string name="base_pronto">即将推出</string>
     <string name="base_google_sin_configurar">Google 登录尚未配置。</string>
     <string name="base_google_preparar_error">无法准备 Google 登录。</string>

@@ -63,9 +63,10 @@ class CompetenciaViewModel(
     private val generarMezcla: suspend (String) -> String = ScrambleGenerator::generar,
     private val reloj: TimeSource = RelojCronometro,
     private val dispatcherMezcla: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcherPersistencia: CoroutineDispatcher =
+        if (dispatcherMezcla == Dispatchers.Default) Dispatchers.IO.limitedParallelism(1) else dispatcherMezcla,
 ) : ViewModel() {
     private val json = Json { ignoreUnknownKeys = true }
-    private var falloLectura = false
     private var tareaMezcla: Job? = null
     private var vencimientoInspeccion: Job? = null
     private val _uiState = MutableStateFlow(cargar())
@@ -250,7 +251,7 @@ class CompetenciaViewModel(
                 check(mezcla.isNotBlank())
                 val actual = _uiState.value
                 val torneo = actual.activa?.takeIf { it.id == activa.id } ?: return@launch
-                if (!guardar(ArchivoCompetencias(torneo.copy(scramblePendiente = mezcla), actual.historial))) {
+                if (!guardarEnSegundoPlano(ArchivoCompetencias(torneo.copy(scramblePendiente = mezcla), actual.historial))) {
                     _uiState.update { it.copy(scrambleError = true) }
                 }
             } catch (error: CancellationException) {
@@ -270,16 +271,26 @@ class CompetenciaViewModel(
             check(archivo.esValido)
             CompetenciaUiState(activa = archivo.activa, historial = archivo.historial)
         } catch (_: Exception) {
-            falloLectura = true
+            storage.backupCorruptLargeText(CLAVE_ARCHIVO)
             CompetenciaUiState(aviso = ERROR_LECTURA)
         }
     }
 
-    private fun guardar(archivo: ArchivoCompetencias): Boolean {
-        if (falloLectura) {
-            avisar(ERROR_LECTURA)
-            return false
+    private suspend fun guardarEnSegundoPlano(archivo: ArchivoCompetencias): Boolean {
+        return try {
+            val serializado = withContext(dispatcherPersistencia) {
+                val contenido = json.encodeToString(ArchivoCompetencias.serializer(), archivo)
+                storage.writeLargeText(CLAVE_ARCHIVO, contenido)
+            }
+            _uiState.update { it.copy(activa = archivo.activa, historial = archivo.historial, aviso = null) }
+            true
+        } catch (_: Exception) {
+            avisar(textoApp(R.string.competir_5c82397c0a, "No se pudo guardar la competencia. Vuelve a intentarlo."))
+            false
         }
+    }
+
+    private fun guardar(archivo: ArchivoCompetencias): Boolean {
         return try {
             storage.writeLargeText(CLAVE_ARCHIVO, json.encodeToString(ArchivoCompetencias.serializer(), archivo))
             _uiState.update { it.copy(activa = archivo.activa, historial = archivo.historial, aviso = null) }

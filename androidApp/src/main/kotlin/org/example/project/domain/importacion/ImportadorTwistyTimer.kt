@@ -18,15 +18,18 @@ object ImportadorTwistyTimer {
     private fun errorFila(numero: Int): ImportacionException =
         ImportacionException(textoApp(R.string.base_fmt_error_linea, "El tiempo de la línea %1\$s del archivo de Twisty Timer no es válido.", numero))
 
-    // Archivos puede añadir « (1)» al descargar una segunda copia.
+    // Archivos puede añadir « (1)» al descargar una segunda copia, y algunas versiones incluyen prefijos o '_' en la fecha.
     private val PATRON_NOMBRE =
-        Regex("""Solves_([^_]+)_(.*)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(?: \(\d+\))?""")
+        Regex("""(?:.*[^A-Za-z0-9])?Solves_([^_]+)_(.+?)_\d{4}[-_]\d{2}[-_]\d{2}[-_]\d{2}[-_]\d{2}(?: \(\d+\))?""")
 
     private val PATRON_LINEA =
-        Regex("""^"([^"]*)";"((?:[^"]|"")*)";"([^"]*)"(?:;"(DNF)")?$""")
+        Regex("""^"([^"]*)";"((?:[^"]|"")*)";"([^"]*)"(?:;"(DNF|\+2)")?$""")
 
     private val PATRON_DURACION =
-        Regex("""^(?:(\d{1,6})h )?(?:(\d{1,2}):)?(\d{1,2})\.(\d{2})$""")
+        Regex("""^(?:(\d{1,6})h )?(?:(\d{1,2}):)?(\d{1,2})\.(\d{2,3})(\+)?$""")
+
+    private const val CABECERA_RESPALDO = "Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment"
+    private val PATRON_SUFIJO_COPIA = Regex("""^(.*?)(\s+\(\d+\))$""")
 
     private val PATRON_ISO8601 =
         Regex("""^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:?\d{2})$""")
@@ -39,7 +42,13 @@ object ImportadorTwistyTimer {
             .toList()
 
         val primera = lineas.firstOrNull()
-        if (primera == null || !primera.startsWith("\"")) {
+            ?: throw ImportacionException(ERROR_FORMATO)
+
+        if (primera.replace(" ", "").equals(CABECERA_RESPALDO, ignoreCase = true)) {
+            return interpretarRespaldo(lineas)
+        }
+
+        if (!primera.startsWith("\"")) {
             throw ImportacionException(ERROR_FORMATO)
         }
 
@@ -91,28 +100,175 @@ object ImportadorTwistyTimer {
         val dnfTexto = campos.groupValues[4]
 
         val fechaEpochMillis = parseIso8601ToEpochMillis(fechaTexto) ?: throw errorFila(numero)
-        val esDnf = dnfTexto.isNotEmpty()
+        val esDnf = dnfTexto == "DNF"
+        val tieneMasEnTiempo = tiempoTexto.endsWith("+")
+        val esMasDos = !esDnf && (tieneMasEnTiempo || dnfTexto == "+2")
         val duracion = when {
             esDnf && (tiempoTexto == "--" || tiempoTexto == "DNF") -> 0
-            else -> parsearMilisegundos(tiempoTexto) ?: throw errorFila(numero)
+            else -> {
+                val base = parsearMilisegundos(tiempoTexto) ?: throw errorFila(numero)
+                if (esMasDos && tieneMasEnTiempo) (base - 2_000).coerceAtLeast(0) else base
+            }
+        }
+        val penalizacion = when {
+            esDnf -> PenalizacionTiempo.DNF
+            esMasDos -> PenalizacionTiempo.MAS_DOS
+            else -> PenalizacionTiempo.NINGUNA
         }
 
         return RegistroImportado(
             milisegundos = duracion,
             fechaEpochMillis = fechaEpochMillis,
             scramble = scrambleRaw.replace("\"\"", "\""),
-            penalizacion = if (esDnf) PenalizacionTiempo.DNF else PenalizacionTiempo.NINGUNA,
+            penalizacion = penalizacion,
         )
     }
 
     private fun parsearMilisegundos(texto: String): Int? {
         val partes = PATRON_DURACION.matchEntire(texto) ?: return null
-        val horas = partes.groupValues[1].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
-        val minutos = partes.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
-        val segundos = partes.groupValues[3].toIntOrNull() ?: return null
-        val centesimas = partes.groupValues[4].toIntOrNull() ?: return null
-        if (minutos >= 60 || segundos >= 60) return null
-        return ((horas * 60 + minutos) * 60 + segundos) * 1000 + centesimas * 10
+        val horasRaw = partes.groupValues[1]
+        val minutosRaw = partes.groupValues[2]
+        val horas = if (horasRaw.isEmpty()) 0L else (horasRaw.toLongOrNull() ?: return null)
+        val minutos = if (minutosRaw.isEmpty()) 0L else (minutosRaw.toLongOrNull() ?: return null)
+        val segundos = partes.groupValues[3].toLongOrNull() ?: return null
+        val fracTexto = partes.groupValues[4]
+        val frac = fracTexto.toLongOrNull() ?: return null
+        val millisFrac = if (fracTexto.length == 2) frac * 10L else frac
+        if (minutos >= 60L || segundos >= 60L) return null
+        val total = ((horas * 60L + minutos) * 60L + segundos) * 1000L + millisFrac
+        if (total !in 0L..Int.MAX_VALUE.toLong()) return null
+        return total.toInt()
+    }
+
+    private fun interpretarRespaldo(lineas: List<String>): ImportacionTiempos {
+        if (lineas.size <= 1) throw ImportacionException(ERROR_FORMATO)
+        val sesionesPorClave = LinkedHashMap<Pair<String, String>, MutableList<RegistroImportado>>()
+        val sesionesOmitidasSet = HashSet<Pair<String, String>>()
+        var tiemposOmitidos = 0
+
+        for (idx in 1 until lineas.size) {
+            val numero = idx + 1
+            val campos = parsearFilaRespaldo(lineas[idx]) ?: throw errorFila(numero)
+            if (campos.size !in 6..7) throw errorFila(numero)
+            val puzzle = campos[0].trim()
+            val categoriaRaw = campos[1]
+            val ms = campos[2].trim().toLongOrNull() ?: throw errorFila(numero)
+            val fecha = campos[3].trim().toLongOrNull() ?: throw errorFila(numero)
+            val scramble = campos[4]
+            val penaltyCode = campos[5].trim()
+
+            if (ms !in 0L..Int.MAX_VALUE.toLong() || fecha < 0L) throw errorFila(numero)
+
+            val baseCat = categoriaPara(puzzle)
+            if (baseCat == null) {
+                sesionesOmitidasSet.add(puzzle to categoriaRaw)
+                tiemposOmitidos++
+                continue
+            }
+
+            val (categoria, nombreSesion) = resolverCategoriaYNombre(baseCat, categoriaRaw)
+            val (penalizacion, crudoMs) = when (penaltyCode) {
+                "0" -> PenalizacionTiempo.NINGUNA to ms.toInt()
+                "1" -> PenalizacionTiempo.MAS_DOS to (ms - 2_000L).coerceAtLeast(0L).toInt()
+                "2" -> PenalizacionTiempo.DNF to ms.toInt()
+                else -> throw errorFila(numero)
+            }
+
+            sesionesPorClave.getOrPut(categoria to nombreSesion) { ArrayList() }.add(
+                RegistroImportado(
+                    milisegundos = crudoMs,
+                    fechaEpochMillis = fecha,
+                    scramble = scramble,
+                    penalizacion = penalizacion,
+                ),
+            )
+        }
+
+        if (sesionesPorClave.isEmpty() && sesionesOmitidasSet.isEmpty()) {
+            throw ImportacionException(ERROR_FORMATO)
+        }
+
+        var indice = 1
+        val sesiones = sesionesPorClave.map { (clave, tiempos) ->
+            val (categoria, nombre) = clave
+            SesionImportada.crear(
+                fuente = FuenteImportacion.TWISTY_TIMER,
+                indice = indice++,
+                nombre = nombre,
+                categoria = categoria,
+                tiempos = tiempos,
+            )
+        }
+        return ImportacionTiempos(
+            sesiones = sesiones,
+            sesionesOmitidas = sesionesOmitidasSet.size,
+            tiemposOmitidos = tiemposOmitidos,
+        )
+    }
+
+    private fun resolverCategoriaYNombre(baseCat: String, categoriaRaw: String): Pair<String, String> {
+        val limpio = categoriaRaw.trim()
+        val matchCopia = PATRON_SUFIJO_COPIA.matchEntire(limpio)
+        val cuerpo = matchCopia?.groupValues?.get(1) ?: limpio
+        val sufijoCopia = matchCopia?.groupValues?.get(2).orEmpty()
+
+        val (categoria, nombreBase) = when {
+            cuerpo.endsWith(" (OH)") && baseCat == "3x3" -> "3x3 OH" to cuerpo.removeSuffix(" (OH)")
+            cuerpo.endsWith(" (BLD)") && baseCat in setOf("3x3", "4x4", "5x5") -> "$baseCat BLD" to cuerpo.removeSuffix(" (BLD)")
+            else -> baseCat to cuerpo
+        }
+        val nombreFinal = (nombreBase.trim() + sufijoCopia).trim().ifEmpty { categoria }
+        return categoria to nombreFinal
+    }
+
+    private fun parsearFilaRespaldo(linea: String): List<String>? {
+        val campos = ArrayList<String>(7)
+        var i = 0
+        val n = linea.length
+        while (i < n) {
+            if (linea[i] == '"') {
+                i++
+                val sb = StringBuilder()
+                var cerrado = false
+                while (i < n) {
+                    val c = linea[i]
+                    if (c == '"') {
+                        if (i + 1 < n && linea[i + 1] == '"') {
+                            sb.append('"')
+                            i += 2
+                        } else {
+                            cerrado = true
+                            i++
+                            break
+                        }
+                    } else if (c == '\\' && i + 1 < n && linea[i + 1] == '\\') {
+                        sb.append('\\')
+                        i += 2
+                    } else {
+                        sb.append(c)
+                        i++
+                    }
+                }
+                if (!cerrado) return null
+                campos.add(sb.toString())
+                if (i < n) {
+                    if (linea[i] != ';') return null
+                    i++
+                    if (i == n) campos.add("")
+                }
+            } else {
+                val sep = linea.indexOf(';', i)
+                if (sep == -1) {
+                    campos.add(linea.substring(i))
+                    i = n
+                } else {
+                    campos.add(linea.substring(i, sep))
+                    i = sep + 1
+                    if (i == n) campos.add("")
+                }
+            }
+        }
+        return campos
     }
 
     private fun categoriaPara(tipo: String): String? = when (tipo) {

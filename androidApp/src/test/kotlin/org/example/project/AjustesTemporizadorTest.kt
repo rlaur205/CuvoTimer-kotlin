@@ -1,5 +1,6 @@
 package org.example.project
 
+import org.example.project.model.AjustesConfig
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.PrecisionAjuste
 import org.example.project.model.Tiempo
@@ -11,14 +12,16 @@ import kotlin.test.assertTrue
 
 class AjustesTemporizadorTest {
     @Test
-    fun conservaPrecisionYVibracionAlReabrirYRestablecer() {
-        val storage = InMemoryStorage()
+    fun conservaPrecisionCentesimasYVibracionAlReabrirYRestablecer() {
+        val storage = InMemoryStorage().apply {
+            putString(AjustesConfig.KEY_PRECISION, "milesimas")
+        }
         val vm = rubikDePrueba(storage)
-        vm.setPrecision(PrecisionAjuste.MILESIMAS)
+        assertEquals(PrecisionAjuste.CENTESIMAS, vm.uiState.value.ajustes.precision)
         vm.setVibracion(false)
 
         val restaurado = rubikDePrueba(storage)
-        assertEquals(PrecisionAjuste.MILESIMAS, restaurado.uiState.value.ajustes.precision)
+        assertEquals(PrecisionAjuste.CENTESIMAS, restaurado.uiState.value.ajustes.precision)
         assertFalse(restaurado.uiState.value.ajustes.vibracion)
 
         restaurado.restablecerAjustes()

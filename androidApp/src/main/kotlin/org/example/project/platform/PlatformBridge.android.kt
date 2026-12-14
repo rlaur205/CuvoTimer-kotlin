@@ -25,7 +25,9 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -46,6 +48,8 @@ private class AndroidKeyValueStorage(
     private val context: Context,
     private val prefs: SharedPreferences,
 ) : KeyValueStorage {
+    private val lockArchivo = Any()
+
     override fun getString(key: String): String? = prefs.getString(key, null)
 
     override fun putString(key: String, value: String) {
@@ -73,19 +77,19 @@ private class AndroidKeyValueStorage(
         prefs.edit().putInt(key, value).apply()
     }
 
-    override fun readLargeText(key: String): String? {
+    override fun readLargeText(key: String): String? = synchronized(lockArchivo) {
         val file = File(context.filesDir, "$key.json")
         if (file.exists()) {
-            return try {
+            return@synchronized try {
                 file.readText(Charsets.UTF_8)
             } catch (_: Exception) {
                 prefs.getString(key, null)
             }
         }
-        return prefs.getString(key, null)
+        return@synchronized prefs.getString(key, null)
     }
 
-    override fun writeLargeText(key: String, value: String) {
+    override fun writeLargeText(key: String, value: String) = synchronized(lockArchivo) {
         val dir = context.filesDir
         val tmp = File(dir, "$key.json.tmp")
         val target = File(dir, "$key.json")
@@ -96,6 +100,32 @@ private class AndroidKeyValueStorage(
         }
         if (prefs.contains(key)) {
             prefs.edit().remove(key).apply()
+        }
+    }
+
+    override fun backupCorruptLargeText(key: String) = synchronized(lockArchivo) {
+        val dir = context.filesDir
+        val timestamp = System.currentTimeMillis()
+        val file = File(dir, "$key.json")
+        if (file.exists()) {
+            try {
+                val backup = File(dir, "$key.corrupt.$timestamp.json")
+                if (!file.renameTo(backup)) {
+                    file.copyTo(backup, overwrite = true)
+                    file.delete()
+                }
+            } catch (_: Exception) {
+            }
+        }
+        if (prefs.contains(key)) {
+            try {
+                val legado = prefs.getString(key, null)
+                if (legado != null) {
+                    File(dir, "$key.corrupt.$timestamp.legacy.json").writeText(legado, Charsets.UTF_8)
+                }
+                prefs.edit().remove(key).apply()
+            } catch (_: Exception) {
+            }
         }
     }
 }
@@ -169,6 +199,39 @@ fun SystemBarsEffect(isDarkTheme: Boolean) {
     }
 }
 
+internal const val MAX_IMPORT_FILE_BYTES = 16 * 1024 * 1024
+
+internal fun leerTextoConLimite(stream: InputStream, maxBytes: Int = MAX_IMPORT_FILE_BYTES): String {
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0L
+    while (true) {
+        val leidos = stream.read(buffer)
+        if (leidos <= 0) break
+        total += leidos
+        if (total > maxBytes) {
+            throw IllegalArgumentException("El archivo es demasiado grande para importarlo (máximo ${maxBytes / (1024 * 1024)} MB).")
+        }
+        out.write(buffer, 0, leidos)
+    }
+    return out.toString(Charsets.UTF_8.name())
+}
+
+private fun resolverTamanoArchivo(context: Context, uri: Uri): Long? {
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (idx >= 0 && !cursor.isNull(idx)) {
+                    return cursor.getLong(idx)
+                }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return null
+}
+
 private fun resolverNombreArchivo(context: Context, uri: Uri): String {
     try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -204,13 +267,19 @@ fun rememberTextFilePicker(
         scope.launch {
             try {
                 val archivo = withContext(Dispatchers.IO) {
+                    val tamano = resolverTamanoArchivo(context, uri)
+                    if (tamano != null && tamano > MAX_IMPORT_FILE_BYTES) {
+                        throw IllegalArgumentException("El archivo es demasiado grande para importarlo (máximo ${MAX_IMPORT_FILE_BYTES / (1024 * 1024)} MB).")
+                    }
                     val nombre = resolverNombreArchivo(context, uri)
                     val texto = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        stream.readBytes().toString(Charsets.UTF_8)
+                        leerTextoConLimite(stream)
                     } ?: throw IllegalStateException("No se pudo abrir el archivo seleccionado.")
                     ArchivoTextoSeleccionado(nombreArchivo = nombre, contenido = texto)
                 }
                 currentOnLoaded(archivo)
+            } catch (_: OutOfMemoryError) {
+                currentOnError("El archivo es demasiado grande para importarlo.")
             } catch (e: Exception) {
                 currentOnError(e.message ?: "No se pudo leer el archivo seleccionado.")
             }

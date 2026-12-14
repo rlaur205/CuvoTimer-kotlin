@@ -3,11 +3,16 @@ package org.example.project.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.DurationUnit
@@ -87,6 +92,7 @@ class RubikViewModel(
     private val scrambleService: ScrambleService = ScrambleService(),
     private val scope: CoroutineScope? = null,
     private val reloj: TimeSource = RelojCronometro,
+    private val dispatcherPersistencia: CoroutineDispatcher? = if (scope == null) Dispatchers.IO.limitedParallelism(1) else null,
 ) : ViewModel() {
 
     private val json = Json {
@@ -94,6 +100,7 @@ class RubikViewModel(
         encodeDefaults = false
     }
 
+    private val colaPersistencia = if (dispatcherPersistencia != null) Channel<List<Sesion>>(Channel.CONFLATED) else null
     private val _uiState = MutableStateFlow(cargarEstadoInicial())
     val uiState: StateFlow<RubikUiState> = _uiState.asStateFlow()
 
@@ -103,6 +110,15 @@ class RubikViewModel(
     private var revisionScramble = 0L
 
     init {
+        if (colaPersistencia != null && dispatcherPersistencia != null) {
+            trabajo.launch(dispatcherPersistencia) {
+                for (sesiones in colaPersistencia) {
+                    withContext(NonCancellable) {
+                        escribirSesiones(sesiones)
+                    }
+                }
+            }
+        }
         val categoria = _uiState.value.sesionActual.categoria
         scrambleService.iniciar(categoria)
         solicitarScramble()
@@ -137,6 +153,7 @@ class RubikViewModel(
     }
 
     override fun onCleared() {
+        colaPersistencia?.close()
         scope?.cancel()
         scrambleService.cerrar()
         super.onCleared()
@@ -173,7 +190,7 @@ class RubikViewModel(
             inspeccion15s = storage.getBoolean(AjustesConfig.KEY_INSPECCION_15S, false),
             avisosInspeccion = storage.getBoolean(AjustesConfig.KEY_AVISOS_INSPECCION, false),
             ocultarTiempoCorriendo = storage.getBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, false),
-            precision = PrecisionAjuste.fromId(storage.getString(AjustesConfig.KEY_PRECISION)),
+            precision = PrecisionAjuste.CENTESIMAS,
             vibracion = storage.getBoolean(AjustesConfig.KEY_VIBRACION, true),
             mostrarTiemposEnCuadricula = storage.getBoolean(AjustesConfig.KEY_TIEMPOS_CUADRICULA, false),
         )
@@ -193,20 +210,29 @@ class RubikViewModel(
                 val decoded = json.decodeFromString<List<Sesion>>(raw)
                 if (decoded.isNotEmpty()) return decoded
             } catch (_: Exception) {
-                // Fallback to defaults if corrupted
+                // Respaldar archivo corrupto antes de inicializar sesiones por defecto.
             }
+            storage.backupCorruptLargeText(KEY_SAVED_SESIONES)
         }
         val fecha = currentEpochMillis()
         val iniciales = PuzzleCatalog.sesionesIniciales().map { it.copy(fechaCreacionEpochMillis = fecha) }
-        if (raw.isNullOrBlank()) persistirSesiones(iniciales)
+        persistirSesiones(iniciales)
         return iniciales
     }
 
-    private fun persistirSesiones(sesiones: List<Sesion>) {
+    private fun escribirSesiones(sesiones: List<Sesion>) {
         try {
             storage.writeLargeText(KEY_SAVED_SESIONES, json.encodeToString(sesiones))
         } catch (_: Exception) {
             // Ignore serialization errors gracefully
+        }
+    }
+
+    private fun persistirSesiones(sesiones: List<Sesion>) {
+        if (colaPersistencia != null) {
+            colaPersistencia.trySend(sesiones)
+        } else {
+            escribirSesiones(sesiones)
         }
     }
 
@@ -379,6 +405,7 @@ class RubikViewModel(
 
     // MARK: - Gestión de Tiempos
 
+    @Synchronized
     fun establecerPenalizacion(penalizacion: PenalizacionTiempo, tiempoId: String) {
         val current = _uiState.value
         val sesion = current.sesionActual
@@ -478,6 +505,7 @@ class RubikViewModel(
         solicitarScramble()
     }
 
+    @Synchronized
     fun crearSesion(nombre: String, categoria: String): Boolean {
         val limpio = nombre.trim()
         if (limpio.isEmpty() || limpio != limitarNombreSesion(limpio)) return false
@@ -488,6 +516,7 @@ class RubikViewModel(
         return true
     }
 
+    @Synchronized
     fun importarSesiones(sesionesImportadas: List<SesionImportada>): Int {
         val existentes = _uiState.value.sesiones
         val ids = existentes.map { it.id }.toMutableSet()
@@ -512,7 +541,7 @@ class RubikViewModel(
             }
         if (nuevas.isEmpty()) return 0
         val historial = existentes + nuevas
-        storage.writeLargeText(KEY_SAVED_SESIONES, json.encodeToString(historial))
+        persistirSesiones(historial)
         _uiState.update { it.copy(sesiones = historial) }
         return nuevas.size
     }
@@ -658,11 +687,6 @@ class RubikViewModel(
     fun setOcultarTiempoCorriendo(activo: Boolean) {
         storage.putBoolean(AjustesConfig.KEY_OCULTAR_TIEMPO, activo)
         _uiState.update { it.copy(ajustes = it.ajustes.copy(ocultarTiempoCorriendo = activo)) }
-    }
-
-    fun setPrecision(precision: PrecisionAjuste) {
-        storage.putString(AjustesConfig.KEY_PRECISION, precision.id)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(precision = precision)) }
     }
 
     fun setVibracion(activo: Boolean) {

@@ -183,6 +183,11 @@ class TimeCuberDomainTest {
         val categorias = PuzzleCatalog.puzzles.flatMap { puzzle -> puzzle.eventos.map { it.id } }
         assertEquals(15, categorias.size)
         categorias.forEach { categoria -> assertTrue(ScrambleGenerator.evento(categoria).isNotBlank()) }
+        assertEquals("333bf", ScrambleGenerator.evento("3x3 BLD"))
+        assertEquals("444bf", ScrambleGenerator.evento("4x4 BLD"))
+        assertEquals("555bf", ScrambleGenerator.evento("5x5 BLD"))
+        assertTrue(NxNCubeState(4).applyScramble("Rw Uw' x' y"))
+        assertTrue(NxNCubeState(5).applyScramble("Rw Uw' 3Uw2 3Lw'"))
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -364,5 +369,79 @@ class TimeCuberDomainTest {
         assertEquals(setOf(a.id, b.id) to emptySet(), identificarMejorYPeorRecientes(listOf(a, b)))
         assertEquals(setOf(a.id) to emptySet(), identificarMejorYPeorRecientes(listOf(a)))
         assertEquals(emptySet<String>() to setOf(dnfA.id), identificarMejorYPeorRecientes(listOf(dnfA)))
+    }
+
+    @Test
+    fun twistyTimerSoportaMasDosPrefijosYEvitaOverflow() {
+        val contenido = """
+            "14.34+";"R U";"2026-06-14T13:57:29.233-05:00"
+            "1:02.50+";"U' R'";"2026-06-14T13:58:00Z"
+        """.trimIndent()
+        val res = ImportadorTwistyTimer.interpretar(
+            contenido = contenido,
+            nombreArchivo = "3A82632935DD1018F339-0ea59d9c-Solves_pyra_Normal_2026_11_21_12_28.txt",
+        )
+        val sesion = res.sesiones.single()
+        assertEquals("Pyraminx", sesion.categoria)
+        assertEquals("Normal", sesion.nombre)
+        assertEquals(PenalizacionTiempo.MAS_DOS, sesion.tiempos[0].penalizacion)
+        assertEquals(12_340, sesion.tiempos[0].milisegundos)
+        assertEquals(PenalizacionTiempo.MAS_DOS, sesion.tiempos[1].penalizacion)
+        assertEquals(60_500, sesion.tiempos[1].milisegundos)
+
+        var falloOverflow = false
+        try {
+            ImportadorTwistyTimer.interpretar(
+                contenido = "\"999999h 00:00.00\";\"R\";\"2026-06-14T13:57:29Z\"",
+                nombreArchivo = "Solves_333_Normal_2026-11-21_12-28.txt",
+            )
+        } catch (_: ImportacionException) {
+            falloOverflow = true
+        }
+        assertTrue(falloOverflow)
+    }
+
+    @Test
+    fun lecturaConLimiteRechazaArchivosExcesivos() {
+        val ok = org.example.project.platform.leerTextoConLimite("hola".byteInputStream(), maxBytes = 10)
+        assertEquals("hola", ok)
+
+        var fallo = false
+        try {
+            org.example.project.platform.leerTextoConLimite("12345678901".byteInputStream(), maxBytes = 10)
+        } catch (_: IllegalArgumentException) {
+            fallo = true
+        }
+        assertTrue(fallo)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun rubikViewModelRespaldaArchivoCorruptoYPersisteEnSegundoPlano() = runTest {
+        var respaldado = false
+        val base = InMemoryStorage().apply {
+            putString("savedSesiones", "{corrupto")
+        }
+        val storage = object : org.example.project.platform.KeyValueStorage by base {
+            override fun backupCorruptLargeText(key: String) {
+                respaldado = true
+            }
+        }
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+        val vm = RubikViewModel(
+            storage = storage,
+            scrambleService = ScrambleService(backgroundScope) { "R U" },
+            scope = backgroundScope,
+            reloj = TestTimeSource(),
+            dispatcherPersistencia = dispatcher,
+        )
+        assertTrue(respaldado)
+        runCurrent()
+        vm.iniciarCronometro()
+        vm.detenerYRegistrarTiempo(9.85)
+        runCurrent()
+        assertEquals(1, vm.uiState.value.sesionActual.tiempos.size)
+        val recargado = rubikDePrueba(storage)
+        assertEquals(1, recargado.uiState.value.sesionActual.tiempos.size)
     }
 }

@@ -255,7 +255,7 @@ fun CronometroScreen(
                                     enabled = !enCurso,
                                 )
                             }
-                            DiagramaAnclado(state, !enCurso && scrambleListo, onNuevoScramble) { abrir ->
+                            DiagramaAnclado(state, !enCurso && scrambleListo) { abrir ->
                                 BrutalIconButton(
                                     icon = AppIcons.CubeDiagram,
                                     contentDescription = textoApp(R.string.practica_ver_diagrama_f8752, "Ver diagrama"),
@@ -286,7 +286,6 @@ fun CronometroScreen(
                             BrutalCard(
                                 radius = 20.dp,
                                 containerColor = tema.retroLila,
-                                onClick = if (!enCurso) ({ onNuevoScramble() }) else null,
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -447,7 +446,7 @@ fun CronometroScreen(
                                 enabled = sesion.tiempos.isNotEmpty(),
                                 escala = tema.escalaBotonSuperior,
                             )
-                            DiagramaAnclado(state, scrambleListo, onNuevoScramble) { abrir ->
+                            DiagramaAnclado(state, scrambleListo) { abrir ->
                                 AdaptiveIconButton(
                                     icon = AppIcons.CubeDiagram,
                                     contentDescription = textoApp(R.string.practica_ver_diagrama_f8752, "Ver diagrama"),

@@ -177,7 +177,6 @@
     <string name="base_font_typewriter_compacta">&quot;Typewriter compacte&quot;</string>
     <string name="base_font_sans_limpia">&quot;Sans épurée&quot;</string>
     <string name="base_font_sans_suave">&quot;Sans douce&quot;</string>
-    <string name="base_precision">&quot;Précision&quot;</string>
     <string name="base_pronto">&quot;BIENTÔT&quot;</string>
     <string name="base_google_sin_configurar">&quot;La connexion avec Google n’est pas encore configurée.&quot;</string>
     <string name="base_google_preparar_error">&quot;Impossible de préparer la connexion avec Google.&quot;</string>

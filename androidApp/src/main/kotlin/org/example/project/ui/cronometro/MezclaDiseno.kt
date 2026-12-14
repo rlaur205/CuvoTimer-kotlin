@@ -85,7 +85,6 @@ internal fun TextoMezclaDiseno(state: RubikUiState) {
 internal fun DiagramaAnclado(
     state: RubikUiState,
     habilitado: Boolean,
-    onNuevaMezcla: (() -> Unit)? = null,
     boton: @Composable (abrir: () -> Unit) -> Unit,
 ) {
     val tema = LocalTemaApp.current
@@ -123,11 +122,6 @@ internal fun DiagramaAnclado(
                 }
                 ScrambleDiagramaCanvas(state.scrambleActual, state.sesionActual.categoria,
                     Modifier.fillMaxWidth().height(176.dp))
-                if (onNuevaMezcla != null) {
-                    TextButton(onClick = { abierto = false; onNuevaMezcla() }) {
-                        Text(textoApp(R.string.practica_nuevo_scramble_f8984, "Nuevo scramble"), color = tema.texto)
-                    }
-                }
             }
         }
     }

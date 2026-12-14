@@ -73,6 +73,26 @@ class CompetenciaPersistenciaTest {
         assertNotNull(vm.uiState.value.aviso)
     }
 
+    @Test
+    fun siArchivoEstaCorruptoSeRespaldaYPermiteGuardarNuevasCompetencias() {
+        var respaldado = false
+        val base = InMemoryStorage().apply {
+            putString("competencias_simuladas_v1", "{invalido")
+        }
+        val storage = object : KeyValueStorage by base {
+            override fun backupCorruptLargeText(key: String) {
+                respaldado = true
+            }
+        }
+        val vm = CompetenciaViewModel(storage)
+        assertTrue(respaldado)
+        assertNotNull(vm.uiState.value.aviso)
+
+        assertTrue(vm.iniciar(ConfiguracionCompetencia(categoria = "3x3", metas = listOf(1200L))))
+        assertNotNull(vm.uiState.value.activa)
+        assertNull(vm.uiState.value.aviso)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun inspeccionYResolucionUsanElRelojDelModeloSinUnaPantalla() = runTest {

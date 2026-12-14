@@ -2,6 +2,7 @@ package org.example.project
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -154,6 +155,28 @@ class RubikScrambleFlowTest {
         vm.iniciarInspeccion()
         vm.borrarUltimoTiempo(vigente.id)
         assertEquals(listOf(anterior, vigente), vm.uiState.value.sesionActual.tiempos)
+    }
+
+    @Test
+    fun cambiarYVolverACategoriaMientrasPrecargaNoDejaScrambleColgado() = runTest {
+        val bloqueo3x3 = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var intentos3x3 = 0
+        val service = ScrambleService(backgroundScope) { cat ->
+            if (cat == "3x3" && intentos3x3++ == 0) {
+                bloqueo3x3.await()
+            }
+            "$cat R U"
+        }
+        val lector3x3 = backgroundScope.async {
+            service.siguiente("3x3")
+        }
+        runCurrent()
+        service.activar("4x4")
+        runCurrent()
+        assertEquals("4x4 R U", service.siguiente("4x4"))
+        service.activar("3x3")
+        runCurrent()
+        assertEquals("3x3 R U", lector3x3.await())
     }
 
 }
