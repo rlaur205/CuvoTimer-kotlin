@@ -26,10 +26,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,6 +75,7 @@ import org.example.project.theme.tamanoTituloPantalla
 import org.example.project.ui.plumon.trazoPlumon
 import org.example.project.ui.plumon.divisorPlumon
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
@@ -114,6 +117,29 @@ import org.example.project.ui.terminal.TerminalTopTabBar
 import org.example.project.ui.terminal.terminalDivisorSuave
 import org.example.project.ui.terminal.terminalElevado
 import org.example.project.ui.terminal.terminalOro
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.tarjetaBoletoDosPartes
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketIndigoFondo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketParAcento
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaColor
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoHeroFondo
+import org.example.project.theme.FuentePlano
 
 @Composable
 fun SesionesScreen(
@@ -139,6 +165,8 @@ fun SesionesScreen(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
                     tema.esArcade -> Modifier.fondoArcade(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema)
+                    tema.esPlano -> Modifier.fondoPlano(tema)
                     else -> Modifier
                 },
             ),
@@ -283,6 +311,52 @@ fun SesionesScreen(
                     )
                 },
             )
+        } else if (tema.esTicket) {
+            TicketTopHeader(
+                titulo = textoApp(R.string.practica_sesiones_c2c4a, "Sesiones"),
+                subtitulo = "${sesiones.size} ${textoApp(R.string.practica_sesiones_c2c4a, "Sesiones").lowercase()}",
+                trailing = {
+                    MenuOrden(
+                        criterios = CriterioSesiones.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
+                        tint = tema.ticketOro,
+                    )
+                    TicketBotonIcono(
+                        icon = AppIcons.Plus,
+                        contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                        containerColor = tema.ticketTeal,
+                        tint = tema.ticketTextoContraste(tema.ticketTeal),
+                        onClick = { mostrarCrear = true },
+                    )
+                },
+            )
+        } else if (tema.esPlano) {
+            PlanoTopHeader(
+                titulo = textoApp(R.string.practica_sesiones_c2c4a, "Sesiones"),
+                subtitulo = "${sesiones.size} ${textoApp(R.string.practica_sesiones_c2c4a, "Sesiones").lowercase()}",
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MenuOrden(
+                            criterios = CriterioSesiones.entries,
+                            ordenActual = ordenActual,
+                            tituloCriterio = { tituloCriterio(it) },
+                            onCambiarOrden = onCambiarOrden,
+                            descripcionBoton = textoApp(R.string.practica_ordenar_sesiones_a4689, "Ordenar sesiones"),
+                            tint = tema.planoAmarillo,
+                        )
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Plus,
+                            contentDescription = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión"),
+                            colorAcento = tema.planoCian,
+                            enabled = true,
+                            onClick = { mostrarCrear = true },
+                        )
+                    }
+                },
+            )
         } else {
             EncabezadoClasico(textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")) {
                 Row(
@@ -314,12 +388,12 @@ fun SesionesScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = if (tema.esTerminal || tema.esDiario || tema.esArcade) {
+            contentPadding = if (tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) {
                 PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding)
             } else {
                 PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + dockContentPadding)
             },
-            verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else if (tema.esTerminal || tema.esDiario || tema.esArcade) 10.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (retro || tema.esHorizonte) 12.dp else if (tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) 10.dp else 0.dp),
         ) {
             itemsIndexed(sesiones, key = { _, s -> s.id }) { index, sesion ->
                 val seleccionada = sesion.id == idSesionActual
@@ -347,6 +421,24 @@ fun SesionesScreen(
                     )
                 } else if (tema.esArcade) {
                     SesionRowArcadeCard(
+                        sesion = sesion,
+                        indice = index,
+                        seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                } else if (tema.esTicket) {
+                    SesionRowTicketCard(
+                        sesion = sesion,
+                        indice = index,
+                        seleccionada = seleccionada,
+                        onClick = { onSeleccionar(sesion) },
+                        onLongClick = { sesionAEliminar = sesion },
+                        modifier = itemAnim,
+                    )
+                } else if (tema.esPlano) {
+                    SesionRowPlanoCard(
                         sesion = sesion,
                         indice = index,
                         seleccionada = seleccionada,
@@ -387,14 +479,14 @@ fun SesionesScreen(
         if (sesiones.size <= 1) {
             AlertDialog(
                 onDismissRequest = { sesionAEliminar = null },
-                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
                 title = {
                     Text(
-                        if (retro || tema.esArcade) textoApp(R.string.practica_no_se_puede_eliminar_dc1a0, "No se puede eliminar").uppercase() else textoApp(R.string.practica_no_se_puede_eliminar_dc1a0, "No se puede eliminar"),
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_no_se_puede_eliminar_dc1a0, "No se puede eliminar").uppercase() else textoApp(R.string.practica_no_se_puede_eliminar_dc1a0, "No se puede eliminar"),
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                     )
                 },
@@ -402,9 +494,9 @@ fun SesionesScreen(
                 confirmButton = {
                     TextButton(onClick = { sesionAEliminar = null }) {
                         Text(
-                            if (retro || tema.esArcade) textoApp(R.string.practica_aceptar_d1cdc, "Aceptar").uppercase() else textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"),
+                            if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_aceptar_d1cdc, "Aceptar").uppercase() else textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"),
                             color = tema.acento,
-                            fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                            fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -413,14 +505,14 @@ fun SesionesScreen(
         } else {
             AlertDialog(
                 onDismissRequest = { sesionAEliminar = null },
-                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
                 containerColor = tema.superficie,
                 titleContentColor = tema.texto,
                 textContentColor = tema.textoSecundario,
                 title = {
                     Text(
-                        if (retro || tema.esArcade) textoApp(R.string.practica_eliminar_sesion_03f6a, "Eliminar sesión").uppercase() else textoApp(R.string.practica_eliminar_sesion_03f6a, "Eliminar sesión"),
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_sesion_03f6a, "Eliminar sesión").uppercase() else textoApp(R.string.practica_eliminar_sesion_03f6a, "Eliminar sesión"),
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                     )
                 },
@@ -433,9 +525,9 @@ fun SesionesScreen(
                         },
                     ) {
                         Text(
-                            if (retro || tema.esArcade) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
+                            if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
                             color = tema.colorPeligro,
-                            fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                            fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -443,9 +535,9 @@ fun SesionesScreen(
                 dismissButton = {
                     TextButton(onClick = { sesionAEliminar = null }) {
                         Text(
-                            if (retro || tema.esArcade) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
+                            if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
                             color = tema.textoSecundario,
-                            fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                            fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         )
                     }
                 },
@@ -1007,6 +1099,218 @@ private fun SesionRowArcadeCard(
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = tema.textoSecundario,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SesionRowTicketCard(
+    sesion: Sesion,
+    indice: Int,
+    seleccionada: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val (acento, _) = tema.ticketParAcento(indice)
+    val colorTalon = if (seleccionada) tema.ticketCoral else acento
+    val colorTextoTalon = tema.ticketTextoContraste(colorTalon)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .tarjetaBoletoDosPartes(
+                colorTalon = colorTalon,
+                colorCuerpo = tema.superficie,
+                colorBorde = if (seleccionada) tema.ticketCoral else tema.ticketBorde,
+                colorSombra = tema.ticketSombra,
+                ratioTalon = 0.24f,
+                radio = 13.dp,
+                muesca = 5.5.dp,
+                grosorBorde = if (seleccionada) 1.5.dp else 1.1.dp,
+                offsetSombraX = 1.5.dp,
+                offsetSombraY = 3.dp,
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.24f)
+                .fillMaxHeight()
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            IconoPuzzle(
+                categoria = sesion.categoria,
+                size = 24.dp,
+                tint = colorTextoTalon,
+                multiplicadorTrazo = 1.25f,
+            )
+            Text(
+                text = sesion.categoria.uppercase(),
+                fontFamily = FuenteTicket,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                letterSpacing = 0.5.sp,
+                color = colorTextoTalon,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = sesion.nombre,
+                    fontFamily = FuenteTicket,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    color = tema.texto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${sesion.tiempos.size} ${textoApp(R.string.practica_solves_a3b22, "Solves").lowercase()}",
+                    fontFamily = mono,
+                    fontSize = 12.sp,
+                    color = tema.textoSecundario,
+                    maxLines = 1,
+                )
+            }
+            if (seleccionada) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(tema.ticketTeal),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Check,
+                        contentDescription = textoApp(R.string.practica_sesion_actual_3ec3a, "Sesión actual"),
+                        tint = tema.ticketTextoContraste(tema.ticketTeal),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SesionRowPlanoCard(
+    sesion: Sesion,
+    indice: Int,
+    seleccionada: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val colorCapa = tema.planoCapaColor(indice)
+    val fondo = if (seleccionada) tema.planoCapaFondo(tema.planoCian) else tema.superficie
+    val borde = if (seleccionada) tema.planoCian else tema.planoBorde
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .placaChaflanPlano(
+                fondo = fondo,
+                borde = borde,
+                chaflan = 9.dp,
+                grosorBorde = if (seleccionada) 1.7.dp else 1.4.dp,
+                dobleBorde = seleccionada,
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 64.dp, height = 42.dp)
+                .placaChaflanPlano(
+                    fondo = if (seleccionada) tema.planoHeroFondo else tema.planoCapaFondo(colorCapa),
+                    borde = if (seleccionada) tema.planoCian else colorCapa,
+                    chaflan = 6.dp,
+                    grosorBorde = 1.3.dp,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = sesion.categoria.uppercase(),
+                fontFamily = FuentePlano,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                letterSpacing = 0.6.sp,
+                color = if (seleccionada) androidx.compose.ui.graphics.Color.White else colorCapa,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = sesion.nombre,
+                fontFamily = FuentePlano,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                color = tema.texto,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${sesion.tiempos.size} ${textoApp(R.string.practica_solves_a3b22, "Solves").lowercase()}",
+                fontFamily = mono,
+                fontSize = 12.5.sp,
+                color = tema.textoSecundario,
+                maxLines = 1,
+            )
+        }
+        if (seleccionada) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .placaChaflanPlano(
+                        fondo = tema.planoCian,
+                        borde = tema.planoCian,
+                        chaflan = 5.dp,
+                        grosorBorde = 1.dp,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = AppIcons.Check,
+                    contentDescription = textoApp(R.string.practica_sesion_actual_3ec3a, "Sesión actual"),
+                    tint = tema.textoSobre(tema.planoCian),
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }

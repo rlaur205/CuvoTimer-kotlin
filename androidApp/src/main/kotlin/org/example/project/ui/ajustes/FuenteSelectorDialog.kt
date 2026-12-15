@@ -37,9 +37,13 @@ import org.example.project.model.FuenteAjuste
 import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.model.FuenteTimerAjuste
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.ticket.TicketDivisorPunteado
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketIndigoFondo
 import org.example.project.ui.arcade.ArcadeDivisorPellets
 import org.example.project.ui.arcade.arcadeCian
 import org.example.project.ui.arcade.arcadeCianFondo
@@ -56,6 +60,11 @@ import org.example.project.ui.components.TimeCuberTheme
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.terminal.terminalDivisorSuave
 import org.example.project.ui.terminal.terminalElevado
+import org.example.project.ui.plano.PlanoDivisorTecnico
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.theme.FuentePlano
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,8 +81,8 @@ fun <F : FuenteAjuste> FuenteSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 8.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 16.dp else 28.dp),
+        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
             if (tema.esTerminal || tema.esArcade) {
@@ -82,6 +91,13 @@ fun <F : FuenteAjuste> FuenteSelectorSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
+                }
+            } else if (tema.esTicket || tema.esPlano) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.fondo).padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esPlano) tema.planoBorde else tema.ticketBorde, RoundedCornerShape(2.dp)))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()
@@ -127,11 +143,16 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                 Spacer(Modifier.weight(1f))
             } else {
                 Text(
-                    if (tema.esArcade) titulo.uppercase() else titulo,
+                    if (tema.esArcade || tema.esTicket || tema.esPlano) titulo.uppercase() else titulo,
                     Modifier.weight(1f),
                     color = tema.texto,
                     fontSize = if (tema.esArcade) 19.sp else 22.sp,
-                    fontFamily = if (tema.esArcade) FuenteArcade else tema.familiaTitulos,
+                    fontFamily = when {
+                        tema.esArcade -> FuenteArcade
+                        tema.esTicket -> FuenteTicket
+                        tema.esPlano -> FuentePlano
+                        else -> tema.familiaTitulos
+                    },
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -151,7 +172,9 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         active && retro -> tema.rellenoInvertido
                         active && tema.esTerminal -> tema.terminalElevado
                         active && tema.esDiario -> tema.diarioCobaltoFondo
+                        active && tema.esTicket -> tema.ticketIndigoFondo
                         active && tema.esArcade -> tema.arcadeCianFondo
+                        active && tema.esPlano -> tema.planoCapaFondo(tema.planoCian)
                         active -> tema.acento.copy(alpha = .10f)
                         else -> tema.superficie
                     }
@@ -190,8 +213,12 @@ fun <F : FuenteAjuste> FuenteSelectorContent(
                         }
                     }
                     if (idx < opciones.lastIndex) {
-                        if (tema.esArcade) {
+                        if (tema.esTicket) {
+                            TicketDivisorPunteado()
+                        } else if (tema.esArcade) {
                             ArcadeDivisorPellets()
+                        } else if (tema.esPlano) {
+                            PlanoDivisorTecnico()
                         } else {
                             HorizontalDivider(
                                 color = if (tema.esTerminal) tema.terminalDivisorSuave else if (tema.esDiario) tema.diarioReglaSuave else tema.linea.copy(alpha = if (retro) 0.16f else 0.45f),

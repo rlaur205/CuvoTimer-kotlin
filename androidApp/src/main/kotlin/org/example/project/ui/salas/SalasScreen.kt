@@ -49,10 +49,22 @@ import org.example.project.salas.ConexionSala
 import org.example.project.salas.SalasUiState
 import org.example.project.salas.codigoSalaValido
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuentePlano
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
 import androidx.compose.ui.text.font.FontFamily
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketIndigoFondo
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.arcade.ArcadeBotonPixelCircular
 import org.example.project.ui.arcade.ArcadeTopHeader
 import org.example.project.ui.arcade.arcadeAmarillo
@@ -75,6 +87,15 @@ import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.trazoPlumon
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoTextoContraste
 import org.example.project.ui.terminal.TerminalToolbarButton
 import org.example.project.ui.terminal.TerminalToolbarTextButton
 import org.example.project.ui.terminal.TerminalTopTabBar
@@ -107,7 +128,7 @@ private fun OpcionCompetir(titulo: String, icono: ImageVector, color: Color, onC
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     AdaptiveCard(
-        radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else if (retro) 12.dp else 18.dp,
+        radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 8.dp else if (tema.esTicket) 12.dp else if (retro) 12.dp else 18.dp,
         containerColor = if (tema.esPlumon) tema.fondo else tema.superficie,
         onClick = onClick,
     ) {
@@ -115,10 +136,16 @@ private fun OpcionCompetir(titulo: String, icono: ImageVector, color: Color, onC
             IconoSala(icono, if (retro) color else tema.acento.copy(alpha = .12f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    if (tema.esArcade) titulo.uppercase() else titulo,
+                    if (tema.esArcade || tema.esTicket || tema.esPlano) titulo.uppercase() else titulo,
                     color = tema.texto,
-                    fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else tema.familiaTitulos,
-                    fontSize = if (tema.esArcade) 16.sp else 18.sp,
+                    fontFamily = when {
+                        tema.esDiario -> FontFamily.Serif
+                        tema.esArcade -> FuenteArcade
+                        tema.esTicket -> FuenteTicket
+                        tema.esPlano -> FuentePlano
+                        else -> tema.familiaTitulos
+                    },
+                    fontSize = if (tema.esArcade) 16.sp else if (tema.esTicket || tema.esPlano) 20.sp else 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(subtitulo, color = tema.textoSecundario, fontSize = 14.sp)
@@ -137,8 +164,20 @@ private fun IconoSala(icono: ImageVector, fondo: Color) {
     Box(
         Modifier.size(46.dp)
             .then(
-                if (tema.esArcade) {
-                    Modifier.marcoPixelArcade(
+                when {
+                    tema.esTicket -> Modifier.tarjetaBoletoCine(
+                        fondo = tema.ticketIndigoFondo,
+                        borde = tema.ticketIndigo,
+                        sombra = tema.ticketSombra,
+                        muesca = 3.dp,
+                    )
+                    tema.esPlano -> Modifier.placaChaflanPlano(
+                        fondo = tema.planoCapaFondo(tema.planoCian),
+                        borde = tema.planoCian,
+                        chaflan = 6.dp,
+                        grosorBorde = 1.5.dp,
+                    )
+                    tema.esArcade -> Modifier.marcoPixelArcade(
                         fondo = tema.arcadeCianFondo,
                         borde = tema.arcadeCian,
                         sombra = tema.arcadeSombra,
@@ -147,8 +186,7 @@ private fun IconoSala(icono: ImageVector, fondo: Color) {
                         offsetSombraX = 1.5.dp,
                         offsetSombraY = 2.dp,
                     )
-                } else {
-                    Modifier
+                    else -> Modifier
                         .background(
                             when {
                                 tema.esPlumon || tema.esTerminal -> tema.fondo
@@ -173,6 +211,8 @@ private fun IconoSala(icono: ImageVector, fondo: Color) {
             contentDescription = null,
             tint = when {
                 tema.esDiario -> tema.diarioTextoSobreTinta
+                tema.esTicket -> tema.ticketIndigo
+                tema.esPlano -> tema.planoCian
                 tema.esArcade -> tema.arcadeCian
                 retro -> tema.textoSobre(fondo)
                 else -> tema.acento
@@ -257,8 +297,8 @@ internal fun SalasScreen(
                         OutlinedButton(
                             onClick = { unirse = false },
                             enabled = !state.ocupada,
-                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
-                            border = if (tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
+                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 20.dp),
+                            border = if (tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) BorderStroke(1.5.dp, if (tema.esTicket) tema.ticketBorde else if (tema.esPlano) tema.planoBorde else tema.linea) else null,
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(textoApp(R.string.competir_847607d75e, "Cancelar")) }
                     } else {
@@ -266,20 +306,22 @@ internal fun SalasScreen(
                             OutlinedButton(
                                 onClick = { desplegado = true },
                                 enabled = !state.ocupada,
-                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
-                                border = if (tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 20.dp),
+                                border = if (tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) BorderStroke(1.5.dp, if (tema.esTicket) tema.ticketBorde else if (tema.esPlano) tema.planoBorde else tema.linea) else null,
                             ) {
                                 Text(textoApp(R.string.competir_categoria_valor, "Categoría: %1\$s", categoria))
                             }
                             DropdownMenu(
                                 expanded = desplegado,
                                 onDismissRequest = { desplegado = false },
-                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+                                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 8.dp else if (tema.esTicket) 12.dp else 12.dp),
                                 containerColor = tema.superficie,
-                                shadowElevation = if (tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 8.dp,
+                                shadowElevation = if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) 0.dp else 8.dp,
                                 border = when {
                                     tema.esTerminal -> BorderStroke(1.dp, tema.linea)
                                     tema.esDiario -> BorderStroke(1.5.dp, tema.linea)
+                                    tema.esTicket -> BorderStroke(1.25.dp, tema.ticketBorde)
+                                    tema.esPlano -> BorderStroke(1.3.dp, tema.planoBorde)
                                     tema.esArcade -> BorderStroke(2.dp, tema.linea)
                                     else -> null
                                 },
@@ -296,8 +338,8 @@ internal fun SalasScreen(
                         OutlinedButton(
                             onClick = { unirse = true },
                             enabled = !state.ocupada,
-                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
-                            border = if (tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
+                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 20.dp),
+                            border = if (tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) BorderStroke(1.5.dp, if (tema.esTicket) tema.ticketBorde else if (tema.esPlano) tema.planoBorde else tema.linea) else null,
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(textoApp(R.string.competir_21e0445568, "Unirse con código")) }
                     }
@@ -372,11 +414,13 @@ private fun PantallaSala(titulo: String, onVolver: () -> Unit, entrada: Boolean 
             .then(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema)
+                    tema.esPlano -> Modifier.fondoPlano(tema)
                     tema.esArcade -> Modifier.fondoArcade(tema)
                     else -> Modifier.fondoHorizonte(tema)
                 },
             )
-            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -399,6 +443,58 @@ private fun PantallaSala(titulo: String, onVolver: () -> Unit, entrada: Boolean 
                             texto = textoApp(R.string.base_92eb39a140, "Cerrar"),
                             onClick = onVolver,
                             tint = tema.acento,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esTicket) {
+            TicketTopHeader(
+                titulo = titulo,
+                leading = if (!entrada) {
+                    {
+                        TicketBotonIcono(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                            containerColor = tema.ticketIndigo,
+                            tint = tema.ticketTextoContraste(tema.ticketIndigo),
+                            onClick = onVolver,
+                        )
+                    }
+                } else null,
+                trailing = if (entrada) {
+                    {
+                        TicketBotonIcono(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                            containerColor = tema.ticketCoral,
+                            tint = tema.ticketTextoContraste(tema.ticketCoral),
+                            onClick = onVolver,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esPlano) {
+            PlanoTopHeader(
+                titulo = titulo,
+                leading = if (!entrada) {
+                    {
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                            colorAcento = tema.planoCian,
+                            enabled = true,
+                            onClick = onVolver,
+                        )
+                    }
+                } else null,
+                trailing = if (entrada) {
+                    {
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                            colorAcento = tema.planoCoral,
+                            enabled = true,
+                            onClick = onVolver,
                         )
                     }
                 } else null,
@@ -489,9 +585,11 @@ private fun AccionSala(texto: String, enabled: Boolean, onClick: () -> Unit) {
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .then(if (tema.esPlumon) Modifier.marcoPlumon(bordePlumon, 2.6.dp, 12.dp) else Modifier),
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (retro) 10.dp else 12.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else if (retro) 10.dp else 12.dp),
         border = when {
             retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
+            tema.esTicket -> BorderStroke(1.25.dp, tema.ticketBorde)
+            tema.esPlano -> BorderStroke(1.4.dp, tema.planoBorde)
             tema.esDiario || tema.esArcade -> BorderStroke(1.5.dp, tema.linea)
             else -> null
         },
@@ -499,12 +597,16 @@ private fun AccionSala(texto: String, enabled: Boolean, onClick: () -> Unit) {
             containerColor = when {
                 retro -> tema.retroNaranja
                 tema.esPlumon -> tema.fondo
+                tema.esTicket -> tema.ticketCoral
+                tema.esPlano -> tema.planoCian
                 tema.esArcade -> tema.arcadeAmarillo
                 else -> tema.acento
             },
             contentColor = when {
                 retro -> tema.textoSobre(tema.retroNaranja)
                 tema.esPlumon -> tema.acento
+                tema.esTicket -> tema.ticketTextoContraste(tema.ticketCoral)
+                tema.esPlano -> tema.planoTextoContraste(tema.planoCian)
                 tema.esArcade -> tema.arcadeTextoContraste(tema.arcadeAmarillo)
                 else -> tema.textoSobreAcento
             },

@@ -77,14 +77,16 @@ fun TemaSelectorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.padding(horizontal = 8.dp),
+        modifier = if (retro || tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.padding(horizontal = 8.dp),
         shape = when {
             tema.esTerminal || tema.esArcade -> RoundedCornerShape(0.dp)
+            tema.esPlano -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
             tema.esDiario -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+            tema.esTicket -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
             retro -> BottomSheetDefaults.ExpandedShape
             else -> RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         },
-        containerColor = if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
+        containerColor = if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) tema.fondo else tema.superficie,
         contentColor = tema.texto,
     ) {
         TemaSelectorContent(
@@ -104,7 +106,7 @@ fun TemaSelectorContent(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    val opciones: List<TemaApp?> = if (retro || tema.esHorizonte || tema.esArcade) {
+    val opciones: List<TemaApp?> = if (retro || tema.esHorizonte || tema.esTicket || tema.esArcade || tema.esPlano) {
         listOf(null, TemaApp.CLARO, TemaApp.OSCURO)
     } else {
         listOf(null) + TemaApp.entries

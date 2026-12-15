@@ -188,4 +188,36 @@ class PaletasTemaTest {
         assertTrue(TemaVisual.TicketClaro.esTicket)
         assertFalse(TemaVisual.TicketClaro.esOscuro)
     }
+
+    @Test
+    fun planoConservaVarianteYPermiteVolverAClasico() {
+        val storage = InMemoryStorage()
+        val vm = rubikDePrueba(storage)
+        vm.setModoPlano()
+        vm.setTemaPlano(TemaRetro.OSCURO)
+        val restaurado = rubikDePrueba(storage)
+        assertTrue(restaurado.uiState.value.ajustes.modoPlano)
+        assertFalse(restaurado.uiState.value.ajustes.modoTicket)
+        assertFalse(restaurado.uiState.value.ajustes.modoArcade)
+        assertFalse(restaurado.uiState.value.ajustes.modoDiario)
+        assertFalse(restaurado.uiState.value.ajustes.modoTerminal)
+        assertFalse(restaurado.uiState.value.ajustes.modoRetro)
+        assertFalse(restaurado.uiState.value.ajustes.modoHorizonte)
+        assertFalse(restaurado.uiState.value.ajustes.modoPlumon)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaPlano)
+
+        restaurado.restablecerAjustes()
+        assertTrue(restaurado.uiState.value.ajustes.modoPlano)
+        assertEquals(TemaRetro.OSCURO, restaurado.uiState.value.ajustes.temaPlano)
+
+        restaurado.setModoRetro(false)
+        val clasico = rubikDePrueba(storage)
+        assertFalse(clasico.uiState.value.ajustes.modoPlano)
+        assertFalse(clasico.uiState.value.ajustes.modoRetro)
+
+        assertTrue(TemaVisual.PlanoOscuro.esPlano)
+        assertTrue(TemaVisual.PlanoOscuro.esOscuro)
+        assertTrue(TemaVisual.PlanoClaro.esPlano)
+        assertFalse(TemaVisual.PlanoClaro.esOscuro)
+    }
 }

@@ -190,6 +190,13 @@ fun App(
             TemaRetro.SISTEMA -> sistemaOscuro
         }
         if (oscuro) TemaVisual.TicketOscuro else TemaVisual.TicketClaro
+    } else if (ajustes.modoPlano) {
+        val oscuro = when (ajustes.temaPlano) {
+            TemaRetro.CLARO -> false
+            TemaRetro.OSCURO -> true
+            TemaRetro.SISTEMA -> sistemaOscuro
+        }
+        if (oscuro) TemaVisual.PlanoOscuro else TemaVisual.PlanoClaro
     } else if (ajustes.modoRetro) {
         when (ajustes.temaRetro) {
             TemaRetro.CLARO -> TemaVisual.RetroClaro
@@ -228,6 +235,8 @@ fun App(
             if (oscuro) TemaVisual.ArcadeOscuro else TemaVisual.ArcadeClaro
         } else if (ajustes.modoTicket) {
             if (oscuro) TemaVisual.TicketOscuro else TemaVisual.TicketClaro
+        } else if (ajustes.modoPlano) {
+            if (oscuro) TemaVisual.PlanoOscuro else TemaVisual.PlanoClaro
         } else if (ajustes.modoRetro) {
             if (oscuro) TemaVisual.RetroOscuro else TemaVisual.RetroClaro
         } else {
@@ -269,7 +278,7 @@ fun App(
         val temaAnimado = LocalTemaApp.current
         val dockReservation = when {
             temaAnimado.esTerminal || temaAnimado.esDiario -> 76.dp
-            temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade || temaAnimado.esTicket -> 78.dp
+            temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade || temaAnimado.esTicket || temaAnimado.esPlano -> 78.dp
             else -> 74.dp
         }
         val dockContentPadding = dockReservation + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -355,7 +364,7 @@ fun App(
                             )
                         }
                     }
-                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade && !temaAnimado.esTicket)) {
+                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade && !temaAnimado.esTicket && !temaAnimado.esPlano)) {
                         Box(Modifier.navigationBarsPadding()) {
                             NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
                                 if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
@@ -475,6 +484,8 @@ fun App(
                         onTemaArcade = vm::setTemaArcade,
                         onModoTicket = vm::setModoTicket,
                         onTemaTicket = vm::setTemaTicket,
+                        onModoPlano = vm::setModoPlano,
+                        onTemaPlano = vm::setTemaPlano,
                         onTemaRetro = vm::setTemaRetro,
                         onTemaDelSistema = vm::setTemaDelSistema,
                         onTemaElegido = vm::setTemaElegido,
@@ -531,7 +542,7 @@ fun App(
         if (confirmarSalidaSala) {
             AlertDialog(
                 onDismissRequest = { confirmarSalidaSala = false },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esDiario) 12.dp else 28.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esPlano) 6.dp else if (temaAnimado.esDiario) 12.dp else if (temaAnimado.esTicket) 14.dp else 28.dp),
                 containerColor = temaAnimado.superficie,
                 titleContentColor = temaAnimado.texto,
                 textContentColor = temaAnimado.textoSecundario,
@@ -544,7 +555,7 @@ fun App(
         if (preguntarCompetencia) {
             val activa = competenciaState.activa != null
             Dialog(onDismissRequest = { preguntarCompetencia = false; competenciaVm.limpiarAviso() }) {
-                AdaptiveCard(radius = if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esDiario) 8.dp else 18.dp, containerColor = temaAnimado.superficie) {
+                AdaptiveCard(radius = if (temaAnimado.esTerminal || temaAnimado.esArcade) 0.dp else if (temaAnimado.esPlano) 6.dp else if (temaAnimado.esDiario) 8.dp else if (temaAnimado.esTicket) 14.dp else 18.dp, containerColor = temaAnimado.superficie) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

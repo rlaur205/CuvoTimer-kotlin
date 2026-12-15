@@ -72,9 +72,32 @@ import androidx.compose.ui.unit.sp
 import org.example.project.model.PuzzleCatalog
 import org.example.project.model.PuzzleOption
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.ticket.TicketBotonAccion
+import org.example.project.ui.ticket.TicketSeparadorCorte
+import org.example.project.ui.ticket.reciboDentadoDoble
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketCoralFondo
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.FuentePlano
+import org.example.project.ui.plano.CotaSeccionPlano
+import org.example.project.ui.plano.PlanoBotonAccion
+import org.example.project.ui.plano.marcoCrucePlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaColor
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoHeroFondo
+import org.example.project.ui.plano.planoSuperficieProfunda
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
@@ -128,7 +151,7 @@ fun CrearSesionSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 8.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 16.dp else 28.dp),
         dragHandle = {
             if (tema.esTerminal || tema.esArcade) {
                 Box(
@@ -143,7 +166,9 @@ fun CrearSesionSheet(
             } else if (tema.esDiario) {
                 DiarioDragHandle()
             } else {
-                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+                androidx.compose.material3.BottomSheetDefaults.DragHandle(
+                    color = if (tema.esPlano) tema.planoBorde.copy(alpha = 0.65f) else if (tema.esTicket) tema.ticketBorde.copy(alpha = 0.65f) else tema.textoSecundario.copy(alpha = 0.35f),
+                )
             }
         },
     ) {
@@ -207,6 +232,42 @@ fun CrearSesionContent(
         )
     } else if (tema.esArcade) {
         CrearSesionArcade(
+            nombre = nombre,
+            onNombreChange = { nombre = limitarNombreSesion(it) },
+            puzzleIdx = puzzleIdx,
+            eventoId = eventoId,
+            onSelectPuzzle = { idx ->
+                if (puzzleIdx != idx) {
+                    puzzleIdx = idx
+                    eventoId = PuzzleCatalog.puzzles[idx].eventos.first().id
+                }
+            },
+            onSelectEvento = { eventoId = it },
+            onCrear = {
+                if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+            },
+            modifier = modifier,
+        )
+    } else if (tema.esTicket) {
+        CrearSesionTicket(
+            nombre = nombre,
+            onNombreChange = { nombre = limitarNombreSesion(it) },
+            puzzleIdx = puzzleIdx,
+            eventoId = eventoId,
+            onSelectPuzzle = { idx ->
+                if (puzzleIdx != idx) {
+                    puzzleIdx = idx
+                    eventoId = PuzzleCatalog.puzzles[idx].eventos.first().id
+                }
+            },
+            onSelectEvento = { eventoId = it },
+            onCrear = {
+                if (onCrear(nombre, eventoId)) onDismiss() else mostrarAlertaInvalido = true
+            },
+            modifier = modifier,
+        )
+    } else if (tema.esPlano) {
+        CrearSesionPlano(
             nombre = nombre,
             onNombreChange = { nombre = limitarNombreSesion(it) },
             puzzleIdx = puzzleIdx,
@@ -623,14 +684,14 @@ fun CrearSesionContent(
     if (mostrarAlertaInvalido) {
         AlertDialog(
             onDismissRequest = { mostrarAlertaInvalido = false },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
             title = {
                 Text(
-                    if (tema.esArcade) textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido").uppercase() else textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido"),
-                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido").uppercase() else textoApp(R.string.practica_nombre_invalido_1c9cd, "Nombre inválido"),
+                    fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                 )
             },
@@ -638,9 +699,9 @@ fun CrearSesionContent(
             confirmButton = {
                 TextButton(onClick = { mostrarAlertaInvalido = false }) {
                     Text(
-                        if (tema.esArcade) textoApp(R.string.practica_aceptar_d1cdc, "Aceptar").uppercase() else textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"),
+                        if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_aceptar_d1cdc, "Aceptar").uppercase() else textoApp(R.string.practica_aceptar_d1cdc, "Aceptar"),
                         color = tema.acento,
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -1396,6 +1457,361 @@ private fun CrearSesionArcade(
             enabled = puedeCrear,
             containerColor = tema.arcadeAmarillo,
             textColor = tema.arcadeTextoContraste(tema.arcadeAmarillo),
+        )
+    }
+}
+
+@Composable
+private fun CrearSesionTicket(
+    nombre: String,
+    onNombreChange: (String) -> Unit,
+    puzzleIdx: Int,
+    eventoId: String,
+    onSelectPuzzle: (Int) -> Unit,
+    onSelectEvento: (String) -> Unit,
+    onCrear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+    val puedeCrear = nombre.trim().isNotEmpty()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión").uppercase(),
+            fontFamily = FuenteTicket,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = tema.texto,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TicketSeparadorCorte(
+                titulo = textoApp(R.string.practica_nombre_de_la_sesion_3e80d, "Nombre de la sesión"),
+                colorAcento = tema.ticketIndigo,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .reciboDentadoDoble(
+                        fondo = tema.superficie,
+                        borde = tema.ticketBorde,
+                        sombra = tema.ticketSombra,
+                        franjaSuperior = tema.ticketIndigo,
+                    )
+                    .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp),
+            ) {
+                BasicTextField(
+                    value = nombre,
+                    onValueChange = onNombreChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tema.texto,
+                    ),
+                    cursorBrush = SolidColor(tema.ticketCoral),
+                    decorationBox = { inner ->
+                        if (nombre.isEmpty()) {
+                            Text(
+                                text = textoApp(R.string.practica_nombre_4777b, "Nombre"),
+                                fontFamily = mono,
+                                fontSize = 16.sp,
+                                color = tema.textoTerciario,
+                            )
+                        }
+                        inner()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TicketSeparadorCorte(
+                titulo = textoApp(R.string.practica_puzzle_78947, "Puzzle"),
+                colorAcento = tema.ticketCoral,
+            )
+            val filas = PuzzleCatalog.puzzles.chunked(3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                filas.forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        fila.forEach { puzzle ->
+                            val idx = PuzzleCatalog.puzzles.indexOf(puzzle)
+                            val sel = idx == puzzleIdx
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tarjetaBoletoCine(
+                                        fondo = if (sel) tema.ticketCoralFondo else tema.superficie,
+                                        borde = if (sel) tema.ticketCoral else tema.ticketBorde,
+                                        sombra = tema.ticketSombra,
+                                        muesca = 4.5.dp,
+                                        grosorBorde = if (sel) 1.5.dp else 1.1.dp,
+                                        offsetSombraX = 1.dp,
+                                        offsetSombraY = if (sel) 3.dp else 2.dp,
+                                    )
+                                    .clickable { onSelectPuzzle(idx) }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                IconoPuzzle(
+                                    categoria = puzzle.eventos.first().id,
+                                    size = 24.dp,
+                                    tint = if (sel) tema.ticketCoral else tema.texto,
+                                    multiplicadorTrazo = 1.25f,
+                                )
+                                Text(
+                                    text = puzzle.display.let { if (it.firstOrNull()?.isDigit() == true) it.replace("x", "×") else it },
+                                    fontFamily = FuenteTicket,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) tema.ticketCoral else tema.texto,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+
+        if (puzzleActual.eventos.size > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TicketSeparadorCorte(
+                    titulo = textoApp(R.string.practica_evento_1_s_2e20d, "Evento").substringBefore("·").trim(),
+                    colorAcento = tema.ticketTeal,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    puzzleActual.eventos.forEach { ev ->
+                        val sel = ev.id == eventoId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .tarjetaBoletoCine(
+                                    fondo = if (sel) tema.ticketTeal else tema.superficie,
+                                    borde = if (sel) tema.ticketTeal else tema.ticketBorde,
+                                    sombra = tema.ticketSombra,
+                                    muesca = 4.dp,
+                                    grosorBorde = 1.1.dp,
+                                    offsetSombraX = 1.dp,
+                                    offsetSombraY = 2.dp,
+                                )
+                                .height(38.dp)
+                                .clickable { onSelectEvento(ev.id) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = ev.nombre.uppercase(),
+                                fontFamily = FuenteTicket,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) tema.ticketTextoContraste(tema.ticketTeal) else tema.texto,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        TicketBotonAccion(
+            texto = textoApp(R.string.practica_crear_sesion_69479, "Crear sesión"),
+            onClick = onCrear,
+            enabled = puedeCrear,
+            containerColor = tema.ticketCoral,
+            contentColor = tema.ticketTextoContraste(tema.ticketCoral),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun CrearSesionPlano(
+    nombre: String,
+    onNombreChange: (String) -> Unit,
+    puzzleIdx: Int,
+    eventoId: String,
+    onSelectPuzzle: (Int) -> Unit,
+    onSelectEvento: (String) -> Unit,
+    onCrear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val puzzleActual = PuzzleCatalog.puzzles[puzzleIdx]
+    val puedeCrear = nombre.trim().isNotEmpty()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .animateContentSize(MotionSpecs.smoothSpring())
+            .padding(horizontal = 18.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = textoApp(R.string.practica_nueva_sesion_96a92, "Nueva sesión").uppercase(),
+            fontFamily = FuentePlano,
+            fontWeight = FontWeight.Bold,
+            fontSize = 26.sp,
+            letterSpacing = 0.8.sp,
+            color = tema.texto,
+        )
+
+        CotaSeccionPlano(
+            titulo = textoApp(R.string.practica_nombre_de_la_sesion_3e80d, "Nombre de la sesión"),
+            colorAcento = tema.planoCian,
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .marcoCrucePlano(
+                    fondo = tema.superficie,
+                    borde = tema.planoBorde,
+                    colorEscuadra = tema.planoCian,
+                    overshoot = 6.dp,
+                    largoEscuadra = 12.dp,
+                    grosorBorde = 1.4.dp,
+                )
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = nombre,
+                onValueChange = onNombreChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    fontFamily = mono,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tema.texto,
+                ),
+                cursorBrush = SolidColor(tema.planoCian),
+                decorationBox = { inner ->
+                    if (nombre.isEmpty()) {
+                        Text(
+                            text = textoApp(R.string.practica_nombre_4777b, "Nombre"),
+                            fontFamily = mono,
+                            fontSize = 17.sp,
+                            color = tema.textoTerciario,
+                        )
+                    }
+                    inner()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        CotaSeccionPlano(
+            titulo = textoApp(R.string.practica_puzzle_78947, "Puzzle"),
+            colorAcento = tema.planoCian,
+        )
+
+        val filas = remember { PuzzleCatalog.puzzles.chunked(3) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            filas.forEachIndexed { rIdx, fila ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    fila.forEachIndexed { cIdx, puzzle ->
+                        val idx = rIdx * 3 + cIdx
+                        val activo = idx == puzzleIdx
+                        val colorCapa = tema.planoCapaColor(idx)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .placaChaflanPlano(
+                                    fondo = if (activo) tema.planoHeroFondo else tema.superficie,
+                                    borde = if (activo) tema.planoCian else tema.planoBorde,
+                                    chaflan = 7.dp,
+                                    grosorBorde = if (activo) 1.6.dp else 1.2.dp,
+                                )
+                                .selectable(selected = activo, role = Role.RadioButton) { onSelectPuzzle(idx) }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            IconoPuzzle(
+                                categoria = puzzle.eventos.first().id,
+                                size = 24.dp,
+                                tint = if (activo) androidx.compose.ui.graphics.Color.White else colorCapa,
+                            )
+                            Text(
+                                text = puzzle.display.let { if (it.firstOrNull()?.isDigit() == true) it.replace("x", "×") else it },
+                                fontFamily = FuentePlano,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                                color = if (activo) androidx.compose.ui.graphics.Color.White else tema.texto,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+
+        if (puzzleActual.eventos.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                puzzleActual.eventos.forEach { ev ->
+                    val activo = ev.id == eventoId
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .placaChaflanPlano(
+                                fondo = if (activo) tema.planoCian else tema.planoSuperficieProfunda,
+                                borde = if (activo) tema.planoCian else tema.planoBorde,
+                                chaflan = 6.dp,
+                                grosorBorde = 1.3.dp,
+                            )
+                            .selectable(selected = activo, role = Role.RadioButton) { onSelectEvento(ev.id) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = ev.id.uppercase(),
+                            fontFamily = FuentePlano,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                            color = if (activo) tema.textoSobre(tema.planoCian) else tema.texto,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        PlanoBotonAccion(
+            texto = textoApp(R.string.practica_crear_sesion_69479, "Crear sesión"),
+            onClick = onCrear,
+            enabled = puedeCrear,
+            containerColor = tema.planoCian,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

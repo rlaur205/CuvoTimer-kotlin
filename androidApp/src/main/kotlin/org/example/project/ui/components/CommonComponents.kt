@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -81,6 +83,7 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.FuenteArcade
 import org.example.project.theme.FuenteMonoCuvo
 import org.example.project.theme.FuenteRedondeada
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.TemaApp
 import org.example.project.theme.TemaVisual
 import org.example.project.ui.diario.DiarioEncabezadoSeccion
@@ -88,16 +91,23 @@ import org.example.project.ui.diario.DiarioSelloPrensa
 import org.example.project.ui.diario.DiarioTopMasthead
 import org.example.project.ui.diario.diarioBermellon
 import org.example.project.ui.diario.diarioCiruela
-import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.TicketBotonAccion
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketSeparadorCorte
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.crearPathTiraRifaHorizontal
+import org.example.project.ui.ticket.reciboDentadoDoble
 import org.example.project.ui.ticket.tarjetaBoletoPerforado
 import org.example.project.ui.ticket.ticketBorde
-import org.example.project.ui.ticket.ticketFucsia
+import org.example.project.ui.ticket.ticketCoral
 import org.example.project.ui.ticket.ticketIndigo
-import org.example.project.ui.ticket.ticketNaranja
 import org.example.project.ui.ticket.ticketOro
 import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTalon
 import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTealFondo
 import org.example.project.ui.ticket.ticketTextoContraste
+import org.example.project.ui.ticket.ticketVioleta
 import org.example.project.ui.diario.diarioCobalto
 import org.example.project.ui.diario.diarioCobaltoFondo
 import org.example.project.ui.diario.diarioEsmeralda
@@ -135,6 +145,23 @@ import org.example.project.ui.terminal.TerminalToolbarButton
 import org.example.project.ui.terminal.TerminalTopTabBar
 import org.example.project.ui.terminal.terminalDivisorSuave
 import org.example.project.ui.terminal.terminalElevado
+import org.example.project.ui.plano.CotaSeccionPlano
+import org.example.project.ui.plano.PlanoBotonAccion
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.crearPathChaflan
+import org.example.project.ui.plano.marcoCrucePlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoBordeSuave
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoEsmeralda
+import org.example.project.ui.plano.planoLila
+import org.example.project.ui.plano.planoNaranja
+import org.example.project.ui.plano.planoSuperficieProfunda
+import org.example.project.ui.plano.planoTextoContraste
+import org.example.project.theme.FuentePlano
 
 enum class AppTab(
     val tituloNormal: String,
@@ -213,7 +240,7 @@ fun TimeCuberTheme(
         )
     }
     val baseShapes = MaterialTheme.shapes
-    val themeShapes = remember(baseShapes, tema.esTerminal, tema.esDiario, tema.esArcade) {
+    val themeShapes = remember(baseShapes, tema.esTerminal, tema.esDiario, tema.esArcade, tema.esTicket, tema.esPlano) {
         when {
             tema.esTerminal || tema.esArcade -> {
                 val zero = RoundedCornerShape(0.dp)
@@ -225,12 +252,26 @@ fun TimeCuberTheme(
                     extraLarge = zero,
                 )
             }
+            tema.esPlano -> Shapes(
+                extraSmall = RoundedCornerShape(2.dp),
+                small = RoundedCornerShape(4.dp),
+                medium = RoundedCornerShape(4.dp),
+                large = RoundedCornerShape(6.dp),
+                extraLarge = RoundedCornerShape(6.dp),
+            )
             tema.esDiario -> Shapes(
                 extraSmall = RoundedCornerShape(4.dp),
                 small = RoundedCornerShape(6.dp),
                 medium = RoundedCornerShape(8.dp),
                 large = RoundedCornerShape(12.dp),
                 extraLarge = RoundedCornerShape(14.dp),
+            )
+            tema.esTicket -> Shapes(
+                extraSmall = RoundedCornerShape(6.dp),
+                small = RoundedCornerShape(10.dp),
+                medium = RoundedCornerShape(14.dp),
+                large = RoundedCornerShape(14.dp),
+                extraLarge = RoundedCornerShape(16.dp),
             )
             else -> baseShapes
         }
@@ -597,6 +638,41 @@ fun MinimalCard(
         )
         return
     }
+
+    if (tema.esTicket) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .tarjetaBoletoPerforado(
+                    fondo = containerColor,
+                    borde = tema.ticketBorde,
+                    sombra = tema.ticketSombra,
+                    radio = 14.dp,
+                    muesca = 6.dp,
+                    ratioCorteY = 0f,
+                    mostrarPerforacion = false,
+                    grosorBorde = 1.15.dp,
+                    offsetSombraX = 1.5.dp,
+                    offsetSombraY = 3.dp,
+                ),
+            content = content,
+        )
+        return
+    }
+    if (tema.esPlano) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .placaChaflanPlano(
+                    fondo = containerColor,
+                    borde = tema.planoBorde,
+                    chaflan = 10.dp,
+                    grosorBorde = 1.5.dp,
+                ),
+            content = content,
+        )
+        return
+    }
     val resolvedRadius = if (tema.esTerminal) 0.dp else radius
     val resolvedBorder = if (tema.esTerminal) tema.linea else borderColor
     Surface(
@@ -781,6 +857,62 @@ fun AdaptiveCard(
                     ),
                 content = content,
             )
+        } else if (tema.esTicket) {
+            val pressed by interactionSource.collectIsPressedAsState()
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .offset(y = if (onClick != null && pressed) 1.5.dp else 0.dp)
+                    .tarjetaBoletoPerforado(
+                        fondo = containerColor,
+                        borde = tema.ticketBorde,
+                        sombra = tema.ticketSombra,
+                        radio = 14.dp,
+                        muesca = 6.dp,
+                        ratioCorteY = 0f,
+                        mostrarPerforacion = false,
+                        grosorBorde = 1.15.dp,
+                        offsetSombraX = if (onClick != null && pressed) 0.5.dp else 1.5.dp,
+                        offsetSombraY = if (onClick != null && pressed) 1.5.dp else 3.dp,
+                    )
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                content = content,
+            )
+        } else if (tema.esPlano) {
+            val interactionSource2 = remember { MutableInteractionSource() }
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .then(if (onClick != null) Modifier.tactilePressScale(0.98f, interactionSource2) else Modifier)
+                    .placaChaflanPlano(
+                        fondo = containerColor,
+                        borde = tema.planoBorde,
+                        chaflan = 10.dp,
+                        grosorBorde = 1.5.dp,
+                    )
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource2,
+                                indication = null,
+                                onClick = onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                content = content,
+            )
         } else if (tema.esPlumon) {
             val shape = RoundedCornerShape(radius)
             Column(
@@ -839,6 +971,27 @@ fun AdaptiveTopBar(
             subtitulo = subtitle,
             leading = leading,
             trailing = trailing,
+        )
+        return
+    }
+
+    if (tema.esTicket) {
+        TicketTopHeader(
+            titulo = title,
+            modifier = modifier,
+            subtitulo = subtitle,
+            leading = leading,
+            trailing = trailing,
+        )
+        return
+    }
+    if (tema.esPlano) {
+        PlanoTopHeader(
+            titulo = title,
+            modifier = modifier,
+            subtitulo = subtitle,
+            leading = leading,
+            trailing = trailing?.let { tr -> { Row(verticalAlignment = Alignment.CenterVertically, content = tr) } },
         )
         return
     }
@@ -944,6 +1097,32 @@ fun AdaptiveIconButton(
             size = 40.dp * escala,
             enabled = enabled,
         )
+    } else if (LocalTemaApp.current.esTicket) {
+        val tema = LocalTemaApp.current
+        val esNeutral = tint == tema.texto || tint == tema.textoSecundario
+        val colorBoton = if (esNeutral) tema.superficie else tint
+        val colorIcono = if (esNeutral) tint else tema.ticketTextoContraste(colorBoton)
+        TicketBotonIcono(
+            icon = icon,
+            contentDescription = contentDescription,
+            onClick = onClick,
+            modifier = modifier.graphicsLayer { rotationZ = iconRotation },
+            containerColor = colorBoton,
+            tint = colorIcono,
+            enabled = enabled,
+        )
+    } else if (LocalTemaApp.current.esPlano) {
+        val tema = LocalTemaApp.current
+        val esNeutral = tint == tema.texto || tint == tema.textoSecundario
+        val colorAcento = if (esNeutral) tema.planoCian else tint
+        PlanoBotonHerramienta(
+            icon = icon,
+            contentDescription = contentDescription,
+            colorAcento = colorAcento,
+            enabled = enabled,
+            onClick = onClick,
+            modifier = modifier.graphicsLayer { rotationZ = iconRotation },
+        )
     } else {
         val interactionSource = remember { MutableInteractionSource() }
         IconButton(
@@ -993,6 +1172,18 @@ fun AdaptiveSectionHeader(
             titulo = titulo,
             colorAcento = tema.arcadeCian,
             colorTexto = tema.arcadeTextoContraste(tema.arcadeCian),
+            modifier = modifier,
+        )
+    } else if (tema.esTicket) {
+        TicketSeparadorCorte(
+            titulo = titulo,
+            colorAcento = tema.ticketIndigo,
+            modifier = modifier,
+        )
+    } else if (tema.esPlano) {
+        CotaSeccionPlano(
+            titulo = titulo,
+            colorAcento = tema.planoCian,
             modifier = modifier,
         )
     } else {
@@ -1156,6 +1347,24 @@ fun AdaptiveActionButton(
             textColor = tema.arcadeTextoContraste(containerColor),
             enabled = enabled,
         )
+    } else if (tema.esTicket) {
+        TicketBotonAccion(
+            texto = texto,
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            containerColor = containerColor,
+            contentColor = tema.ticketTextoContraste(containerColor),
+            enabled = enabled,
+        )
+    } else if (tema.esPlano) {
+        PlanoBotonAccion(
+            texto = texto,
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            containerColor = containerColor,
+            textColor = tema.planoTextoContraste(containerColor),
+            enabled = enabled,
+        )
     } else {
         Button(
             onClick = onClick,
@@ -1314,6 +1523,69 @@ fun AdaptiveSwitch(
                     ),
             )
         }
+    } else if (tema.esTicket) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.bouncySpring(),
+        )
+        Box(
+            modifier = modifier
+                .size(width = 48.dp, height = 26.dp)
+                .clip(CircleShape)
+                .background(if (checked) tema.ticketTealFondo else tema.ticketTalon)
+                .border(1.2.dp, if (checked) tema.ticketTeal else tema.ticketBorde, CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(if (checked) tema.ticketTeal else tema.textoSecundario),
+            )
+        }
+    } else if (tema.esPlano) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val thumbOffset by animateDpAsState(
+            targetValue = if (checked) 23.dp else 3.dp,
+            animationSpec = MotionSpecs.bouncySpring(),
+        )
+        Box(
+            modifier = modifier
+                .size(width = 48.dp, height = 26.dp)
+                .placaChaflanPlano(
+                    fondo = if (checked) tema.planoCian.copy(alpha = 0.20f) else tema.planoSuperficieProfunda,
+                    borde = if (checked) tema.planoCian else tema.planoBorde,
+                    chaflan = 5.dp,
+                    grosorBorde = 1.4.dp,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = { onCheckedChange(!checked) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(18.dp)
+                    .placaChaflanPlano(
+                        fondo = if (checked) tema.planoCian else tema.textoSecundario,
+                        borde = if (checked) tema.planoCian else tema.planoBorde,
+                        chaflan = 3.dp,
+                        grosorBorde = 1.dp,
+                    ),
+            )
+        }
     } else {
         Switch(
             checked = checked,
@@ -1459,6 +1731,133 @@ fun <T> AdaptiveSegmentedControl(
                         grosorBorde = 1.4.dp,
                     ),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickableNoRipple { onSelect(item) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        label(item, isSelected)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esPlano) {
+        val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
+        BoxWithConstraints(
+            modifier = modifier
+                .placaChaflanPlano(
+                    fondo = tema.planoSuperficieProfunda,
+                    borde = tema.planoBorde,
+                    chaflan = 6.dp,
+                    grosorBorde = 1.4.dp,
+                )
+                .padding(3.dp)
+                .height(38.dp),
+        ) {
+            val count = items.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / count
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = MotionSpecs.snappySpring(),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .placaChaflanPlano(
+                        fondo = tema.planoCian,
+                        borde = tema.planoCian,
+                        chaflan = 4.dp,
+                        grosorBorde = 1.dp,
+                    ),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickableNoRipple { onSelect(item) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        label(item, isSelected)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esTicket) {
+        val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
+        val count = items.size.coerceAtLeast(1)
+        val animatedIndex by animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        Box(
+            modifier = modifier
+                .height(40.dp)
+                .drawBehind {
+                    val td = 4.dp.toPx()
+                    val nr = 3.5.dp.toPx()
+                    val path = crearPathTiraRifaHorizontal(
+                        size = size,
+                        teethPerSide = 4,
+                        toothDepthPx = td,
+                        segmentos = count,
+                        notchRadiusPx = nr,
+                    )
+                    translate(left = 1.dp.toPx(), top = 2.dp.toPx()) {
+                        drawPath(path, tema.ticketSombra)
+                    }
+                    val innerW = (size.width - td * 2f).coerceAtLeast(1f)
+                    val slotW = innerW / count
+                    clipPath(path) {
+                        drawRect(color = tema.superficie, topLeft = Offset.Zero, size = size)
+                        val activeLeft = td + slotW * animatedIndex
+                        val bleedLeft = if (animatedIndex < 0.25f) 0f else activeLeft
+                        val bleedRight = if (animatedIndex > count - 1.25f) size.width else activeLeft + slotW
+                        drawRect(
+                            color = tema.ticketCoral,
+                            topLeft = Offset(bleedLeft, 0f),
+                            size = androidx.compose.ui.geometry.Size(bleedRight - bleedLeft, size.height),
+                        )
+                    }
+                    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                        floatArrayOf(2.5.dp.toPx(), 2.5.dp.toPx()),
+                        0f,
+                    )
+                    for (i in 1 until count) {
+                        val x = td + slotW * i
+                        drawLine(
+                            color = tema.ticketBorde.copy(alpha = 0.45f),
+                            start = Offset(x, nr + 2.dp.toPx()),
+                            end = Offset(x, size.height - nr - 2.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect = dash,
+                        )
+                    }
+                    drawPath(path, tema.ticketBorde, style = Stroke(width = 1.1.dp.toPx()))
+                }
+                .padding(horizontal = 4.dp),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1778,14 +2177,14 @@ fun AdaptiveBottomBar(
         return
     }
 
-    if (tema.esTicket) {
+    if (tema.esPlano) {
         val dockBlocker = remember { MutableInteractionSource() }
         val tabColorTarget = when (selectedTab) {
-            AppTab.CRONOMETRO -> tema.ticketNaranja
-            AppTab.TIEMPOS -> tema.ticketIndigo
-            AppTab.ESTADISTICAS -> tema.ticketTeal
-            AppTab.SESIONES -> tema.ticketOro
-            AppTab.AJUSTES -> tema.ticketFucsia
+            AppTab.CRONOMETRO -> tema.planoCian
+            AppTab.TIEMPOS -> tema.planoAmarillo
+            AppTab.ESTADISTICAS -> tema.planoEsmeralda
+            AppTab.SESIONES -> tema.planoNaranja
+            AppTab.AJUSTES -> tema.planoLila
         }
         val activeTabColor by animateColorAsState(
             targetValue = tabColorTarget,
@@ -1802,62 +2201,188 @@ fun AdaptiveBottomBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .tarjetaBoletoPerforado(
-                        fondo = tema.superficie,
-                        borde = tema.ticketBorde,
-                        sombra = tema.ticketSombra,
-                        radio = 16.dp,
-                        muesca = 6.5.dp,
-                        ratioCorteY = 0.5f,
-                        mostrarPerforacion = false,
-                        grosorBorde = 1.2.dp,
-                        offsetSombraX = 1.5.dp,
-                        offsetSombraY = 3.5.dp,
-                    )
+                    .height(58.dp)
                     .drawBehind {
-                        val slotW = size.width / tabs.size
-                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
-                            floatArrayOf(3.dp.toPx(), 3.dp.toPx()),
-                            0f,
-                        )
-                        val lineC = tema.ticketBorde.copy(alpha = 0.30f)
-                        for (i in 1 until tabs.size) {
-                            val x = slotW * i
+                        val c = 9.dp.toPx()
+                        val path = crearPathChaflan(size, c)
+                        drawPath(path, color = tema.superficie)
+                        drawPath(path, color = tema.planoBorde, style = Stroke(width = 1.4.dp.toPx()))
+                        // Ticks milimetrados en el borde inferior de la barra
+                        val tickStep = 10.dp.toPx()
+                        var tx = c + tickStep
+                        var idx = 0
+                        while (tx < size.width - c) {
+                            val h = if (idx % 2 == 0) 4.dp.toPx() else 2.dp.toPx()
                             drawLine(
-                                color = lineC,
-                                start = Offset(x, 10.dp.toPx()),
-                                end = Offset(x, size.height - 10.dp.toPx()),
-                                strokeWidth = 1.dp.toPx(),
-                                pathEffect = dash,
+                                color = tema.planoBordeSuave,
+                                start = Offset(tx, size.height - h),
+                                end = Offset(tx, size.height),
+                                strokeWidth = 0.8.dp.toPx(),
                             )
+                            tx += tickStep
+                            idx++
                         }
                     }
                     .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
-                    .height(60.dp)
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
             ) {
                 val slotWidth = maxWidth / tabs.size
-                val btnW = (slotWidth - 10.dp).coerceIn(42.dp, 54.dp)
-                val btnH = 44.dp
                 val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex + (slotWidth - btnW) / 2,
+                    targetValue = slotWidth * selectedIndex,
                     animationSpec = MotionSpecs.snappySpring(),
                 )
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
-                        .align(Alignment.CenterStart)
-                        .size(width = btnW, height = btnH)
-                        .tarjetaBoletoCine(
-                            fondo = activeTabColor,
-                            borde = tema.ticketBorde,
-                            sombra = tema.ticketSombra,
-                            muesca = 4.5.dp,
-                            grosorBorde = 1.dp,
-                            offsetSombraX = 1.dp,
-                            offsetSombraY = 2.dp,
-                        ),
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .padding(horizontal = 2.dp)
+                        .drawBehind {
+                            val path = crearPathChaflan(size, 6.dp.toPx())
+                            drawPath(path, color = activeTabColor)
+                            drawCircle(
+                                color = tema.planoTextoContraste(activeTabColor).copy(alpha = 0.55f),
+                                radius = 1.6.dp.toPx(),
+                                center = Offset(size.width / 2f, 5.dp.toPx()),
+                            )
+                        },
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val active = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.86f else 1f,
+                            animationSpec = MotionSpecs.bouncySpring(),
+                        )
+                        val activeTint = tema.planoTextoContraste(activeTabColor)
+                        val contentTint by animateColorAsState(
+                            targetValue = if (active) activeTint else tema.texto.copy(alpha = 0.72f),
+                            animationSpec = MotionSpecs.colorTween(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .selectable(
+                                    selected = active,
+                                    role = Role.Tab,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = { onSelect(tab) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (active) tab.iconoRelleno else tab.icono,
+                                contentDescription = when (tab) {
+                                    AppTab.CRONOMETRO -> textoApp(R.string.practica_nav_timer, "Cronómetro")
+                                    AppTab.TIEMPOS -> textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")
+                                    AppTab.ESTADISTICAS -> textoApp(R.string.practica_nav_stats, "Estadísticas")
+                                    AppTab.SESIONES -> textoApp(R.string.practica_sesiones_c2c4a, "Sesiones")
+                                    AppTab.AJUSTES -> textoApp(R.string.practica_nav_ajustes, "Ajustes")
+                                },
+                                tint = contentTint,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (tema.esTicket) {
+        val dockBlocker = remember { MutableInteractionSource() }
+        val tabColorTarget = when (selectedTab) {
+            AppTab.CRONOMETRO -> tema.ticketCoral
+            AppTab.TIEMPOS -> tema.ticketIndigo
+            AppTab.ESTADISTICAS -> tema.ticketTeal
+            AppTab.SESIONES -> tema.ticketOro
+            AppTab.AJUSTES -> tema.ticketVioleta
+        }
+        val activeTabColor by animateColorAsState(
+            targetValue = tabColorTarget,
+            animationSpec = MotionSpecs.colorTween(),
+        )
+        val animatedIndex by animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
+            animationSpec = MotionSpecs.snappySpring(),
+        )
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color.Transparent)
+                .navigationBarsPadding()
+                .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .drawBehind {
+                        val td = 5.dp.toPx()
+                        val nr = 4.dp.toPx()
+                        val path = crearPathTiraRifaHorizontal(
+                            size = size,
+                            teethPerSide = 6,
+                            toothDepthPx = td,
+                            segmentos = tabs.size,
+                            notchRadiusPx = nr,
+                        )
+                        translate(left = 1.5.dp.toPx(), top = 3.dp.toPx()) {
+                            drawPath(path, tema.ticketSombra)
+                        }
+                        val innerW = (size.width - td * 2f).coerceAtLeast(1f)
+                        val slotW = innerW / tabs.size
+                        clipPath(path) {
+                            drawRect(color = tema.superficie, topLeft = Offset.Zero, size = size)
+                            val activeLeft = td + slotW * animatedIndex
+                            val bleedLeft = if (animatedIndex < 0.25f) 0f else activeLeft
+                            val bleedRight = if (animatedIndex > tabs.size - 1.25f) size.width else activeLeft + slotW
+                            drawRect(
+                                color = activeTabColor,
+                                topLeft = Offset(bleedLeft, 0f),
+                                size = androidx.compose.ui.geometry.Size(bleedRight - bleedLeft, size.height),
+                            )
+                            // Pequeño punto de perforación física arriba del boleto activo
+                            drawCircle(
+                                color = tema.ticketTextoContraste(activeTabColor).copy(alpha = 0.45f),
+                                radius = 1.8.dp.toPx(),
+                                center = Offset(activeLeft + slotW / 2f, 6.5.dp.toPx()),
+                            )
+                        }
+                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                            floatArrayOf(3.dp.toPx(), 3.dp.toPx()),
+                            0f,
+                        )
+                        val lineC = tema.ticketBorde.copy(alpha = 0.42f)
+                        for (i in 1 until tabs.size) {
+                            val x = td + slotW * i
+                            drawLine(
+                                color = lineC,
+                                start = Offset(x, nr + 2.dp.toPx()),
+                                end = Offset(x, size.height - nr - 2.dp.toPx()),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = dash,
+                            )
+                        }
+                        drawPath(path, tema.ticketBorde, style = Stroke(width = 1.15.dp.toPx()))
+                    }
+                    .clickable(interactionSource = dockBlocker, indication = null, onClick = {})
+                    .padding(horizontal = 5.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2409,6 +2934,96 @@ fun AdaptiveEmptyState(
                 text = descripcion,
                 color = tema.textoSecundario,
                 fontSize = 13.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else if (tema.esPlano) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 28.dp)
+                .marcoCrucePlano(
+                    fondo = tema.superficie,
+                    borde = tema.planoBorde,
+                    colorEscuadra = tema.planoCian,
+                    overshoot = 8.dp,
+                    largoEscuadra = 15.dp,
+                    grosorBorde = 1.5.dp,
+                )
+                .padding(horizontal = 24.dp, vertical = 30.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .placaChaflanPlano(
+                        fondo = tema.planoCian.copy(alpha = 0.16f),
+                        borde = tema.planoCian,
+                        chaflan = 7.dp,
+                        grosorBorde = 1.5.dp,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.planoCian, modifier = Modifier.size(22.dp))
+            }
+            Text(
+                text = titulo.uppercase(),
+                color = tema.texto,
+                fontFamily = FuentePlano,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else if (tema.esTicket) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 28.dp)
+                .reciboDentadoDoble(
+                    fondo = tema.superficie,
+                    borde = tema.ticketBorde,
+                    sombra = tema.ticketSombra,
+                    franjaSuperior = tema.ticketIndigo,
+                )
+                .padding(horizontal = 24.dp, vertical = 30.dp)
+                .staggeredEntrance(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(tema.ticketIndigo.copy(alpha = 0.14f))
+                    .border(1.5.dp, tema.ticketIndigo, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = tema.ticketIndigo, modifier = Modifier.size(22.dp))
+            }
+            Text(
+                text = titulo.uppercase(),
+                color = tema.texto,
+                fontFamily = FuenteTicket,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = descripcion,
+                color = tema.textoSecundario,
+                fontSize = 13.5.sp,
                 lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )

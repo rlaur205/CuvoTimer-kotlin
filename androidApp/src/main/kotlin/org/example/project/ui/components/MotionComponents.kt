@@ -85,6 +85,7 @@ fun rememberAnimatedTemaVisual(target: TemaVisual): TemaVisual {
         esDiario = target.esDiario,
         esArcade = target.esArcade,
         esTicket = target.esTicket,
+        esPlano = target.esPlano,
         bloques = bloquesAnimados,
     )
 }

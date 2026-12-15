@@ -50,10 +50,27 @@ import org.example.project.salas.jugadoresPorPuntos
 import org.example.project.salas.jugadoresPorMedia
 import org.example.project.salas.esUltimoGanador
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteMonoCuvo
+import org.example.project.theme.FuentePlano
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketEtiquetaBoleto
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.colorearScrambleTicket
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.reciboDentadoDoble
+import org.example.project.ui.ticket.tarjetaBoletoPerforado
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.arcade.ArcadeBotonPixelCircular
 import org.example.project.ui.arcade.ArcadeEtiquetaPixel
 import org.example.project.ui.arcade.ArcadeTopHeader
@@ -68,6 +85,19 @@ import org.example.project.ui.arcade.fondoArcade
 import org.example.project.ui.arcade.marcoPixelArcade
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.trazoPlumon
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoEtiqueta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.colorearScramblePlano
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.marcoCrucePlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoEsmeralda
+import org.example.project.ui.plano.planoTextoContraste
 import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.AdaptiveIconButton
 import org.example.project.ui.components.AdaptiveCard
@@ -139,13 +169,15 @@ internal fun RondaSalaScreen(
             .then(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema, intentoActivo = state.timerState.enCurso)
+                    tema.esPlano -> Modifier.fondoPlano(tema, intentoActivo = state.timerState.enCurso)
                     tema.esArcade -> Modifier.fondoArcade(tema, intentoActivo = state.timerState.enCurso)
                     else -> Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso)
                 },
             )
-            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
-            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.padding(horizontal = 16.dp)),
+            .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.padding(horizontal = 16.dp)),
     ) {
         if (tema.esTerminal && !state.timerState.enCurso) {
             TerminalTopTabBar(
@@ -351,6 +383,260 @@ internal fun RondaSalaScreen(
                     )
                 }
             }
+        } else if (tema.esTicket && !state.timerState.enCurso) {
+            TicketTopHeader(
+                titulo = ronda.categoria ?: "3x3",
+                subtitulo = textoApp(R.string.competir_solve_categoria, "Solve %1\$d · %2\$s", ronda.numero, ronda.categoria ?: textoApp(R.string.competir_b1974fda13, "Categoría pendiente")),
+                trailing = {
+                    TicketEtiquetaBoleto(
+                        texto = "S${ronda.numero}",
+                        colorFondo = tema.ticketOro,
+                        colorTexto = tema.ticketTextoContraste(tema.ticketOro),
+                    )
+                    TicketBotonIcono(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala"),
+                        containerColor = tema.ticketCoral,
+                        tint = tema.ticketTextoContraste(tema.ticketCoral),
+                        onClick = onSalir,
+                    )
+                },
+            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier
+                            .weight(.32f)
+                            .tarjetaBoletoPerforado(
+                                fondo = tema.superficie,
+                                borde = tema.ticketBorde,
+                                sombra = tema.ticketSombra,
+                                radio = 8.dp,
+                                muesca = 4.dp,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Text(textoApp(R.string.competir_0b2b1641aa, "Puntos").uppercase(), color = tema.ticketOro, fontFamily = FuenteTicket, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            lideres.forEach { jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(jugador.points.toString(), color = tema.ticketOro, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .weight(.68f)
+                            .tarjetaBoletoPerforado(
+                                fondo = tema.superficie,
+                                borde = tema.ticketBorde,
+                                sombra = tema.ticketSombra,
+                                radio = 8.dp,
+                                muesca = 4.dp,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(textoApp(R.string.competir_0a1cad2b10, "Jugador").uppercase(), Modifier.weight(1f), color = tema.ticketIndigo, fontFamily = FuenteTicket, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text(textoApp(R.string.competir_476eed0034, "Último").uppercase(), Modifier.width(60.dp), color = tema.ticketIndigo, fontFamily = FuenteTicket, fontSize = 11.5.sp, textAlign = TextAlign.End, fontWeight = FontWeight.Bold)
+                            Text(textoApp(R.string.competir_3b563524fd, "Media").uppercase(), Modifier.width(50.dp), color = tema.ticketIndigo, fontFamily = FuenteTicket, fontSize = 11.5.sp, textAlign = TextAlign.End, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.fillMaxWidth().heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            jugadores.forEachIndexed { indice, jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
+                                            Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        val estadoVisible = if (jugador.id == state.jugadorLocalId) {
+                                            when {
+                                                state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
+                                                state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
+                                                state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
+                                                else -> estadoJugador(jugador.estado)
+                                            }
+                                        } else estadoJugador(jugador.estado)
+                                        Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(
+                                        if (jugador.lastIsDnf) "DNF" else tiempoSala(jugador.lastMilliseconds),
+                                        Modifier.width(60.dp),
+                                        color = if (jugador.lastIsDnf) tema.ticketCoral else tema.texto,
+                                        fontFamily = LocalMonoFont.current,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        tiempoSala(jugador.averageMilliseconds),
+                                        Modifier.width(50.dp),
+                                        color = tema.ticketTeal,
+                                        fontFamily = LocalMonoFont.current,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (mostrarScramble) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .reciboDentadoDoble(
+                                fondo = tema.superficie,
+                                borde = tema.ticketBorde,
+                                sombra = tema.ticketSombra,
+                                altoDiente = 5.dp,
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            colorearScrambleTicket(ronda.scramble, tema),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(scrollScramble)
+                                .clearAndSetSemantics { text = AnnotatedString(ronda.scramble) },
+                            textAlign = TextAlign.Center,
+                            style = ajustes.fuenteScramble.textStyle(
+                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(ronda.categoria.orEmpty()),
+                                weightOverride = FontWeight.Bold,
+                                monoFontOverride = LocalMonoFont.current,
+                            ),
+                        )
+                    }
+                }
+            }
+        } else if (tema.esPlano && !state.timerState.enCurso) {
+            PlanoTopHeader(
+                titulo = ronda.categoria ?: "3x3",
+                subtitulo = textoApp(R.string.competir_solve_categoria, "Solve %1\$d · %2\$s", ronda.numero, ronda.categoria ?: textoApp(R.string.competir_b1974fda13, "Categoría pendiente")),
+                trailing = {
+                    PlanoEtiqueta(
+                        texto = "S${ronda.numero}",
+                        colorAcento = tema.planoAmarillo,
+                    )
+                    PlanoBotonHerramienta(
+                        icon = AppIcons.Close,
+                        contentDescription = textoApp(R.string.competir_6f6bb85a7b, "Salir de la sala"),
+                        colorAcento = tema.planoCoral,
+                        enabled = true,
+                        onClick = onSalir,
+                    )
+                },
+            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier
+                            .weight(.32f)
+                            .placaChaflanPlano(
+                                fondo = tema.superficie,
+                                borde = tema.planoBorde,
+                                chaflan = 7.dp,
+                                grosorBorde = 1.4.dp,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Text(textoApp(R.string.competir_0b2b1641aa, "Puntos").uppercase(), color = tema.planoAmarillo, fontFamily = FuentePlano, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            lideres.forEach { jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(jugador.points.toString(), color = tema.planoAmarillo, fontFamily = FuenteMonoCuvo, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .weight(.68f)
+                            .placaChaflanPlano(
+                                fondo = tema.superficie,
+                                borde = tema.planoBorde,
+                                chaflan = 7.dp,
+                                grosorBorde = 1.4.dp,
+                            )
+                            .padding(8.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(textoApp(R.string.competir_0a1cad2b10, "Jugador").uppercase(), Modifier.weight(1f), color = tema.planoCian, fontFamily = FuentePlano, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            Text(textoApp(R.string.competir_476eed0034, "Último").uppercase(), Modifier.width(60.dp), color = tema.planoCian, fontFamily = FuentePlano, fontSize = 11.5.sp, textAlign = TextAlign.End, fontWeight = FontWeight.Bold)
+                            Text(textoApp(R.string.competir_3b563524fd, "Media").uppercase(), Modifier.width(50.dp), color = tema.planoCian, fontFamily = FuentePlano, fontSize = 11.5.sp, textAlign = TextAlign.End, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.fillMaxWidth().heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            jugadores.forEachIndexed { indice, jugador ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
+                                            Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        val estadoVisible = if (jugador.id == state.jugadorLocalId) {
+                                            when {
+                                                state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
+                                                state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
+                                                state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
+                                                else -> estadoJugador(jugador.estado)
+                                            }
+                                        } else estadoJugador(jugador.estado)
+                                        Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(
+                                        if (jugador.lastIsDnf) "DNF" else tiempoSala(jugador.lastMilliseconds),
+                                        Modifier.width(60.dp),
+                                        color = if (jugador.lastIsDnf) tema.planoCoral else tema.texto,
+                                        fontFamily = FuenteMonoCuvo,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        tiempoSala(jugador.averageMilliseconds),
+                                        Modifier.width(50.dp),
+                                        color = tema.planoEsmeralda,
+                                        fontFamily = FuenteMonoCuvo,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (mostrarScramble) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .marcoCrucePlano(
+                                fondo = tema.superficie,
+                                borde = tema.planoBorde,
+                                colorEscuadra = tema.planoCian,
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            colorearScramblePlano(ronda.scramble, tema),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(scrollScramble)
+                                .clearAndSetSemantics { text = AnnotatedString(ronda.scramble) },
+                            textAlign = TextAlign.Center,
+                            style = ajustes.fuenteScramble.textStyle(
+                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(ronda.categoria.orEmpty()),
+                                weightOverride = FontWeight.Bold,
+                                monoFontOverride = LocalMonoFont.current,
+                            ),
+                        )
+                    }
+                }
+            }
         } else if (tema.esArcade && !state.timerState.enCurso) {
             ArcadeTopHeader(
                 titulo = ronda.categoria ?: "3x3",
@@ -482,7 +768,7 @@ internal fun RondaSalaScreen(
                     }
                 }
             }
-        } else if (!tema.esTerminal && !tema.esDiario && (!ilustrado || !state.timerState.enCurso)) {
+        } else if (!tema.esTerminal && !tema.esDiario && !tema.esTicket && !tema.esPlano && (!ilustrado || !state.timerState.enCurso)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (tema.esPlumon) {
                     Box(Modifier.padding(end = 6.dp).size(5.dp, 25.dp).trazoPlumon(acento, 2.8.dp, vertical = true))
@@ -657,12 +943,14 @@ internal fun RondaSalaScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)
                     .background(
-                        if (retro) tema.retroNaranja else if (tema.esTerminal) tema.superficie else if (tema.esDiario) tema.superficie else if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.acento.copy(alpha = .10f),
-                        RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 10.dp),
+                        if (retro) tema.retroNaranja else if (tema.esTerminal) tema.superficie else if (tema.esDiario) tema.superficie else if (tema.esTicket) tema.superficie else if (tema.esPlano) tema.superficie else if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.acento.copy(alpha = .10f),
+                        RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario || tema.esPlano) 6.dp else 10.dp),
                     )
                     .then(
                         when {
                             retro -> Modifier.border(1.dp, tema.bordeBrutal, RoundedCornerShape(10.dp))
+                            tema.esTicket -> Modifier.border(1.25.dp, tema.ticketBorde, RoundedCornerShape(10.dp))
+                            tema.esPlano -> Modifier.border(1.4.dp, tema.planoBorde, RoundedCornerShape(6.dp))
                             tema.esTerminal || tema.esArcade -> Modifier.border(1.5.dp, tema.linea)
                             tema.esDiario -> Modifier.border(1.5.dp, tema.linea, RoundedCornerShape(6.dp))
                             else -> Modifier
@@ -675,25 +963,27 @@ internal fun RondaSalaScreen(
         if (state.conexion == ConexionSala.DESCONECTADA && !state.timerState.enCurso) {
             TextButton(onClick = onReconectar) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
         }
-        if (state.esAnfitrion && ((!ilustrado && !tema.esTerminal && !tema.esArcade) || !state.timerState.enCurso)) {
+        if (state.esAnfitrion && ((!ilustrado && !tema.esTerminal && !tema.esTicket && !tema.esArcade && !tema.esPlano) || !state.timerState.enCurso)) {
             Button(
                 onClick = onSiguienteRonda,
                 enabled = state.puedeIniciarSiguienteRonda,
                 modifier = Modifier.fillMaxWidth()
-                    .then(if (tema.esTerminal || tema.esArcade) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier.padding(vertical = 8.dp))
+                    .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier.padding(vertical = 8.dp))
                     .then(
                         if (tema.esPlumon) Modifier.marcoPlumon(if (state.puedeIniciarSiguienteRonda) acento else tema.linea, 2.3.dp, 10.dp)
                         else Modifier,
                     ),
-                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 12.dp),
+                shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 12.dp),
                 border = when {
                     retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
+                    tema.esTicket -> BorderStroke(1.25.dp, tema.ticketBorde)
+                    tema.esPlano -> BorderStroke(1.4.dp, tema.planoBorde)
                     tema.esDiario || tema.esArcade -> BorderStroke(1.5.dp, tema.linea)
                     else -> null
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (retro) tema.retroNaranja else if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else if (tema.esArcade) tema.arcadeAmarillo else acento,
-                    contentColor = if (retro) tema.textoSobre(tema.retroNaranja) else if (tema.esPlumon) acento else if (tema.esArcade) tema.arcadeTextoContraste(tema.arcadeAmarillo) else tema.textoSobreAcento,
+                    containerColor = if (retro) tema.retroNaranja else if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else if (tema.esTicket) tema.ticketCoral else if (tema.esPlano) tema.planoCian else if (tema.esArcade) tema.arcadeAmarillo else acento,
+                    contentColor = if (retro) tema.textoSobre(tema.retroNaranja) else if (tema.esPlumon) acento else if (tema.esTicket) tema.ticketTextoContraste(tema.ticketCoral) else if (tema.esPlano) tema.planoTextoContraste(tema.planoCian) else if (tema.esArcade) tema.arcadeTextoContraste(tema.arcadeAmarillo) else tema.textoSobreAcento,
                     disabledContainerColor = if (tema.esPlumon) androidx.compose.ui.graphics.Color.Transparent else acento.copy(alpha = .25f),
                     disabledContentColor = tema.textoSecundario,
                 ),
@@ -702,14 +992,14 @@ internal fun RondaSalaScreen(
     }
     if (state.confirmarSiguienteRonda) {
         Dialog(onDismissRequest = onCancelarSiguienteRonda) {
-            AdaptiveCard(radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 18.dp) {
+            AdaptiveCard(radius = if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 18.dp) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         textoApp(R.string.competir_b05b673b58, "Aún hay competidores en curso"),
                         color = tema.texto,
-                        fontSize = 19.sp,
+                        fontSize = if (tema.esTicket || tema.esPlano) 21.sp else 19.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null,
                     )
                     Text(textoApp(R.string.competir_15f91b7b60, "Los competidores que no hayan terminado recibirán un DNF."), color = tema.textoSecundario)
                     TextButton(

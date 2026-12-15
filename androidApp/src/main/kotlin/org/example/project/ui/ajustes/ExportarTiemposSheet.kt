@@ -52,6 +52,8 @@ import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.terminal.TerminalToolbarTextButton
 import org.example.project.ui.terminal.terminalDivisorSuave
 import org.example.project.ui.terminal.terminalOro
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.plano.planoBorde
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,8 +94,8 @@ fun ExportarTiemposSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
-        containerColor = if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.fondo else tema.superficie,
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 8.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 16.dp else 28.dp),
+        containerColor = if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) tema.fondo else tema.superficie,
         contentColor = tema.texto,
         dragHandle = {
             if (tema.esTerminal || tema.esArcade) {
@@ -102,6 +104,13 @@ fun ExportarTiemposSheet(
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) {
                     Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
+                }
+            } else if (tema.esTicket || tema.esPlano) {
+                Box(
+                    Modifier.fillMaxWidth().background(tema.fondo).padding(vertical = 10.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esPlano) tema.planoBorde else tema.ticketBorde, RoundedCornerShape(2.dp)))
                 }
             } else if (tema.esDiario) {
                 DiarioDragHandle()

@@ -184,6 +184,8 @@ class RubikViewModel(
             temaArcade = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_ARCADE)),
             modoTicket = storage.getBoolean(AjustesConfig.KEY_MODO_TICKET, false),
             temaTicket = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_TICKET)),
+            modoPlano = storage.getBoolean(AjustesConfig.KEY_MODO_PLANO, false),
+            temaPlano = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_PLANO)),
             temaRetro = TemaRetro.fromId(storage.getString(AjustesConfig.KEY_TEMA_RETRO)),
             temaDelSistema = storage.getBoolean(AjustesConfig.KEY_TEMA_SISTEMA, true),
             temaElegido = TemaApp.fromId(storage.getString(AjustesConfig.KEY_TEMA_APP)),
@@ -592,7 +594,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo, modoHorizonte = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoRetro = activo, modoHorizonte = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoHorizonte() {
@@ -603,7 +606,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoHorizonte = true, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoHorizonte = true, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoPlumon() {
@@ -614,7 +618,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlumon = true, modoHorizonte = false, modoRetro = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlumon = true, modoHorizonte = false, modoRetro = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoTerminal() {
@@ -625,7 +630,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoTerminal = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoDiario = false, modoArcade = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoTerminal = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoDiario = false, modoArcade = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoDiario() {
@@ -636,7 +642,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, true)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoDiario = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoArcade = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoDiario = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoArcade = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoArcade() {
@@ -647,7 +654,8 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, true)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoArcade = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoTicket = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoArcade = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoTicket = false, modoPlano = false)) }
     }
 
     fun setModoTicket() {
@@ -658,7 +666,25 @@ class RubikViewModel(
         storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
         storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, true)
-        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoTicket = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false)) }
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, false)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoTicket = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoPlano = false)) }
+    }
+
+    fun setModoPlano() {
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLUMON, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_HORIZONTE, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_RETRO, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_TERMINAL, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_DIARIO, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_ARCADE, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_TICKET, false)
+        storage.putBoolean(AjustesConfig.KEY_MODO_PLANO, true)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(modoPlano = true, modoHorizonte = false, modoRetro = false, modoPlumon = false, modoTerminal = false, modoDiario = false, modoArcade = false, modoTicket = false)) }
+    }
+
+    fun setTemaPlano(tema: TemaRetro) {
+        storage.putString(AjustesConfig.KEY_TEMA_PLANO, tema.id)
+        _uiState.update { it.copy(ajustes = it.ajustes.copy(temaPlano = tema)) }
     }
 
     fun setTemaTicket(tema: TemaRetro) {
@@ -799,6 +825,8 @@ class RubikViewModel(
             temaArcade = actual.temaArcade,
             modoTicket = actual.modoTicket,
             temaTicket = actual.temaTicket,
+            modoPlano = actual.modoPlano,
+            temaPlano = actual.temaPlano,
             temaRetro = actual.temaRetro,
             temaDelSistema = actual.temaDelSistema,
             temaElegido = actual.temaElegido,

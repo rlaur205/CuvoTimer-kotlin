@@ -35,14 +35,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,16 +68,18 @@ import org.example.project.ui.components.staggeredEntrance
 import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.ticket.TicketBarcodeDecorativo
-import org.example.project.ui.ticket.TicketEncabezadoSeccion
+import org.example.project.ui.ticket.TicketSelloGomaCircular
+import org.example.project.ui.ticket.TicketSeparadorCorte
+import org.example.project.ui.ticket.crearPathBoletoPerforadoHorizontal
 import org.example.project.ui.ticket.fondoTicket
-import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.reciboDentadoDoble
 import org.example.project.ui.ticket.tarjetaBoletoDentado
 import org.example.project.ui.ticket.tarjetaBoletoDosPartes
 import org.example.project.ui.ticket.tarjetaBoletoPerforado
 import org.example.project.ui.ticket.ticketBorde
-import org.example.project.ui.ticket.ticketFucsia
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketHeroIndigo
 import org.example.project.ui.ticket.ticketIndigo
-import org.example.project.ui.ticket.ticketNaranja
 import org.example.project.ui.ticket.ticketOro
 import org.example.project.ui.ticket.ticketParAcento
 import org.example.project.ui.ticket.ticketSombra
@@ -83,10 +89,13 @@ import org.example.project.ui.ticket.ticketTextoContraste
 import kotlin.math.max
 
 /**
- * Pantalla de Estadísticas en diseño Ticket (Pase / Boleto Coleccionable):
- * - Pase VIP de embarque 4-en-1 con línea de corte horizontal y lomo con código de barras.
- * - Cuadrículas de 2 columnas con mini-boletos individuales de dos partes (talón vibrante + cuerpo nítido).
- * - Recibo inferior dentado en zigzag para la gráfica de progreso + código de barras.
+ * Pantalla de Estadísticas en diseño Ticket (Artefactos físicos distintos, sin parecido a Arcade):
+ * - Cabecera con sello de goma circular inclinado (-8°) para la categoría.
+ * - Pase de abordar bicolor: mitad superior Índigo Real (Best / Mean) + mitad inferior blanca con código de barras (Solves / Worst).
+ * - Separadores con icono de tijeras y línea de corte.
+ * - Promedios actuales en rollo continuo de recibo térmico dentado (zebra).
+ * - Récords personales en talones coleccionables de dos partes con estrella.
+ * - Gráfica en recibo inferior dentado con código de barras.
  */
 @Composable
 internal fun TicketEstadisticasScreen(
@@ -113,7 +122,7 @@ internal fun TicketEstadisticasScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -122,7 +131,7 @@ internal fun TicketEstadisticasScreen(
                     text = textoApp(R.string.practica_estadisticas_f66af, "Estadísticas"),
                     fontFamily = FuenteTicket,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp,
+                    fontSize = 34.sp,
                     letterSpacing = 0.4.sp,
                     color = tema.texto,
                     maxLines = 1,
@@ -143,29 +152,11 @@ internal fun TicketEstadisticasScreen(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Box(
-                modifier = Modifier
-                    .tarjetaBoletoCine(
-                        fondo = tema.ticketNaranja,
-                        borde = tema.ticketBorde,
-                        sombra = tema.ticketSombra,
-                        muesca = 4.5.dp,
-                        grosorBorde = 1.dp,
-                        offsetSombraX = 1.5.dp,
-                        offsetSombraY = 2.5.dp,
-                        mostrarPerforacionPunto = tema.ticketTextoContraste(tema.ticketNaranja).copy(alpha = 0.45f),
-                    )
-                    .padding(start = 12.dp, end = 15.dp, top = 6.dp, bottom = 6.dp),
-            ) {
-                Text(
-                    text = categoriaSesion.uppercase(),
-                    fontFamily = FuenteTicket,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    letterSpacing = 0.8.sp,
-                    color = tema.ticketTextoContraste(tema.ticketNaranja),
-                )
-            }
+            TicketSelloGomaCircular(
+                texto = categoriaSesion,
+                colorTinta = tema.ticketCoral,
+                rotacionGrados = -8f,
+            )
         }
 
         if (tiempos.isEmpty()) {
@@ -179,46 +170,20 @@ internal fun TicketEstadisticasScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .tarjetaBoletoPerforado(
+                        .reciboDentadoDoble(
                             fondo = tema.superficie,
                             borde = tema.ticketBorde,
                             sombra = tema.ticketSombra,
-                            radio = 16.dp,
-                            muesca = 7.dp,
-                            ratioCorteY = 0f,
-                            mostrarPerforacion = false,
+                            franjaSuperior = tema.ticketIndigo,
                         )
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .tarjetaBoletoCine(
-                                fondo = tema.ticketIndigo,
-                                borde = tema.ticketBorde,
-                                sombra = tema.ticketSombra,
-                                muesca = 4.dp,
-                                grosorBorde = 1.dp,
-                                offsetSombraX = 1.dp,
-                                offsetSombraY = 2.dp,
-                            )
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = categoriaSesion.uppercase(),
-                            fontFamily = FuenteTicket,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.8.sp,
-                            color = tema.ticketTextoContraste(tema.ticketIndigo),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = textoApp(R.string.practica_aun_no_hay_estadisticas_dbe13, "Aún no hay estadísticas"),
                         fontFamily = FuenteTicket,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
+                        fontSize = 23.sp,
                         color = tema.texto,
                         textAlign = TextAlign.Center,
                     )
@@ -245,9 +210,9 @@ internal fun TicketEstadisticasScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // Bloque 1: Pase VIP 4-en-1 con línea punteada horizontal y lomo de código de barras
+                // Bloque 1: Pase de abordar bicolor (Hero Indigo arriba + Counterfoil con barcode abajo)
                 item(key = "overview") {
-                    TicketOverviewBoardingPass(
+                    TicketBoardingPassBicolor(
                         solves = tiempos.size.toString(),
                         media = mediaStr,
                         mejor = mejorStr,
@@ -258,7 +223,7 @@ internal fun TicketEstadisticasScreen(
                     )
                 }
 
-                // Bloque 2: Promedios actuales (cuadrícula de mini-boletos 2 partes)
+                // Bloque 2: Promedios actuales en rollo continuo de recibo térmico
                 item(key = "current") {
                     Column(
                         modifier = Modifier
@@ -266,19 +231,18 @@ internal fun TicketEstadisticasScreen(
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TicketEncabezadoSeccion(
+                        TicketSeparadorCorte(
                             titulo = textoApp(R.string.practica_promedios_actuales_ca494, "Promedios actuales"),
                             colorAcento = tema.ticketIndigo,
                         )
-                        TicketMiniTicketsGrid(
+                        TicketRolloReciboPromedios(
                             items = promediosActuales,
                             seedColor = 0,
-                            esRecords = false,
                         )
                     }
                 }
 
-                // Bloque 3: Récords personales (cuadrícula de mini-boletos 2 partes)
+                // Bloque 3: Récords personales en talones coleccionables de 2 partes
                 item(key = "records") {
                     Column(
                         modifier = Modifier
@@ -286,19 +250,19 @@ internal fun TicketEstadisticasScreen(
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TicketEncabezadoSeccion(
+                        TicketSeparadorCorte(
                             titulo = textoApp(R.string.practica_records_personales_43fb1, "Récords personales"),
                             colorAcento = tema.ticketOro,
                         )
                         TicketMiniTicketsGrid(
                             items = recordsMetricas,
-                            seedColor = 2,
+                            seedColor = 0,
                             esRecords = true,
                         )
                     }
                 }
 
-                // Bloque 4: Progreso (Recibo dentado inferior con código de barras)
+                // Bloque 4: Progreso en recibo dentado inferior con código de barras
                 item(key = "chart") {
                     Column(
                         modifier = Modifier
@@ -306,9 +270,9 @@ internal fun TicketEstadisticasScreen(
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TicketEncabezadoSeccion(
+                        TicketSeparadorCorte(
                             titulo = textoApp(R.string.practica_progreso_1fe5f, "Progreso"),
-                            colorAcento = tema.ticketFucsia,
+                            colorAcento = tema.ticketCoral,
                         )
                         GraficoProgresoTicket(
                             tiempos = tiempos,
@@ -322,7 +286,7 @@ internal fun TicketEstadisticasScreen(
 }
 
 @Composable
-private fun TicketOverviewBoardingPass(
+private fun TicketBoardingPassBicolor(
     solves: String,
     media: String,
     mejor: String,
@@ -330,158 +294,163 @@ private fun TicketOverviewBoardingPass(
     modifier: Modifier = Modifier,
 ) {
     val tema = LocalTemaApp.current
-    Row(
+    val heroBg = tema.ticketHeroIndigo
+    val splitRatio = 0.52f
+
+    Column(
         modifier = modifier
-            .height(IntrinsicSize.Min)
-            .tarjetaBoletoPerforado(
-                fondo = tema.superficie,
-                borde = tema.ticketBorde,
-                sombra = tema.ticketSombra,
-                radio = 16.dp,
-                muesca = 7.dp,
-                ratioCorteY = 0.5f,
-                mostrarPerforacion = true,
-                colorPerforacion = tema.ticketBorde.copy(alpha = 0.55f),
-                grosorBorde = 1.2.dp,
-                offsetSombraX = 1.5.dp,
-                offsetSombraY = 3.5.dp,
-            )
-            .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .drawBehind {
+                val path = crearPathBoletoPerforadoHorizontal(
+                    size = size,
+                    radiusPx = 16.dp.toPx(),
+                    notchPx = 7.dp.toPx(),
+                    notchRatioY = splitRatio,
+                )
+                translate(left = 1.5.dp.toPx(), top = 3.5.dp.toPx()) {
+                    drawPath(path, tema.ticketSombra)
+                }
+                val splitY = size.height * splitRatio
+                clipPath(path) {
+                    drawRect(color = heroBg, topLeft = Offset.Zero, size = Size(size.width, splitY))
+                    drawRect(color = tema.superficie, topLeft = Offset(0f, splitY), size = Size(size.width, size.height - splitY))
+                }
+                val nr = 7.dp.toPx()
+                val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+                drawLine(
+                    color = Color.White.copy(alpha = 0.50f),
+                    start = Offset(nr + 3.dp.toPx(), splitY),
+                    end = Offset(size.width - nr - 3.dp.toPx(), splitY),
+                    strokeWidth = 1.1.dp.toPx(),
+                    pathEffect = dash,
+                )
+                drawPath(path, tema.ticketBorde, style = Stroke(width = 1.2.dp.toPx()))
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
+        // Mitad superior Índigo Real: BEST y MEAN como cifras protagonistas
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TicketPassSlot(
+                etiqueta = textoApp(R.string.practica_mejor_d802d, "Mejor"),
+                valor = mejor,
+                colorEtiqueta = Color(0xFF93C5FD),
+                colorValor = Color(0xFF4ADE80),
+                modifier = Modifier.weight(1f),
+            )
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-            ) {
-                TicketOverviewSlot(
-                    etiqueta = textoApp(R.string.practica_solves_a3b22, "Solves"),
-                    valor = solves,
-                    colorAcento = tema.ticketOro,
-                    colorValor = tema.texto,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .padding(vertical = 8.dp)
-                        .background(tema.ticketBorde.copy(alpha = 0.35f)),
-                )
-                TicketOverviewSlot(
-                    etiqueta = textoApp(R.string.practica_media_3b563, "Media"),
-                    valor = media,
-                    colorAcento = tema.ticketIndigo,
-                    colorValor = tema.ticketIndigo,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-            ) {
-                TicketOverviewSlot(
-                    etiqueta = textoApp(R.string.practica_mejor_d802d, "Mejor"),
-                    valor = mejor,
-                    colorAcento = tema.ticketTeal,
-                    colorValor = tema.ticketTeal,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .padding(vertical = 8.dp)
-                        .background(tema.ticketBorde.copy(alpha = 0.35f)),
-                )
-                TicketOverviewSlot(
-                    etiqueta = textoApp(R.string.practica_peor_ea991, "Peor"),
-                    valor = peor,
-                    colorAcento = tema.ticketFucsia,
-                    colorValor = tema.ticketFucsia,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp)
+                    .background(Color.White.copy(alpha = 0.22f)),
+            )
+            TicketPassSlot(
+                etiqueta = textoApp(R.string.practica_media_3b563, "Media"),
+                valor = media,
+                colorEtiqueta = Color(0xFFFDE68A),
+                colorValor = Color.White,
+                modifier = Modifier.weight(1f),
+            )
         }
 
-        // Lomo lateral derecho con código de barras decorativo
-        Canvas(
+        // Mitad inferior en papel claro/carbón: SOLVES, WORST y código de barras lateral
+        Row(
             modifier = Modifier
-                .width(8.dp)
-                .fillMaxHeight()
-                .padding(vertical = 6.dp),
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val x = size.width / 2f
-            val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()), 0f)
-            drawLine(
-                color = tema.ticketBorde.copy(alpha = 0.45f),
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = dash,
+            TicketPassSlot(
+                etiqueta = textoApp(R.string.practica_solves_a3b22, "Solves"),
+                valor = solves,
+                colorEtiqueta = tema.ticketOro,
+                colorValor = tema.texto,
+                modifier = Modifier.weight(1f),
             )
-        }
-        Box(
-            modifier = Modifier
-                .width(24.dp)
-                .fillMaxHeight()
-                .padding(vertical = 12.dp, horizontal = 3.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            TicketBarcodeDecorativo(
-                color = tema.texto.copy(alpha = 0.55f),
-                vertical = true,
+            Box(
                 modifier = Modifier
-                    .width(14.dp)
-                    .fillMaxHeight(),
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp)
+                    .background(tema.ticketBorde.copy(alpha = 0.35f)),
             )
+            TicketPassSlot(
+                etiqueta = textoApp(R.string.practica_peor_ea991, "Peor"),
+                valor = peor,
+                colorEtiqueta = tema.ticketCoral,
+                colorValor = tema.ticketCoral,
+                modifier = Modifier.weight(1f),
+            )
+            Canvas(
+                modifier = Modifier
+                    .width(8.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp),
+            ) {
+                val x = size.width / 2f
+                val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.5.dp.toPx()), 0f)
+                drawLine(
+                    color = tema.ticketBorde.copy(alpha = 0.45f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = dash,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(24.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp, horizontal = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                TicketBarcodeDecorativo(
+                    color = tema.texto.copy(alpha = 0.65f),
+                    vertical = true,
+                    modifier = Modifier
+                        .width(14.dp)
+                        .fillMaxHeight(),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TicketOverviewSlot(
+private fun TicketPassSlot(
     etiqueta: String,
     valor: String,
-    colorAcento: Color,
+    colorEtiqueta: Color,
     colorValor: Color,
     modifier: Modifier = Modifier,
 ) {
     val mono = FuenteMonoCuvo
     Column(
-        modifier = modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(colorAcento),
-            )
-            Text(
-                text = etiqueta.uppercase(),
-                fontFamily = FuenteTicket,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                letterSpacing = 0.8.sp,
-                color = colorAcento,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = etiqueta.uppercase(),
+            fontFamily = FuenteTicket,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.5.sp,
+            letterSpacing = 0.9.sp,
+            color = colorEtiqueta,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         BasicText(
             text = valor,
             style = TextStyle(
                 fontFamily = mono,
                 fontWeight = FontWeight.Black,
-                fontSize = 30.sp,
+                fontSize = 31.sp,
                 letterSpacing = (-0.8).sp,
                 color = colorValor,
                 fontFeatureSettings = "tnum",
@@ -490,9 +459,181 @@ private fun TicketOverviewSlot(
             softWrap = false,
             autoSize = TextAutoSize.StepBased(
                 minFontSize = 16.sp,
-                maxFontSize = 30.sp,
+                maxFontSize = 31.sp,
             ),
         )
+    }
+}
+
+@Composable
+private fun TicketRolloReciboPromedios(
+    items: List<MetricaItem>,
+    seedColor: Int,
+) {
+    val tema = LocalTemaApp.current
+    val filas = remember(items) { items.chunked(2) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .reciboDentadoDoble(
+                fondo = tema.superficie,
+                borde = tema.ticketBorde,
+                sombra = tema.ticketSombra,
+                dientes = 22,
+                altoDiente = 4.5.dp,
+                franjaSuperior = tema.ticketIndigo,
+                grosorBorde = 1.1.dp,
+            )
+            .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 10.dp),
+    ) {
+        filas.forEachIndexed { rowIdx, fila ->
+            val rowBg = if (rowIdx % 2 == 1) tema.ticketTalon.copy(alpha = 0.72f) else Color.Transparent
+            if (rowIdx > 0) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .padding(horizontal = 6.dp),
+                ) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()), 0f)
+                    drawLine(
+                        color = tema.ticketBorde.copy(alpha = 0.30f),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = dash,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .background(rowBg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ReciboPromedioCelda(
+                    item = fila[0],
+                    indiceColor = seedColor + rowIdx * 2,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .padding(vertical = 6.dp)
+                        .background(tema.ticketBorde.copy(alpha = 0.28f)),
+                )
+                if (fila.size > 1) {
+                    ReciboPromedioCelda(
+                        item = fila[1],
+                        indiceColor = seedColor + rowIdx * 2 + 1,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReciboPromedioCelda(
+    item: MetricaItem,
+    indiceColor: Int,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = FuenteMonoCuvo
+    val interactuable = item.onClick != null && item.disponible
+    val hayValor = item.valor != "—"
+    val (acento, _) = tema.ticketParAcento(indiceColor)
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = modifier
+            .then(
+                if (interactuable) {
+                    Modifier
+                        .tactilePressScale(0.97f, interactionSource)
+                        .clickable(interactionSource = interactionSource, indication = null) {
+                            item.onClick.invoke()
+                        }
+                } else Modifier,
+            )
+            .padding(horizontal = 9.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(26.dp)
+                .background(
+                    if (hayValor) acento else tema.ticketBorde.copy(alpha = 0.35f),
+                    RoundedCornerShape(2.dp),
+                ),
+        )
+        Text(
+            text = item.titulo.uppercase(),
+            fontFamily = FuenteTicket,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            letterSpacing = 0.4.sp,
+            color = if (hayValor) tema.texto else tema.textoTerciario,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .height(6.dp),
+        ) {
+            if (size.width < 6.dp.toPx()) return@Canvas
+            val y = size.height / 2f
+            val r = 1.1.dp.toPx()
+            val step = 5.dp.toPx()
+            var x = 1.dp.toPx()
+            val dc = if (hayValor) acento.copy(alpha = 0.45f) else tema.textoTerciario.copy(alpha = 0.30f)
+            while (x + r <= size.width - 1.dp.toPx()) {
+                drawCircle(dc, radius = r, center = Offset(x, y))
+                x += step
+            }
+        }
+        BasicText(
+            text = item.valor,
+            style = TextStyle(
+                fontFamily = mono,
+                fontWeight = FontWeight.Black,
+                fontSize = if (hayValor) 24.sp else 19.sp,
+                color = if (hayValor) (item.valueColor ?: tema.texto) else tema.textoTerciario,
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = 14.sp,
+                maxFontSize = if (hayValor) 24.sp else 19.sp,
+            ),
+        )
+        if (interactuable) {
+            Box(
+                modifier = Modifier
+                    .size(19.dp)
+                    .clip(CircleShape)
+                    .background(acento.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = AppIcons.ArrowUpRight,
+                    contentDescription = textoApp(R.string.practica_ver_detalle_c09c2, "Ver detalle"),
+                    tint = acento,
+                    modifier = Modifier.size(11.5.dp),
+                )
+            }
+        }
     }
 }
 
@@ -505,7 +646,7 @@ private fun TicketMiniTicketsGrid(
     val filas = remember(items) { items.chunked(2) }
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         filas.forEachIndexed { rowIdx, fila ->
             Row(
@@ -576,29 +717,20 @@ private fun TarjetaBoletoMetrica(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Talón izquierdo vibrante (36%)
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.36f)
                 .fillMaxHeight()
-                .padding(horizontal = 4.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            if (esRecords && item.disponible) {
-                Text(
-                    text = "★",
-                    fontSize = 10.sp,
-                    color = colorTextoTalon,
-                    lineHeight = 10.sp,
-                )
-            }
             BasicText(
                 text = item.titulo.uppercase(),
                 style = TextStyle(
                     fontFamily = FuenteTicket,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
+                    fontSize = 15.5.sp,
                     letterSpacing = 0.4.sp,
                     color = colorTextoTalon,
                     textAlign = TextAlign.Center,
@@ -606,18 +738,17 @@ private fun TarjetaBoletoMetrica(
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 8.5.sp,
-                    maxFontSize = 13.5.sp,
+                    minFontSize = 9.5.sp,
+                    maxFontSize = 15.5.sp,
                 ),
             )
         }
 
-        // Cuerpo principal del boleto (64%) con cifra grande y centrada
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
@@ -625,7 +756,7 @@ private fun TarjetaBoletoMetrica(
                 style = TextStyle(
                     fontFamily = mono,
                     fontWeight = FontWeight.Black,
-                    fontSize = if (hayValor) 22.sp else 18.sp,
+                    fontSize = if (hayValor) 25.5.sp else 20.sp,
                     color = if (hayValor) (item.valueColor ?: tema.texto) else tema.textoTerciario,
                     textAlign = TextAlign.Center,
                     fontFeatureSettings = "tnum",
@@ -633,8 +764,8 @@ private fun TarjetaBoletoMetrica(
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 13.sp,
-                    maxFontSize = if (hayValor) 22.sp else 18.sp,
+                    minFontSize = 14.5.sp,
+                    maxFontSize = if (hayValor) 25.5.sp else 20.sp,
                 ),
             )
 
@@ -642,7 +773,7 @@ private fun TarjetaBoletoMetrica(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(16.dp)
+                        .size(19.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(acento.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
@@ -651,7 +782,7 @@ private fun TarjetaBoletoMetrica(
                         imageVector = AppIcons.ArrowUpRight,
                         contentDescription = textoApp(R.string.practica_ver_detalle_c09c2, "Ver detalle"),
                         tint = acento,
-                        modifier = Modifier.size(10.dp),
+                        modifier = Modifier.size(11.5.dp),
                     )
                 }
             }
@@ -827,7 +958,7 @@ private fun GraficoProgresoTicket(
                         val isLast = idx == coords.lastIndex
                         val dotColor = when {
                             isBest -> tema.ticketTeal
-                            isLast -> tema.ticketFucsia
+                            isLast -> tema.ticketCoral
                             else -> tema.ticketIndigo
                         }
                         val radius = if (isBest || isLast) 4.2.dp.toPx() else 2.8.dp.toPx()
@@ -838,7 +969,6 @@ private fun GraficoProgresoTicket(
             }
         }
 
-        // Código de barras decorativo en el talón inferior dentado (debajo de la línea punteada)
         Box(
             modifier = Modifier
                 .fillMaxWidth()

@@ -24,10 +24,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.model.*
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteMonoCuvo
+import org.example.project.theme.FuentePlano
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.colorMasDos
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketEtiquetaBoleto
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.colorearScrambleTicket
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.reciboDentadoDoble
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.tarjetaBoletoPerforado
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketCoralFondo
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketOroFondo
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTalon
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTealFondo
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.arcade.ArcadeBotonPixelCircular
 import org.example.project.ui.arcade.ArcadeEtiquetaPixel
 import org.example.project.ui.arcade.ArcadeTopHeader
@@ -62,6 +84,20 @@ import org.example.project.ui.diario.fondoPapelDiario
 import org.example.project.ui.diario.marcasCortePrensa
 import org.example.project.ui.diario.recortePrensaDiario
 import org.example.project.ui.plumon.marcoPlumon
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoEtiqueta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.colorearScramblePlano
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.marcoCrucePlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoEsmeralda
+import org.example.project.ui.plano.planoSuperficieProfunda
 import org.example.project.ui.components.BotonTextoSuperior
 import org.example.project.ui.components.escalaBotonSuperior
 import org.example.project.ui.components.BrutalBox
@@ -99,11 +135,13 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
             .then(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema, intentoActivo = state.timerState.enCurso)
                     tema.esArcade -> Modifier.fondoArcade(tema, intentoActivo = state.timerState.enCurso)
+                    tema.esPlano -> Modifier.fondoPlano(tema, intentoActivo = state.timerState.enCurso)
                     else -> Modifier.fondoHorizonte(tema, intentoActivo = state.timerState.enCurso)
                 },
             )
-            .then(if (tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -130,6 +168,32 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                                 contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
                                 tint = tema.diarioCobalto,
                                 fillColor = tema.diarioCobaltoFondo,
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else if (tema.esTicket) {
+                    TicketTopHeader(
+                        titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                        leading = {
+                            TicketBotonIcono(
+                                icon = AppIcons.Back,
+                                contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                                containerColor = tema.ticketIndigo,
+                                tint = tema.ticketTextoContraste(tema.ticketIndigo),
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else if (tema.esPlano) {
+                    PlanoTopHeader(
+                        titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                        leading = {
+                            PlanoBotonHerramienta(
+                                icon = AppIcons.Back,
+                                contentDescription = textoApp(R.string.competir_270ca015c0, "Volver"),
+                                colorAcento = tema.planoCian,
+                                enabled = true,
                                 onClick = ::salir,
                             )
                         },
@@ -201,6 +265,46 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                             )
                         },
                     )
+                } else if (tema.esTicket) {
+                    TicketTopHeader(
+                        titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
+                        trailing = {
+                            TicketBotonIcono(
+                                icon = AppIcons.ClockHistory,
+                                contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                containerColor = tema.ticketOro,
+                                tint = tema.ticketTextoContraste(tema.ticketOro),
+                                onClick = { historial = true },
+                            )
+                            TicketBotonIcono(
+                                icon = AppIcons.Close,
+                                contentDescription = textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                containerColor = tema.ticketCoral,
+                                tint = tema.ticketTextoContraste(tema.ticketCoral),
+                                onClick = ::salir,
+                            )
+                        },
+                    )
+                } else if (tema.esPlano) {
+                    PlanoTopHeader(
+                        titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
+                        trailing = {
+                            PlanoBotonHerramienta(
+                                icon = AppIcons.ClockHistory,
+                                contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                colorAcento = tema.planoAmarillo,
+                                enabled = true,
+                                onClick = { historial = true },
+                            )
+                            PlanoBotonHerramienta(
+                                icon = AppIcons.Close,
+                                contentDescription = textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                                colorAcento = tema.planoCoral,
+                                enabled = true,
+                                onClick = ::salir,
+                            )
+                        },
+                    )
                 } else if (tema.esArcade) {
                     ArcadeTopHeader(
                         titulo = textoApp(R.string.competir_81673611fc, "Competencia"),
@@ -252,7 +356,7 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .then(if (tema.esTerminal || tema.esDiario || tema.esArcade) Modifier else Modifier.padding(horizontal = 16.dp))
+                        .then(if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade) Modifier else Modifier.padding(horizontal = 16.dp))
                         .then(if (puedeDesplazar) Modifier.verticalScroll(scroll, enabled = !state.timerState.enCurso) else Modifier),
                 ) {
                     if (!state.timerState.enCurso) {
@@ -493,6 +597,309 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
                                 Box(Modifier.fillMaxWidth().height(1.dp).background(tema.terminalDivisorSuave))
                             } else if (state.generandoScramble) {
                                 Text(textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"), Modifier.fillMaxWidth().padding(top = 8.dp), fontFamily = LocalMonoFont.current, color = tema.textoSecundario, textAlign = TextAlign.Center)
+                            }
+                        } else if (tema.esTicket && ronda != null) {
+                            TicketTopHeader(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                trailing = {
+                                    TicketEtiquetaBoleto(
+                                        texto = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                        colorFondo = tema.ticketOro,
+                                        colorTexto = tema.ticketTextoContraste(tema.ticketOro),
+                                    )
+                                    TicketBotonIcono(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        containerColor = tema.ticketOro,
+                                        tint = tema.ticketTextoContraste(tema.ticketOro),
+                                        onClick = { historial = true },
+                                    )
+                                    TicketBotonIcono(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        containerColor = tema.ticketIndigo,
+                                        tint = tema.ticketTextoContraste(tema.ticketIndigo),
+                                        enabled = activa.scramblePendiente != null,
+                                        onClick = { mostrarDiagrama = true },
+                                    )
+                                    TicketBotonIcono(
+                                        icon = AppIcons.Close,
+                                        contentDescription = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        containerColor = tema.ticketCoral,
+                                        tint = tema.ticketTextoContraste(tema.ticketCoral),
+                                        onClick = ::salir,
+                                    )
+                                },
+                            )
+                            val guia = when (val meta = activa.metaUltimoIntento) {
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.ticketTeal
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.ticketCoral
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.ticketIndigo
+                                null -> null
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .tarjetaBoletoPerforado(
+                                            fondo = tema.superficie,
+                                            borde = tema.ticketBorde,
+                                            sombra = tema.ticketSombra,
+                                            radio = 10.dp,
+                                            muesca = 4.dp,
+                                        )
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = "${textoApp(R.string.competir_b6755d218d, "Meta").uppercase()} ${textoMarcaCompetencia(activa.configuracion.metas[ronda.indice])}",
+                                        fontFamily = FuenteTicket,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tema.texto,
+                                        letterSpacing = 0.5.sp,
+                                    )
+                                    if (guia != null) {
+                                        TicketEtiquetaBoleto(
+                                            texto = guia.first,
+                                            colorFondo = guia.second,
+                                            colorTexto = tema.ticketTextoContraste(guia.second),
+                                        )
+                                    }
+                                }
+                                if (ronda.intentos.isNotEmpty()) {
+                                    val mejorInt = ronda.intentos.minByOrNull { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        ronda.intentos.forEach { intento ->
+                                            val esMejorInt = intento.id == mejorInt?.id
+                                            val colBorde = when {
+                                                intento.penalizacion == PenalizacionTiempo.DNF -> tema.ticketCoral
+                                                esMejorInt -> tema.ticketTeal
+                                                intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.ticketOro
+                                                else -> tema.ticketBorde
+                                            }
+                                            val colFondo = when {
+                                                intento.penalizacion == PenalizacionTiempo.DNF -> tema.ticketCoralFondo
+                                                esMejorInt -> tema.ticketTealFondo
+                                                intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.ticketOroFondo
+                                                else -> tema.ticketTalon
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .tarjetaBoletoCine(
+                                                        fondo = colFondo,
+                                                        borde = colBorde,
+                                                        sombra = tema.ticketSombra,
+                                                        muesca = 3.dp,
+                                                    )
+                                                    .padding(vertical = 6.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    text = textoIntentoCompetencia(intento),
+                                                    fontFamily = LocalMonoFont.current,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = colBorde,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                val scrambleText = activa.scramblePendiente
+                                if (scrambleText != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .reciboDentadoDoble(
+                                                fondo = tema.superficie,
+                                                borde = tema.ticketBorde,
+                                                sombra = tema.ticketSombra,
+                                                altoDiente = 5.dp,
+                                            )
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = colorearScrambleTicket(scrambleText, tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria),
+                                                weightOverride = FontWeight.Bold,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                } else if (state.generandoScramble) {
+                                    Text(
+                                        text = textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"),
+                                        fontFamily = LocalMonoFont.current,
+                                        color = tema.textoSecundario,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        } else if (tema.esPlano && ronda != null) {
+                            PlanoTopHeader(
+                                titulo = nombreRonda(activa.configuracion.nombresRondas[ronda.indice]),
+                                subtitulo = "${activa.configuracion.categoria} · ${activa.configuracion.formato.titulo}",
+                                trailing = {
+                                    PlanoEtiqueta(
+                                        texto = "${minOf(ronda.intentos.size + 1, activa.configuracion.formato.cantidadIntentos)}/${activa.configuracion.formato.cantidadIntentos}",
+                                        colorAcento = tema.planoAmarillo,
+                                    )
+                                    PlanoBotonHerramienta(
+                                        icon = AppIcons.ClockHistory,
+                                        contentDescription = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                                        colorAcento = tema.planoAmarillo,
+                                        enabled = true,
+                                        onClick = { historial = true },
+                                    )
+                                    PlanoBotonHerramienta(
+                                        icon = AppIcons.CubeDiagram,
+                                        contentDescription = textoApp(R.string.competir_b8f93678f5, "Ver mezcla y diagrama"),
+                                        colorAcento = tema.planoCian,
+                                        enabled = activa.scramblePendiente != null,
+                                        onClick = { mostrarDiagrama = true },
+                                    )
+                                    PlanoBotonHerramienta(
+                                        icon = AppIcons.Close,
+                                        contentDescription = textoApp(R.string.competir_1127863ae4, "Pausar"),
+                                        colorAcento = tema.planoCoral,
+                                        enabled = true,
+                                        onClick = ::salir,
+                                    )
+                                },
+                            )
+                            val guia = when (val meta = activa.metaUltimoIntento) {
+                                MetaUltimoIntento.Asegurada -> textoApp(R.string.competir_241859fb5f, "Meta asegurada") to tema.planoEsmeralda
+                                MetaUltimoIntento.Inalcanzable -> textoApp(R.string.competir_d3855a634d, "Meta inalcanzable") to tema.planoCoral
+                                is MetaUltimoIntento.Marca -> textoApp(R.string.competir_necesitas, "Necesitas %1\$s o menos", textoMarcaCompetencia(meta.centesimas)) to tema.planoCian
+                                null -> null
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .placaChaflanPlano(
+                                            fondo = tema.planoSuperficieProfunda,
+                                            borde = tema.planoBorde,
+                                            chaflan = 7.dp,
+                                            grosorBorde = 1.4.dp,
+                                        )
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = "${textoApp(R.string.competir_b6755d218d, "Meta").uppercase()} ${textoMarcaCompetencia(activa.configuracion.metas[ronda.indice])}",
+                                        fontFamily = FuentePlano,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tema.texto,
+                                        letterSpacing = 0.5.sp,
+                                    )
+                                    if (guia != null) {
+                                        PlanoEtiqueta(
+                                            texto = guia.first,
+                                            colorAcento = guia.second,
+                                        )
+                                    }
+                                }
+                                if (ronda.intentos.isNotEmpty()) {
+                                    val mejorInt = ronda.intentos.minByOrNull { it.segundosValidos ?: Double.POSITIVE_INFINITY }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        ronda.intentos.forEach { intento ->
+                                            val esMejorInt = intento.id == mejorInt?.id
+                                            val colBorde = when {
+                                                intento.penalizacion == PenalizacionTiempo.DNF -> tema.planoCoral
+                                                esMejorInt -> tema.planoEsmeralda
+                                                intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.planoAmarillo
+                                                else -> tema.planoBorde
+                                            }
+                                            val colFondo = when {
+                                                intento.penalizacion == PenalizacionTiempo.DNF -> tema.planoCapaFondo(tema.planoCoral)
+                                                esMejorInt -> tema.planoCapaFondo(tema.planoEsmeralda)
+                                                intento.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.planoCapaFondo(tema.planoAmarillo)
+                                                else -> tema.superficie
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .placaChaflanPlano(
+                                                        fondo = colFondo,
+                                                        borde = colBorde,
+                                                        chaflan = 6.dp,
+                                                        grosorBorde = 1.4.dp,
+                                                    )
+                                                    .padding(vertical = 6.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    text = textoIntentoCompetencia(intento),
+                                                    fontFamily = FuenteMonoCuvo,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = colBorde,
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                val scrambleText = activa.scramblePendiente
+                                if (scrambleText != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .marcoCrucePlano(
+                                                fondo = tema.superficie,
+                                                borde = tema.planoBorde,
+                                                colorEscuadra = tema.planoCian,
+                                            )
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = colorearScramblePlano(scrambleText, tema),
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = ajustes.tamanoScramble.tamanoFuenteAjustado(activa.configuracion.categoria),
+                                                weightOverride = FontWeight.Bold,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                } else if (state.generandoScramble) {
+                                    Text(
+                                        text = textoApp(R.string.competir_e8da3fc81b, "Preparando mezcla…"),
+                                        fontFamily = FuenteMonoCuvo,
+                                        color = tema.textoSecundario,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         } else if (tema.esArcade && ronda != null) {
                             ArcadeTopHeader(
@@ -882,12 +1289,17 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     }
     if (mostrarDiagrama && activa != null) AlertDialog(
         onDismissRequest = { mostrarDiagrama = false },
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
         containerColor = tema.superficie,
         title = {
             Text(
-                if (tema.esArcade) textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria).uppercase() else textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria),
-                fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria).uppercase() else textoApp(R.string.competir_mezcla_categoria, "Mezcla · %1\$s", activa.configuracion.categoria),
+                fontFamily = when {
+                    tema.esArcade -> FuenteArcade
+                    tema.esTicket -> FuenteTicket
+                    tema.esPlano -> FuentePlano
+                    else -> FontFamily.Default
+                },
                 fontWeight = FontWeight.Bold,
             )
         },
@@ -895,9 +1307,14 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         confirmButton = {
             TextButton(onClick = { mostrarDiagrama = false }) {
                 Text(
-                    if (tema.esArcade) textoApp(R.string.competir_92eb39a140, "Cerrar").uppercase() else textoApp(R.string.competir_92eb39a140, "Cerrar"),
-                    color = tema.acento,
-                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.competir_92eb39a140, "Cerrar").uppercase() else textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                    color = if (tema.esPlano) tema.planoCian else tema.acento,
+                    fontFamily = when {
+                        tema.esArcade -> FuenteArcade
+                        tema.esTicket -> FuenteTicket
+                        tema.esPlano -> FuentePlano
+                        else -> FontFamily.Default
+                    },
                 )
             }
         },
@@ -910,12 +1327,17 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
     }
     if (state.aviso != null) AlertDialog(
         onDismissRequest = vm::limpiarAviso,
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
         containerColor = tema.superficie,
         title = {
             Text(
-                if (tema.esArcade) textoApp(R.string.competir_81673611fc, "Competencia").uppercase() else textoApp(R.string.competir_81673611fc, "Competencia"),
-                fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.competir_81673611fc, "Competencia").uppercase() else textoApp(R.string.competir_81673611fc, "Competencia"),
+                fontFamily = when {
+                    tema.esArcade -> FuenteArcade
+                    tema.esTicket -> FuenteTicket
+                    tema.esPlano -> FuentePlano
+                    else -> FontFamily.Default
+                },
                 fontWeight = FontWeight.Bold,
             )
         },
@@ -923,9 +1345,14 @@ fun CompetenciaScreen(vm: CompetenciaViewModel, ajustes: AjustesConfig, onCerrar
         confirmButton = {
             TextButton(onClick = vm::limpiarAviso) {
                 Text(
-                    if (tema.esArcade) textoApp(R.string.competir_aceptar, "Aceptar").uppercase() else textoApp(R.string.competir_aceptar, "Aceptar"),
-                    color = tema.acento,
-                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.competir_aceptar, "Aceptar").uppercase() else textoApp(R.string.competir_aceptar, "Aceptar"),
+                    color = if (tema.esPlano) tema.planoCian else tema.acento,
+                    fontFamily = when {
+                        tema.esArcade -> FuenteArcade
+                        tema.esTicket -> FuenteTicket
+                        tema.esPlano -> FuentePlano
+                        else -> FontFamily.Default
+                    },
                 )
             }
         },

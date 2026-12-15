@@ -130,6 +130,11 @@ fun CronometroScreen(
             onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
         return
     }
+    if (tema.esPlano) {
+        PlanoCronometro(state, onIniciarInspeccion, onIniciar, onDetener,
+            onBorrarUltimo, onNuevoScramble, onCompetencia, modifier, dockBottomPadding)
+        return
+    }
     val retro = LocalModoRetro.current
     val ajustes = state.ajustes
     val sesion = state.sesionActual

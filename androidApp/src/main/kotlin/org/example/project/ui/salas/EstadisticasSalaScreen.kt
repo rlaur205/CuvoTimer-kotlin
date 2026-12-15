@@ -44,6 +44,21 @@ import org.example.project.domain.formatoTiempo
 import org.example.project.domain.formatoPromedio
 import org.example.project.salas.DetalleJugadorSala
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteMonoCuvo
+import org.example.project.theme.FuentePlano
+import org.example.project.theme.FuenteTicket
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketIndigoFondo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTalon
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.arcade.ArcadeBotonPixelCircular
 import org.example.project.ui.arcade.ArcadeTopHeader
 import org.example.project.ui.arcade.arcadeAmarillo
@@ -75,6 +90,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.font.FontFamily
 import org.example.project.ui.diario.DiarioSelloPrensa
 import org.example.project.ui.diario.DiarioTopMasthead
+import org.example.project.ui.plano.CotaSeccionPlano
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoTextoContraste
 import org.example.project.ui.diario.diarioBermellon
 import org.example.project.ui.diario.diarioCobaltoFondo
 import org.example.project.ui.diario.diarioOcre
@@ -108,11 +134,13 @@ internal fun EstadisticasSalaScreen(
             .then(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema)
+                    tema.esPlano -> Modifier.fondoPlano(tema)
                     tema.esArcade -> Modifier.fondoArcade(tema)
                     else -> Modifier.fondoHorizonte(tema)
                 },
             )
-            .then(if (tema.esTerminal || tema.esArcade) Modifier else Modifier.statusBarsPadding())
+            .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier else Modifier.statusBarsPadding())
             .navigationBarsPadding(),
     ) {
         if (tema.esTerminal) {
@@ -135,6 +163,58 @@ internal fun EstadisticasSalaScreen(
                             contentDescription = textoApp(R.string.competir_452813eac0, "Volver al cronómetro"),
                             onClick = onVolver,
                             tint = tema.texto,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esTicket) {
+            TicketTopHeader(
+                titulo = if (detalle != null) textoApp(R.string.competir_0a1cad2b10, "Jugador") else textoApp(R.string.competir_f66aff29ba, "Estadísticas"),
+                leading = if (detalle != null) {
+                    {
+                        TicketBotonIcono(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"),
+                            containerColor = tema.ticketIndigo,
+                            tint = tema.ticketTextoContraste(tema.ticketIndigo),
+                            onClick = onCerrarDetalle,
+                        )
+                    }
+                } else null,
+                trailing = if (detalle == null) {
+                    {
+                        TicketBotonIcono(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.competir_452813eac0, "Volver al cronómetro"),
+                            containerColor = tema.ticketCoral,
+                            tint = tema.ticketTextoContraste(tema.ticketCoral),
+                            onClick = onVolver,
+                        )
+                    }
+                } else null,
+            )
+        } else if (tema.esPlano) {
+            PlanoTopHeader(
+                titulo = if (detalle != null) textoApp(R.string.competir_0a1cad2b10, "Jugador") else textoApp(R.string.competir_f66aff29ba, "Estadísticas"),
+                leading = if (detalle != null) {
+                    {
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Back,
+                            contentDescription = textoApp(R.string.competir_6373cc49ca, "Volver a estadísticas"),
+                            colorAcento = tema.planoCian,
+                            enabled = true,
+                            onClick = onCerrarDetalle,
+                        )
+                    }
+                } else null,
+                trailing = if (detalle == null) {
+                    {
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Close,
+                            contentDescription = textoApp(R.string.competir_452813eac0, "Volver al cronómetro"),
+                            colorAcento = tema.planoCoral,
+                            enabled = true,
+                            onClick = onVolver,
                         )
                     }
                 } else null,
@@ -215,15 +295,15 @@ internal fun EstadisticasSalaScreen(
                         Text(
                             textoApp(R.string.competir_a8e917a841, "Clasificación"),
                             color = tema.texto,
-                            fontSize = 20.sp,
+                            fontSize = if (tema.esTicket || tema.esPlano) 22.sp else 20.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null,
+                            fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedButton(
                             onClick = { porPuntos = !porPuntos },
-                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 20.dp),
-                            border = if (tema.esDiario || tema.esArcade) BorderStroke(1.5.dp, tema.linea) else null,
+                            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 20.dp),
+                            border = if (tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) BorderStroke(1.5.dp, if (tema.esTicket) tema.ticketBorde else if (tema.esPlano) tema.planoBorde else tema.linea) else null,
                         ) { Text(if (porPuntos) textoApp(R.string.competir_c62c8763f9, "Orden: Puntos") else textoApp(R.string.competir_1379112676, "Orden: Media")) }
                     }
                 }
@@ -260,17 +340,19 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
     } else if (jugador.recentResults.isEmpty() && (jugador.lastIsDnf || jugador.lastMilliseconds != null)) {
         listOf(if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds))
     } else emptyList()
-    AdaptiveCard(radius = if (tema.esDiario) 8.dp else if (tema.esArcade) 0.dp else 16.dp, onClick = onClick) {
+    AdaptiveCard(radius = if (tema.esDiario) 8.dp else if (tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esTicket) 12.dp else 16.dp, onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val fondoPuesto = when {
                     retro -> if (puesto == 1) tema.retroAmarillo else tema.retroMenta
                     tema.esTerminal -> tema.fondo
                     tema.esDiario -> if (puesto == 1) tema.diarioOcre else tema.superficie
+                    tema.esTicket -> if (puesto == 1) tema.ticketOro else tema.ticketTalon
+                    tema.esPlano -> if (puesto == 1) tema.planoAmarillo else tema.planoCapaFondo(tema.planoCian)
                     tema.esArcade -> if (puesto == 1) tema.arcadeAmarillo else tema.arcadeSuperficieProfunda
                     else -> tema.acento.copy(alpha = .12f)
                 }
-                val shapePuesto = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 10.dp)
+                val shapePuesto = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario || tema.esPlano) 6.dp else if (tema.esTicket) 8.dp else 10.dp)
                 Box(
                     Modifier.padding(end = 12.dp).size(40.dp).background(fondoPuesto, shapePuesto)
                         .then(
@@ -278,6 +360,8 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
                                 retro -> Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(10.dp))
                                 tema.esTerminal -> Modifier.border(1.dp, if (puesto == 1) tema.terminalOro else tema.linea)
                                 tema.esDiario -> Modifier.border(1.5.dp, tema.linea, shapePuesto)
+                                tema.esTicket -> Modifier.border(1.25.dp, if (puesto == 1) tema.ticketOro else tema.ticketBorde, shapePuesto)
+                                tema.esPlano -> Modifier.border(1.4.dp, if (puesto == 1) tema.planoAmarillo else tema.planoBorde, shapePuesto)
                                 tema.esArcade -> Modifier.border(1.5.dp, if (puesto == 1) tema.arcadeSombra else tema.linea)
                                 else -> Modifier
                             },
@@ -289,12 +373,14 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
                         color = when {
                             retro -> tema.textoSobre(fondoPuesto)
                             tema.esDiario -> if (puesto == 1) tema.diarioTextoSobreOcre else tema.texto
+                            tema.esTicket -> if (puesto == 1) tema.ticketTextoContraste(tema.ticketOro) else tema.ticketIndigo
+                            tema.esPlano -> if (puesto == 1) tema.planoTextoContraste(tema.planoAmarillo) else tema.planoCian
                             tema.esArcade -> if (puesto == 1) tema.arcadeTextoContraste(tema.arcadeAmarillo) else tema.arcadeCian
                             else -> tema.acento
                         },
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null,
                     )
                 }
                 Column(Modifier.weight(1f)) {
@@ -303,7 +389,7 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
                         color = tema.texto,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null,
+                        fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null,
                     )
                     Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario, fontSize = 12.sp)
                 }
@@ -361,30 +447,34 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            AdaptiveCard(radius = if (tema.esDiario) 8.dp else if (tema.esArcade) 0.dp else 16.dp) {
+            AdaptiveCard(radius = if (tema.esDiario) 8.dp else if (tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esTicket) 12.dp else 16.dp) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     val fondoIcono = when {
                         retro -> tema.retroLila
                         tema.esTerminal -> tema.fondo
                         tema.esDiario -> tema.diarioBermellon
+                        tema.esTicket -> tema.ticketIndigoFondo
+                        tema.esPlano -> tema.planoCapaFondo(tema.planoCian)
                         tema.esArcade -> tema.arcadeCianFondo
                         else -> tema.acento.copy(alpha = .12f)
                     }
-                    val shapeIcono = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 12.dp)
+                    val shapeIcono = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario || tema.esPlano) 6.dp else if (tema.esTicket) 8.dp else 12.dp)
                     Box(Modifier.size(48.dp).background(fondoIcono, shapeIcono)
                         .then(
                             when {
                                 retro -> Modifier.border(1.5.dp, tema.bordeBrutal, RoundedCornerShape(12.dp))
                                 tema.esTerminal -> Modifier.border(1.dp, tema.acento)
                                 tema.esDiario -> Modifier.border(1.5.dp, tema.linea, shapeIcono)
+                                tema.esTicket -> Modifier.border(1.25.dp, tema.ticketIndigo, shapeIcono)
+                                tema.esPlano -> Modifier.border(1.5.dp, tema.planoCian, shapeIcono)
                                 tema.esArcade -> Modifier.border(1.5.dp, tema.arcadeCian)
                                 else -> Modifier
                             },
                         ), contentAlignment = Alignment.Center) {
-                        Icon(AppIcons.User, contentDescription = null, tint = if (tema.esDiario) tema.diarioTextoSobreTinta else if (tema.esArcade) tema.arcadeCian else if (retro) tema.textoSobre(fondoIcono) else tema.acento)
+                        Icon(AppIcons.User, contentDescription = null, tint = if (tema.esDiario) tema.diarioTextoSobreTinta else if (tema.esTicket) tema.ticketIndigo else if (tema.esPlano) tema.planoCian else if (tema.esArcade) tema.arcadeCian else if (retro) tema.textoSobre(fondoIcono) else tema.acento)
                     }
                     Column {
-                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null)
+                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null)
                         Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario)
                     }
                 }
@@ -404,7 +494,16 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
                 DatoSala("Ao5", formatoPromedio(promedios.ao5), if (retro) tema.retroLila else tema.superficie, Modifier.weight(1f))
             }
         }
-        item { Text(textoApp(R.string.competir_eb6710d16f, "Historial"), color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        item {
+            if (tema.esPlano) {
+                CotaSeccionPlano(
+                    titulo = textoApp(R.string.competir_eb6710d16f, "Historial"),
+                    colorAcento = tema.planoCian,
+                )
+            } else {
+                Text(textoApp(R.string.competir_eb6710d16f, "Historial"), color = tema.texto, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         if (detalle.cargando) item { CircularProgressIndicator() }
         detalle.aviso?.let { aviso ->
             item {
@@ -415,7 +514,7 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
             }
         }
         itemsIndexed(detalle.resultados, key = { _, resultado -> resultado.numeroRonda }) { _, resultado ->
-            AdaptiveCard(radius = if (tema.esDiario) 8.dp else 12.dp) {
+            AdaptiveCard(radius = if (tema.esDiario || tema.esPlano) 6.dp else 12.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(textoApp(R.string.competir_solve_num, "Solve %1\$d", resultado.numeroRonda), color = tema.texto, fontWeight = FontWeight.SemiBold)
@@ -433,14 +532,15 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
 private fun DatoSala(titulo: String, valor: String, fondo: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    val shapeDato = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 10.dp)
+    val shapeDato = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario || tema.esPlano) 6.dp else if (tema.esTicket) 8.dp else 10.dp)
     Column(
         modifier
             .then(
-                if (tema.esArcade) {
-                    Modifier.placaPixelArcade(tema.arcadeSuperficieProfunda, tema.linea, paso = 2.8.dp)
-                } else {
-                    Modifier
+                when {
+                    tema.esTicket -> Modifier.tarjetaBoletoCine(tema.superficie, tema.ticketBorde, tema.ticketSombra, muesca = 3.dp)
+                    tema.esPlano -> Modifier.placaChaflanPlano(tema.superficie, tema.planoBorde, chaflan = 6.dp, grosorBorde = 1.4.dp)
+                    tema.esArcade -> Modifier.placaPixelArcade(tema.arcadeSuperficieProfunda, tema.linea, paso = 2.8.dp)
+                    else -> Modifier
                         .background(fondo, shapeDato)
                         .border(
                             if (retro || tema.esDiario) 1.5.dp else 1.dp,
@@ -453,8 +553,8 @@ private fun DatoSala(titulo: String, valor: String, fondo: androidx.compose.ui.g
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val colorTexto = if (retro) tema.textoSobre(fondo) else tema.texto
-        Text(titulo, color = if (tema.esArcade) tema.textoSecundario else colorTexto, fontSize = 12.sp, textAlign = TextAlign.Center)
-        Text(valor, color = if (tema.esArcade) tema.arcadeCian else colorTexto, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else null)
+        Text(titulo, color = if (tema.esArcade || tema.esTicket || tema.esPlano) tema.textoSecundario else colorTexto, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Text(valor, color = if (tema.esArcade) tema.arcadeCian else if (tema.esTicket) tema.ticketIndigo else if (tema.esPlano) tema.planoCian else colorTexto, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuenteMonoCuvo else null)
     }
 }
 

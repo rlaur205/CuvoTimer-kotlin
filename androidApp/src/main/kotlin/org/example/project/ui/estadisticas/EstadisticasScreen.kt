@@ -111,6 +111,14 @@ import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.tiempos.TiempoDetalleSheet
 import org.example.project.ui.tiempos.TiempoRowNormalCard
 import org.example.project.ui.tiempos.TiempoRowRetroCard
+import org.example.project.ui.tiempos.TiempoRowTicketCard
+import org.example.project.ui.tiempos.TiempoRowPlanoCard
+import org.example.project.theme.FuentePlano
+import org.example.project.ui.ticket.TicketEtiquetaBoleto
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
+import org.example.project.theme.FuenteTicket
 
 private data class DetallePromedioState(
     val titulo: String,
@@ -281,6 +289,19 @@ fun EstadisticasScreen(
                 modifier = Modifier.weight(1f),
                 dockContentPadding = dockContentPadding,
             )
+        } else if (tema.esPlano) {
+            PlanoEstadisticasScreen(
+                tiempos = tiempos,
+                nombreSesion = nombreSesion,
+                categoriaSesion = categoriaSesion,
+                mejorStr = mejorStr,
+                peorStr = peorStr,
+                mediaStr = mediaStr,
+                promediosActuales = promediosActuales,
+                recordsMetricas = recordsMetricas,
+                modifier = Modifier.weight(1f),
+                dockContentPadding = dockContentPadding,
+            )
         } else {
         if (retro) {
             Row(
@@ -381,17 +402,19 @@ fun EstadisticasScreen(
         ModalBottomSheet(
             onDismissRequest = { detalleHoja = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-            containerColor = if (retro || tema.esArcade || tema.esTicket) tema.fondo else tema.superficie,
+            containerColor = if (retro || tema.esArcade || tema.esTicket || tema.esPlano) tema.fondo else tema.superficie,
             contentColor = tema.texto,
             shape = RoundedCornerShape(
                 topStart = when {
                     tema.esTerminal || tema.esArcade -> 0.dp
+                    tema.esPlano -> 8.dp
                     tema.esDiario -> 12.dp
                     tema.esTicket -> 16.dp
                     else -> 26.dp
                 },
                 topEnd = when {
                     tema.esTerminal || tema.esArcade -> 0.dp
+                    tema.esPlano -> 8.dp
                     tema.esDiario -> 12.dp
                     tema.esTicket -> 16.dp
                     else -> 26.dp
@@ -1018,6 +1041,26 @@ private fun DetalleTiemposPromedioContent(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
+            } else if (tema.esTicket) {
+                Text(
+                    text = titulo.uppercase(),
+                    color = tema.texto,
+                    fontFamily = FuenteTicket,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                )
+            } else if (tema.esPlano) {
+                Text(
+                    text = titulo.uppercase(),
+                    color = tema.texto,
+                    fontFamily = FuentePlano,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1,
+                )
             } else {
                 Text(
                     text = titulo,
@@ -1067,6 +1110,16 @@ private fun DetalleTiemposPromedioContent(
                         tiempo = tiempo,
                         onOpenDetalle = { onSelectTiempo(tiempo) },
                     )
+                } else if (tema.esTicket) {
+                    TiempoRowTicketCard(
+                        tiempo = tiempo,
+                        onOpenDetalle = { onSelectTiempo(tiempo) },
+                    )
+                } else if (tema.esPlano) {
+                    TiempoRowPlanoCard(
+                        tiempo = tiempo,
+                        onOpenDetalle = { onSelectTiempo(tiempo) },
+                    )
                 } else {
                     TiempoRowNormalCard(
                         tiempo = tiempo,
@@ -1110,6 +1163,13 @@ private fun ExtremoPromedioBadge(
                 softWrap = false,
             )
         }
+    } else if (tema.esTicket) {
+        val bg = if (esMejor) tema.ticketTeal else tema.ticketCoral
+        TicketEtiquetaBoleto(
+            texto = texto,
+            colorFondo = bg,
+            colorTexto = tema.ticketTextoContraste(bg),
+        )
     } else {
         val accent = if (esMejor) tema.colorMejor else tema.colorPeligro
         val shape = RoundedCornerShape(if (tema.esTerminal) 0.dp else 9.dp)

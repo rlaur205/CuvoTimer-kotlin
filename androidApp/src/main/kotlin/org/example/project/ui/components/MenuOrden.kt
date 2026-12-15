@@ -42,7 +42,16 @@ import org.example.project.theme.LocalMonoFont
 import org.example.project.R
 import org.example.project.platform.textoApp
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketIndigoFondo
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.theme.FuentePlano
 import org.example.project.ui.arcade.arcadeCian
 import org.example.project.ui.arcade.arcadeCianFondo
 import org.example.project.ui.arcade.placaPixelArcade
@@ -87,35 +96,41 @@ fun <C : Any> MenuOrden(
         DropdownMenu(
             expanded = expandido,
             onDismissRequest = { expandido = false },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 8.dp else 12.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 4.dp else if (tema.esDiario) 8.dp else if (tema.esTicket) 14.dp else 12.dp),
             containerColor = tema.superficie,
             tonalElevation = 0.dp,
-            shadowElevation = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade) 0.dp else 8.dp,
+            shadowElevation = if (retro || tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano) 0.dp else 8.dp,
             border = when {
                 retro -> BorderStroke(1.5.dp, tema.bordeBrutal)
                 tema.esTerminal -> BorderStroke(1.dp, tema.linea)
                 tema.esDiario -> BorderStroke(1.5.dp, tema.linea.copy(alpha = 0.72f))
                 tema.esArcade -> BorderStroke(2.dp, tema.linea)
+                tema.esTicket -> BorderStroke(1.2.dp, tema.ticketBorde)
+                tema.esPlano -> BorderStroke(1.5.dp, tema.planoBorde)
                 else -> null
             },
         ) {
             criterios.forEach { criterio ->
                 val activo = criterio == ordenActual.criterio
                 val textoCriterio = tituloCriterio(criterio)
-                val textoVisible = if (retro || tema.esArcade) textoCriterio.uppercase() else textoCriterio
+                val textoVisible = if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoCriterio.uppercase() else textoCriterio
                 val colorTexto = when {
                     activo && retro -> tema.textoInvertido
                     activo && tema.esDiario -> tema.diarioCobalto
                     activo && tema.esArcade -> tema.arcadeCian
+                    activo && tema.esTicket -> tema.ticketIndigo
+                    activo && tema.esPlano -> tema.planoCian
                     activo -> tema.acento
                     else -> tema.texto
                 }
-                val formaFila = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else 8.dp)
+                val formaFila = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 4.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else 8.dp)
                 val fondoFila = when {
                     activo && retro -> tema.rellenoInvertido
                     activo && tema.esTerminal -> tema.terminalElevado
                     activo && tema.esDiario -> tema.diarioCobaltoFondo
                     activo && tema.esArcade -> Color.Transparent
+                    activo && tema.esTicket -> tema.ticketIndigoFondo
+                    activo && tema.esPlano -> Color.Transparent
                     activo -> tema.acento.copy(alpha = 0.14f)
                     else -> Color.Transparent
                 }
@@ -138,6 +153,13 @@ fun <C : Any> MenuOrden(
                                             paso = 2.8.dp,
                                             grosorBorde = 1.4.dp,
                                         )
+                                        activo && tema.esTicket -> Modifier.border(1.1.dp, tema.ticketIndigo, formaFila)
+                                        activo && tema.esPlano -> Modifier.placaChaflanPlano(
+                                            fondo = tema.planoCapaFondo(tema.planoCian),
+                                            borde = tema.planoCian,
+                                            chaflan = 5.dp,
+                                            grosorBorde = 1.3.dp,
+                                        )
                                         else -> Modifier
                                     },
                                 )
@@ -159,9 +181,10 @@ fun <C : Any> MenuOrden(
                                     retro || tema.esTerminal -> monoFont
                                     tema.esDiario -> FontFamily.Serif
                                     tema.esArcade -> FuenteArcade
+                                    tema.esTicket -> FuenteTicket
                                     else -> FontFamily.Default
                                 },
-                                fontSize = if (tema.esTerminal || tema.esArcade) 12.sp else 14.sp,
+                                fontSize = if (tema.esTerminal || tema.esArcade) 12.sp else if (tema.esTicket) 15.sp else 14.sp,
                                 fontWeight = if (activo) FontWeight.Bold else FontWeight.SemiBold,
                                 maxLines = 1,
                             )

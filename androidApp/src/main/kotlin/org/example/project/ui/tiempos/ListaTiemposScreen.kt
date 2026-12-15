@@ -78,6 +78,7 @@ import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import org.example.project.platform.fechaHistorial
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.FuenteRedondeada
@@ -99,6 +100,33 @@ import org.example.project.ui.arcade.arcadeVerde
 import org.example.project.ui.arcade.arcadeVerdeFondo
 import org.example.project.ui.arcade.fondoArcade
 import org.example.project.ui.arcade.marcoPixelArcade
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketEtiquetaBoleto
+import org.example.project.ui.ticket.TicketTopHeader
+import org.example.project.ui.ticket.fondoTicket
+import org.example.project.ui.ticket.tarjetaBoletoCine
+import org.example.project.ui.ticket.tarjetaBoletoDosPartes
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketCoralFondo
+import org.example.project.ui.ticket.ticketIndigo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketOroFondo
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTalon
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTealFondo
+import org.example.project.ui.ticket.ticketTextoContraste
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoTopHeader
+import org.example.project.ui.plano.fondoPlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.theme.FuentePlano
 import org.example.project.ui.plumon.circuloPlumon
 import org.example.project.ui.plumon.trazoPlumon
 import org.example.project.ui.plumon.divisorPlumon
@@ -160,8 +188,8 @@ fun ListaTiemposScreen(
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
-    val mejorId = remember(tiemposSesion, tema.esPlumon, tema.esTerminal, tema.esDiario, tema.esArcade) {
-        if (tema.esPlumon || tema.esTerminal || tema.esDiario || tema.esArcade) mejorTiempo(tiemposSesion)?.id else null
+    val mejorId = remember(tiemposSesion, tema.esPlumon, tema.esTerminal, tema.esDiario, tema.esArcade, tema.esTicket) {
+        if (tema.esPlumon || tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket) mejorTiempo(tiemposSesion)?.id else null
     }
     val ultimoId = remember(tiemposSesion, tema.esPlumon) { if (tema.esPlumon) tiemposSesion.lastOrNull()?.id else null }
     var confirmarEliminarTodos by remember { mutableStateOf(false) }
@@ -179,6 +207,8 @@ fun ListaTiemposScreen(
                 when {
                     tema.esDiario -> Modifier.fondoPapelDiario(tema)
                     tema.esArcade -> Modifier.fondoArcade(tema)
+                    tema.esTicket -> Modifier.fondoTicket(tema)
+                    tema.esPlano -> Modifier.fondoPlano(tema)
                     else -> Modifier
                 },
             ),
@@ -348,6 +378,67 @@ fun ListaTiemposScreen(
                     )
                 },
             )
+        } else if (tema.esTicket) {
+            TicketTopHeader(
+                titulo = textoApp(R.string.practica_tiempos_ac0ac, "Tiempos"),
+                subtitulo = "${tiempos.size} ${textoApp(R.string.practica_solves_a3b22, "Solves")}",
+                trailing = {
+                    TicketBotonIcono(
+                        icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
+                        contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
+                        containerColor = tema.ticketIndigo,
+                        tint = tema.ticketTextoContraste(tema.ticketIndigo),
+                        onClick = { onCambiarVista(!vistaCuadricula) },
+                    )
+                    MenuOrden(
+                        criterios = CriterioTiempos.entries,
+                        ordenActual = ordenActual,
+                        tituloCriterio = { tituloCriterio(it) },
+                        onCambiarOrden = onCambiarOrden,
+                        descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
+                        tint = tema.ticketOro,
+                    )
+                    TicketBotonIcono(
+                        icon = AppIcons.Trash,
+                        contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
+                        containerColor = tema.ticketCoral,
+                        tint = tema.ticketTextoContraste(tema.ticketCoral),
+                        onClick = { confirmarEliminarTodos = true },
+                        enabled = tiempos.isNotEmpty(),
+                    )
+                },
+            )
+        } else if (tema.esPlano) {
+            PlanoTopHeader(
+                titulo = textoApp(R.string.practica_tiempos_ac0ac, "Tiempos"),
+                subtitulo = "${tiempos.size} ${textoApp(R.string.practica_solves_a3b22, "Solves")}",
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PlanoBotonHerramienta(
+                            icon = if (vistaCuadricula) AppIcons.ListBullets else AppIcons.Grid3x3,
+                            contentDescription = if (vistaCuadricula) textoApp(R.string.practica_vista_de_lista_4da8d, "Vista de lista") else textoApp(R.string.practica_vista_de_cuadricula_f3d13, "Vista de cuadrícula"),
+                            colorAcento = tema.planoCian,
+                            enabled = true,
+                            onClick = { onCambiarVista(!vistaCuadricula) },
+                        )
+                        MenuOrden(
+                            criterios = CriterioTiempos.entries,
+                            ordenActual = ordenActual,
+                            tituloCriterio = { tituloCriterio(it) },
+                            onCambiarOrden = onCambiarOrden,
+                            descripcionBoton = textoApp(R.string.practica_ordenar_tiempos_66bdd, "Ordenar tiempos"),
+                            tint = tema.planoAmarillo,
+                        )
+                        PlanoBotonHerramienta(
+                            icon = AppIcons.Trash,
+                            contentDescription = textoApp(R.string.practica_eliminar_todos_los_tiempos_91729, "Eliminar todos los tiempos"),
+                            colorAcento = tema.planoCoral,
+                            enabled = tiempos.isNotEmpty(),
+                            onClick = { confirmarEliminarTodos = true },
+                        )
+                    }
+                },
+            )
         } else {
             EncabezadoClasico(textoApp(R.string.practica_tiempos_ac0ac, "Tiempos")) {
                 Row(
@@ -400,7 +491,7 @@ fun ListaTiemposScreen(
                     modifier = Modifier.fillMaxSize().padding(bottom = dockContentPadding),
                 )
             } else if (vistaCuadricula) {
-                if (tema.esTerminal || tema.esDiario || tema.esArcade) {
+                if (tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano) {
                     val filas = remember(tiempos) { tiempos.chunked(3) }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -418,21 +509,30 @@ fun ListaTiemposScreen(
                                         if (tema.esDiario) {
                                             TiempoGridDiarioCell(
                                                 tiempo = tiempo,
-                                                esMejor = tiempo.id == mejorId,
                                                 modifier = Modifier.weight(1f),
                                                 onOpenDetalle = { detalleId = tiempo.id },
                                             )
                                         } else if (tema.esArcade) {
                                             TiempoGridArcadeCell(
                                                 tiempo = tiempo,
-                                                esMejor = tiempo.id == mejorId,
+                                                modifier = Modifier.weight(1f),
+                                                onOpenDetalle = { detalleId = tiempo.id },
+                                            )
+                                        } else if (tema.esTicket) {
+                                            TiempoGridTicketCell(
+                                                tiempo = tiempo,
+                                                modifier = Modifier.weight(1f),
+                                                onOpenDetalle = { detalleId = tiempo.id },
+                                            )
+                                        } else if (tema.esPlano) {
+                                            TiempoGridPlanoCell(
+                                                tiempo = tiempo,
                                                 modifier = Modifier.weight(1f),
                                                 onOpenDetalle = { detalleId = tiempo.id },
                                             )
                                         } else {
                                             TiempoGridTerminalCell(
                                                 tiempo = tiempo,
-                                                esMejor = tiempo.id == mejorId,
                                                 modifier = Modifier.weight(1f),
                                                 onOpenDetalle = { detalleId = tiempo.id },
                                             )
@@ -490,7 +590,6 @@ fun ListaTiemposScreen(
                     itemsIndexed(tiempos, key = { _, t -> t.id }) { _, tiempo ->
                         TiempoRowDiarioCard(
                             tiempo = tiempo,
-                            esMejor = tiempo.id == mejorId,
                             onOpenDetalle = { detalleId = tiempo.id },
                             modifier = Modifier.animateItem(
                                 fadeInSpec = tween(180),
@@ -509,7 +608,42 @@ fun ListaTiemposScreen(
                     itemsIndexed(tiempos, key = { _, t -> t.id }) { _, tiempo ->
                         TiempoRowArcadeCard(
                             tiempo = tiempo,
-                            esMejor = tiempo.id == mejorId,
+                            onOpenDetalle = { detalleId = tiempo.id },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                placementSpec = MotionSpecs.smoothSpring(),
+                                fadeOutSpec = tween(150),
+                            ),
+                        )
+                    }
+                }
+            } else if (tema.esTicket) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(tiempos, key = { _, t -> t.id }) { _, tiempo ->
+                        TiempoRowTicketCard(
+                            tiempo = tiempo,
+                            onOpenDetalle = { detalleId = tiempo.id },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                placementSpec = MotionSpecs.smoothSpring(),
+                                fadeOutSpec = tween(150),
+                            ),
+                        )
+                    }
+                }
+            } else if (tema.esPlano) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + dockContentPadding),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    itemsIndexed(tiempos, key = { _, t -> t.id }) { _, tiempo ->
+                        TiempoRowPlanoCard(
+                            tiempo = tiempo,
                             onOpenDetalle = { detalleId = tiempo.id },
                             modifier = Modifier.animateItem(
                                 fadeInSpec = tween(180),
@@ -527,7 +661,6 @@ fun ListaTiemposScreen(
                     itemsIndexed(tiempos, key = { _, t -> t.id }) { index, tiempo ->
                         TiempoRowTerminal(
                             tiempo = tiempo,
-                            esMejor = tiempo.id == mejorId,
                             primera = index == 0,
                             ultima = index == tiempos.lastIndex,
                             onOpenDetalle = { detalleId = tiempo.id },
@@ -578,7 +711,7 @@ fun ListaTiemposScreen(
             categoria = tiempoDetalle.categoria ?: categoriaSesion,
             onAplicarPenalizacion = { pen -> onPenalizar(pen, tiempoDetalle.id) },
             onEliminar = {
-                if (tema.esPlumon || tema.esHorizonte || tema.esTerminal || tema.esDiario || tema.esArcade) {
+                if (tema.esPlumon || tema.esHorizonte || tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano) {
                     confirmarEliminarUnoId = tiempoDetalle.id
                 } else {
                     onEliminarUno(tiempoDetalle.id)
@@ -593,14 +726,14 @@ fun ListaTiemposScreen(
     if (tiempoPorEliminar != null) {
         AlertDialog(
             onDismissRequest = { confirmarEliminarUnoId = null },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
             title = {
                 Text(
-                    text = if (tema.esArcade) textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo").uppercase() else textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"),
-                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    text = if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo").uppercase() else textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"),
+                    fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                 )
             },
@@ -612,9 +745,9 @@ fun ListaTiemposScreen(
                     confirmarEliminarUnoId = null
                 }) {
                     Text(
-                        text = if (tema.esArcade) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
+                        text = if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
                         color = tema.colorPeligro,
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -622,9 +755,9 @@ fun ListaTiemposScreen(
             dismissButton = {
                 TextButton(onClick = { confirmarEliminarUnoId = null }) {
                     Text(
-                        text = if (tema.esArcade) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
+                        text = if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
                         color = tema.texto,
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                     )
                 }
             },
@@ -634,14 +767,14 @@ fun ListaTiemposScreen(
     if (confirmarEliminarTodos) {
         AlertDialog(
             onDismissRequest = { confirmarEliminarTodos = false },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
             containerColor = tema.superficie,
             titleContentColor = tema.texto,
             textContentColor = tema.textoSecundario,
             title = {
                 Text(
-                    if (retro || tema.esArcade) textoApp(R.string.practica_eliminar_tiempos_faa19, "Eliminar tiempos").uppercase() else textoApp(R.string.practica_eliminar_tiempos_faa19, "Eliminar tiempos"),
-                    fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                    if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_tiempos_faa19, "Eliminar tiempos").uppercase() else textoApp(R.string.practica_eliminar_tiempos_faa19, "Eliminar tiempos"),
+                    fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                 )
             },
@@ -654,9 +787,9 @@ fun ListaTiemposScreen(
                     },
                 ) {
                     Text(
-                        if (retro || tema.esArcade) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
+                        if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_eliminar_5b5c9, "Eliminar").uppercase() else textoApp(R.string.practica_eliminar_5b5c9, "Eliminar"),
                         color = tema.colorPeligro,
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -664,9 +797,9 @@ fun ListaTiemposScreen(
             dismissButton = {
                 TextButton(onClick = { confirmarEliminarTodos = false }) {
                     Text(
-                        if (retro || tema.esArcade) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
+                        if (retro || tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.practica_cancelar_84760, "Cancelar").uppercase() else textoApp(R.string.practica_cancelar_84760, "Cancelar"),
                         color = tema.textoSecundario,
-                        fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default,
+                        fontFamily = if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else FontFamily.Default,
                     )
                 }
             },
@@ -1098,7 +1231,6 @@ private fun InsigniaPenalizacionHistorial(penalizacion: PenalizacionTiempo, colo
 @Composable
 private fun TiempoRowTerminal(
     tiempo: Tiempo,
-    esMejor: Boolean,
     primera: Boolean,
     ultima: Boolean,
     onOpenDetalle: () -> Unit,
@@ -1109,11 +1241,10 @@ private fun TiempoRowTerminal(
     val valorColor = when (tiempo.penalizacion) {
         PenalizacionTiempo.DNF -> tema.colorPeligro
         PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
-        PenalizacionTiempo.NINGUNA -> if (esMejor) tema.colorMejor else tema.texto
+        PenalizacionTiempo.NINGUNA -> tema.texto
     }
-    val tagTexto = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
-        tiempo.penalizacion == PenalizacionTiempo.MAS_DOS -> "+2"
+    val tagTexto = when (tiempo.penalizacion) {
+        PenalizacionTiempo.MAS_DOS -> "+2"
         else -> null
     }
     val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
@@ -1216,7 +1347,6 @@ private fun TiempoRowTerminal(
 @Composable
 private fun TiempoGridTerminalCell(
     tiempo: Tiempo,
-    esMejor: Boolean,
     modifier: Modifier = Modifier,
     onOpenDetalle: () -> Unit,
 ) {
@@ -1225,11 +1355,10 @@ private fun TiempoGridTerminalCell(
     val valorColor = when (tiempo.penalizacion) {
         PenalizacionTiempo.DNF -> tema.colorPeligro
         PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
-        PenalizacionTiempo.NINGUNA -> if (esMejor) tema.colorMejor else tema.texto
+        PenalizacionTiempo.NINGUNA -> tema.texto
     }
-    val tag = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
-        tiempo.penalizacion == PenalizacionTiempo.MAS_DOS -> "+2"
+    val tag = when (tiempo.penalizacion) {
+        PenalizacionTiempo.MAS_DOS -> "+2"
         else -> null
     }
     val valorTexto = remember(tiempo) { tiempo.texto(largo = false) }
@@ -1238,7 +1367,7 @@ private fun TiempoGridTerminalCell(
     Column(
         modifier = modifier
             .height(82.dp)
-            .background(if (esMejor) tema.terminalElevado else tema.superficie)
+            .background(tema.superficie)
             .border(1.dp, tema.linea)
             .combinedClickable(
                 onClick = onOpenDetalle,
@@ -1292,7 +1421,6 @@ private fun TiempoGridTerminalCell(
 @Composable
 private fun TiempoRowDiarioCard(
     tiempo: Tiempo,
-    esMejor: Boolean,
     onOpenDetalle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1303,22 +1431,18 @@ private fun TiempoRowDiarioCard(
     val valorColor = when {
         esDnf -> tema.diarioBermellon
         esMasDos -> tema.diarioOcre
-        esMejor -> tema.diarioEsmeralda
         else -> tema.texto
     }
     val fondoCard = when {
         esDnf -> tema.diarioBermellonFondo
-        esMejor -> tema.diarioEsmeraldaFondo
         else -> tema.superficie
     }
     val acentoBarra = when {
         esDnf -> tema.diarioBermellon
         esMasDos -> tema.diarioOcre
-        esMejor -> tema.diarioEsmeralda
         else -> tema.diarioReglaSuave
     }
     val tagTexto = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
         esMasDos -> "+2"
         else -> null
     }
@@ -1332,8 +1456,8 @@ private fun TiempoRowDiarioCard(
                 tema = tema,
                 radio = 6.dp,
                 fondo = fondoCard,
-                colorBorde = if (esMejor || esDnf) acentoBarra.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.70f else 0.55f),
-                colorTrama = if (esMejor || esDnf) acentoBarra.copy(alpha = 0.35f) else tema.linea.copy(alpha = 0.25f),
+                colorBorde = if (esDnf) acentoBarra.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.70f else 0.55f),
+                colorTrama = if (esDnf) acentoBarra.copy(alpha = 0.35f) else tema.linea.copy(alpha = 0.25f),
                 dobleFilete = false,
                 sombraOffset = 3.dp,
             )
@@ -1397,7 +1521,6 @@ private fun TiempoRowDiarioCard(
 @Composable
 private fun TiempoGridDiarioCell(
     tiempo: Tiempo,
-    esMejor: Boolean,
     onOpenDetalle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1407,22 +1530,18 @@ private fun TiempoGridDiarioCell(
     val valorColor = when {
         esDnf -> tema.diarioBermellon
         esMasDos -> tema.diarioOcre
-        esMejor -> tema.diarioEsmeralda
         else -> tema.texto
     }
     val fondo = when {
         esDnf -> tema.diarioBermellonFondo
-        esMejor -> tema.diarioEsmeraldaFondo
         else -> tema.superficie
     }
     val franja = when {
         esDnf -> tema.diarioBermellon
         esMasDos -> tema.diarioOcre
-        esMejor -> tema.diarioEsmeralda
         else -> tema.diarioReglaSuave
     }
     val tag = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
         esMasDos -> "+2"
         else -> null
     }
@@ -1434,7 +1553,7 @@ private fun TiempoGridDiarioCell(
                 tema = tema,
                 radio = 6.dp,
                 fondo = fondo,
-                colorBorde = if (esMejor || esDnf) franja.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.65f else 0.45f),
+                colorBorde = if (esDnf) franja.copy(alpha = 0.72f) else tema.linea.copy(alpha = if (tema.esOscuro) 0.65f else 0.45f),
                 colorTrama = franja.copy(alpha = 0.30f),
                 dobleFilete = false,
                 sombraOffset = 2.5.dp,
@@ -1445,13 +1564,31 @@ private fun TiempoGridDiarioCell(
             ),
     ) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(franja))
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .height(78.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
+            Text(
+                text = fechaHistorial(tiempo.fechaEpochMillis, soloDia = true),
+                fontFamily = LocalMonoFont.current,
+                fontSize = 10.sp,
+                color = tema.textoSecundario,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
+            if (tag != null) {
+                Text(
+                    text = tag,
+                    fontFamily = LocalMonoFont.current,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = valorColor,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
             Text(
                 text = valorLimpio,
                 style = TextStyle(
@@ -1465,14 +1602,8 @@ private fun TiempoGridDiarioCell(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center),
             )
-            if (tag != null) {
-                DiarioEtiquetaImpresa(
-                    texto = tag,
-                    colorFondo = franja,
-                    colorTexto = if (esMasDos) tema.diarioTextoSobreOcre else tema.diarioTextoSobreTinta,
-                )
-            }
         }
     }
 }
@@ -1480,7 +1611,6 @@ private fun TiempoGridDiarioCell(
 @Composable
 private fun TiempoRowArcadeCard(
     tiempo: Tiempo,
-    esMejor: Boolean,
     onOpenDetalle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1491,22 +1621,18 @@ private fun TiempoRowArcadeCard(
     val valorColor = when {
         esDnf -> tema.arcadeRojo
         esMasDos -> tema.colorMasDos
-        esMejor -> tema.arcadeVerde
         else -> tema.texto
     }
     val fondo = when {
         esDnf -> tema.arcadeRojoFondo
-        esMejor -> tema.arcadeVerdeFondo
         else -> tema.arcadeSuperficieProfunda
     }
     val borde = when {
         esDnf -> tema.arcadeRojo
-        esMejor -> tema.arcadeVerde
         esMasDos -> tema.colorMasDos
         else -> tema.linea
     }
     val tagTexto = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
         esMasDos -> "+2"
         esDnf -> "DNF"
         else -> null
@@ -1574,7 +1700,6 @@ private fun TiempoRowArcadeCard(
 @Composable
 private fun TiempoGridArcadeCell(
     tiempo: Tiempo,
-    esMejor: Boolean,
     onOpenDetalle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1585,29 +1710,26 @@ private fun TiempoGridArcadeCell(
     val valorColor = when {
         esDnf -> tema.arcadeRojo
         esMasDos -> tema.colorMasDos
-        esMejor -> tema.arcadeVerde
         else -> tema.texto
     }
     val fondo = when {
         esDnf -> tema.arcadeRojoFondo
-        esMejor -> tema.arcadeVerdeFondo
         else -> tema.arcadeSuperficieProfunda
     }
     val borde = when {
         esDnf -> tema.arcadeRojo
-        esMejor -> tema.arcadeVerde
         esMasDos -> tema.colorMasDos
         else -> tema.linea
     }
     val tag = when {
-        esMejor && tiempo.penalizacion == PenalizacionTiempo.NINGUNA -> "PB"
         esMasDos -> "+2"
         else -> null
     }
     val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
 
-    Column(
+    Box(
         modifier = modifier
+            .height(82.dp)
             .marcoPixelArcade(
                 fondo = fondo,
                 borde = borde,
@@ -1621,10 +1743,27 @@ private fun TiempoGridArcadeCell(
                 onClick = onOpenDetalle,
                 onLongClick = onOpenDetalle,
             )
-            .padding(horizontal = 6.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
     ) {
+        Text(
+            text = fechaHistorial(tiempo.fechaEpochMillis, soloDia = true),
+            fontFamily = mono,
+            fontSize = 10.sp,
+            color = tema.textoSecundario,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        if (tag != null) {
+            Text(
+                text = tag,
+                fontFamily = mono,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = valorColor,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+        }
         Text(
             text = valorLimpio,
             style = TextStyle(
@@ -1638,15 +1777,346 @@ private fun TiempoGridArcadeCell(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center),
         )
-        if (tag != null) {
-            ArcadeEtiquetaPixel(
-                texto = tag,
-                colorFondo = borde,
-                colorTexto = tema.arcadeTextoContraste(borde),
-                paso = 2.5.dp,
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun TiempoRowTicketCard(
+    tiempo: Tiempo,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val colorCuerpoTiempo = when {
+        esDnf -> tema.ticketCoralFondo
+        esMasDos -> tema.ticketOroFondo
+        else -> tema.superficie
+    }
+    val colorBorde = when {
+        esDnf -> tema.ticketCoral
+        esMasDos -> tema.ticketOro
+        else -> tema.ticketBorde
+    }
+    val valorColor = when {
+        esDnf -> tema.ticketCoral
+        esMasDos -> tema.colorMasDos
+        else -> tema.texto
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .tarjetaBoletoDosPartes(
+                colorTalon = colorCuerpoTiempo,
+                colorCuerpo = tema.ticketTalon,
+                colorBorde = colorBorde,
+                colorSombra = tema.ticketSombra,
+                ratioTalon = 0.54f,
+                radio = 12.dp,
+                muesca = 5.dp,
+                grosorBorde = 1.1.dp,
+                offsetSombraX = 1.dp,
+                offsetSombraY = 2.5.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.54f)
+                .fillMaxHeight()
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = valorLimpio,
+                style = TextStyle(
+                    fontFamily = mono,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = valorColor,
+                maxLines = 1,
+                softWrap = false,
             )
         }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp, vertical = 13.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Text(
+                text = fechaHistorial(tiempo.fechaEpochMillis),
+                fontFamily = mono,
+                fontSize = 11.5.sp,
+                color = tema.textoSecundario,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TiempoGridTicketCell(
+    tiempo: Tiempo,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val valorColor = when {
+        esDnf -> tema.ticketCoral
+        esMasDos -> tema.colorMasDos
+        else -> tema.texto
+    }
+    val fondo = when {
+        esDnf -> tema.ticketCoralFondo
+        esMasDos -> tema.ticketOroFondo
+        else -> tema.superficie
+    }
+    val borde = when {
+        esDnf -> tema.ticketCoral
+        esMasDos -> tema.ticketOro
+        else -> tema.ticketBorde
+    }
+    val tag = when {
+        esMasDos -> "+2"
+        else -> null
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Box(
+        modifier = modifier
+            .height(82.dp)
+            .tarjetaBoletoCine(
+                fondo = fondo,
+                borde = borde,
+                sombra = tema.ticketSombra,
+                muesca = 4.5.dp,
+                grosorBorde = 1.15.dp,
+                offsetSombraX = 1.dp,
+                offsetSombraY = 2.5.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            )
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text = fechaHistorial(tiempo.fechaEpochMillis, soloDia = true),
+            fontFamily = mono,
+            fontSize = 10.sp,
+            color = tema.textoSecundario,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        if (tag != null) {
+            Text(
+                text = tag,
+                fontFamily = mono,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = valorColor,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+        }
+        Text(
+            text = valorLimpio,
+            style = TextStyle(
+                fontFamily = mono,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFeatureSettings = "tnum",
+            ),
+            color = valorColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun TiempoRowPlanoCard(
+    tiempo: Tiempo,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val barraColor = when {
+        esDnf -> tema.planoCoral
+        esMasDos -> tema.planoAmarillo
+        else -> tema.planoCian
+    }
+    val fondo = when {
+        esDnf -> tema.planoCapaFondo(tema.planoCoral)
+        esMasDos -> tema.planoCapaFondo(tema.planoAmarillo)
+        else -> tema.superficie
+    }
+    val borde = when {
+        esDnf -> tema.planoCoral
+        esMasDos -> tema.planoAmarillo
+        else -> tema.planoBorde
+    }
+    val valorColor = when {
+        esDnf -> tema.colorPeligro
+        esMasDos -> tema.colorMasDos
+        else -> tema.texto
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .placaChaflanPlano(
+                fondo = fondo,
+                borde = borde,
+                chaflan = 8.dp,
+                grosorBorde = 1.4.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            )
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(28.dp)
+                .background(barraColor),
+        )
+        Text(
+            text = valorLimpio,
+            style = TextStyle(
+                fontFamily = mono,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+            ),
+            color = valorColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = fechaHistorial(tiempo.fechaEpochMillis),
+            fontFamily = mono,
+            fontSize = 12.sp,
+            color = tema.textoSecundario,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TiempoGridPlanoCell(
+    tiempo: Tiempo,
+    onOpenDetalle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val valorColor = when {
+        esDnf -> tema.colorPeligro
+        esMasDos -> tema.colorMasDos
+        else -> tema.texto
+    }
+    val fondo = when {
+        esDnf -> tema.planoCapaFondo(tema.planoCoral)
+        esMasDos -> tema.planoCapaFondo(tema.planoAmarillo)
+        else -> tema.superficie
+    }
+    val borde = when {
+        esDnf -> tema.planoCoral
+        esMasDos -> tema.planoAmarillo
+        else -> tema.planoBorde
+    }
+    val valorLimpio = remember(tiempo) { tiempo.texto(largo = false) }
+
+    Box(
+        modifier = modifier
+            .height(86.dp)
+            .placaChaflanPlano(
+                fondo = fondo,
+                borde = borde,
+                chaflan = 8.dp,
+                grosorBorde = 1.4.dp,
+            )
+            .combinedClickable(
+                onClick = onOpenDetalle,
+                onLongClick = onOpenDetalle,
+            )
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text = fechaHistorial(tiempo.fechaEpochMillis, soloDia = true),
+            fontFamily = mono,
+            fontSize = 10.5.sp,
+            color = tema.textoSecundario,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        if (esMasDos) {
+            Text(
+                text = "+2",
+                fontFamily = mono,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = valorColor,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+        }
+        Text(
+            text = valorLimpio,
+            style = TextStyle(
+                fontFamily = mono,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+            ),
+            color = valorColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 

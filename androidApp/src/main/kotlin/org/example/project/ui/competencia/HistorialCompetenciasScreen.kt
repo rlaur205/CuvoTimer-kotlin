@@ -43,6 +43,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.example.project.theme.FuentePlano
+import org.example.project.theme.FuenteTicket
+import org.example.project.ui.plano.PlanoEtiqueta
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoEsmeralda
+import org.example.project.ui.ticket.TicketEtiquetaBoleto
+import org.example.project.ui.ticket.tarjetaBoletoPerforado
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.theme.FuenteArcade
 import org.example.project.ui.arcade.ArcadeEtiquetaPixel
 import org.example.project.ui.arcade.arcadeAmarillo
@@ -135,11 +151,22 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                                 else -> tema.retroLila
                             }
                             val colorEstado = when (competencia.resultado) {
-                                ResultadoCompetencia.CAMPEON -> if (tema.esTerminal) tema.colorMejor else if (tema.esDiario) tema.diarioEsmeralda else if (tema.esArcade) tema.arcadeVerde else if (tema.esOscuro) Color(0xFF81D99A) else Color(0xFF176C36)
-                                ResultadoCompetencia.ELIMINADO -> if (tema.esTerminal) tema.colorPeligro else if (tema.esDiario) tema.diarioBermellon else if (tema.esArcade) tema.arcadeRojo else if (tema.esOscuro) Color(0xFFFFB4AB) else Color(0xFF9C241C)
-                                else -> if (tema.esTerminal) tema.terminalOro else if (tema.esDiario) tema.diarioOcre else if (tema.esArcade) tema.arcadeAmarillo else tema.textoSecundario
+                                ResultadoCompetencia.CAMPEON -> if (tema.esTerminal) tema.colorMejor else if (tema.esDiario) tema.diarioEsmeralda else if (tema.esTicket) tema.ticketTeal else if (tema.esPlano) tema.planoEsmeralda else if (tema.esArcade) tema.arcadeVerde else if (tema.esOscuro) Color(0xFF81D99A) else Color(0xFF176C36)
+                                ResultadoCompetencia.ELIMINADO -> if (tema.esTerminal) tema.colorPeligro else if (tema.esDiario) tema.diarioBermellon else if (tema.esTicket) tema.ticketCoral else if (tema.esPlano) tema.planoCoral else if (tema.esArcade) tema.arcadeRojo else if (tema.esOscuro) Color(0xFFFFB4AB) else Color(0xFF9C241C)
+                                else -> if (tema.esTerminal) tema.terminalOro else if (tema.esDiario) tema.diarioOcre else if (tema.esTicket) tema.ticketOro else if (tema.esPlano) tema.planoAmarillo else if (tema.esArcade) tema.arcadeAmarillo else tema.textoSecundario
                             }
-                            if (tema.esArcade) {
+                            if (tema.esTicket) {
+                                TicketEtiquetaBoleto(
+                                    texto = estado,
+                                    colorFondo = colorEstado,
+                                    colorTexto = tema.ticketTextoContraste(colorEstado),
+                                )
+                            } else if (tema.esPlano) {
+                                PlanoEtiqueta(
+                                    texto = estado,
+                                    colorAcento = colorEstado,
+                                )
+                            } else if (tema.esArcade) {
                                 ArcadeEtiquetaPixel(
                                     texto = estado,
                                     colorFondo = colorEstado,
@@ -198,6 +225,31 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                                 .recortePrensaDiario(tema, radio = 6.dp, dobleFilete = false, sombraOffset = 2.5.dp)
                                 .clickable { seleccionId = competencia.id },
                         ) { contenido() }
+                    } else if (tema.esTicket) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .tarjetaBoletoPerforado(
+                                    fondo = tema.superficie,
+                                    borde = tema.ticketBorde,
+                                    sombra = tema.ticketSombra,
+                                    radio = 10.dp,
+                                    muesca = 4.dp,
+                                )
+                                .clickable { seleccionId = competencia.id },
+                        ) { contenido() }
+                    } else if (tema.esPlano) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .placaChaflanPlano(
+                                    fondo = tema.superficie,
+                                    borde = tema.planoBorde,
+                                    chaflan = 8.dp,
+                                    grosorBorde = 1.5.dp,
+                                )
+                                .clickable { seleccionId = competencia.id },
+                        ) { contenido() }
                     } else if (tema.esArcade) {
                         Box(
                             Modifier
@@ -219,8 +271,8 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                     Icon(AppIcons.ChevronRight, contentDescription = null, tint = tema.textoSecundario, modifier = Modifier.size(20.dp))
                 }
                 if (revelarId == competencia.id) {
-                    IconButton(onClick = { eliminarId = competencia.id }, modifier = Modifier.padding(start = 8.dp).background(if (tema.esRetro) Color(0xFF922B21) else if (tema.esTerminal || tema.esDiario || tema.esArcade) tema.colorPeligro else MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 6.dp else if (tema.esRetro) 4.dp else 12.dp))) {
-                        Icon(AppIcons.Trash, contentDescription = textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), tint = if (tema.esRetro || tema.esTerminal || tema.esDiario || tema.esArcade) Color.White else MaterialTheme.colorScheme.onErrorContainer)
+                    IconButton(onClick = { eliminarId = competencia.id }, modifier = Modifier.padding(start = 8.dp).background(if (tema.esRetro) Color(0xFF922B21) else if (tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) tema.colorPeligro else MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 6.dp else if (tema.esTicket) 10.dp else if (tema.esRetro) 4.dp else 12.dp))) {
+                        Icon(AppIcons.Trash, contentDescription = textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), tint = if (tema.esRetro || tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) Color.White else MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }
@@ -230,9 +282,21 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
     if (seleccion != null) {
         AlertDialog(
             onDismissRequest = { seleccionId = null },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
             containerColor = tema.superficie,
-            title = { Text(textoApp(R.string.competir_0570706989, "Detalle de competencia"), color = tema.texto, fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default) },
+            title = {
+                Text(
+                    if (tema.esTicket || tema.esPlano) textoApp(R.string.competir_0570706989, "Detalle de competencia").uppercase() else textoApp(R.string.competir_0570706989, "Detalle de competencia"),
+                    color = tema.texto,
+                    fontFamily = when {
+                        tema.esArcade -> FuenteArcade
+                        tema.esTicket -> FuenteTicket
+                        tema.esPlano -> FuentePlano
+                        else -> FontFamily.Default
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(fechaHistorial(seleccion.fechaEpochMillis), color = tema.texto)
@@ -243,15 +307,41 @@ fun HistorialCompetenciasScreen(historial: List<CompetenciaSimulada>, onEliminar
                 TextButton(onClick = {
                     seleccionId = null
                     onRepetir(seleccion.configuracion)
-                }) { Text(textoApp(R.string.competir_ef52166e7d, "Repetir"), color = tema.texto, fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default) }
+                }) {
+                    Text(
+                        if (tema.esTicket || tema.esPlano) textoApp(R.string.competir_ef52166e7d, "Repetir").uppercase() else textoApp(R.string.competir_ef52166e7d, "Repetir"),
+                        color = tema.texto,
+                        fontFamily = when {
+                            tema.esArcade -> FuenteArcade
+                            tema.esTicket -> FuenteTicket
+                            tema.esPlano -> FuentePlano
+                            else -> FontFamily.Default
+                        },
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             },
-            dismissButton = { TextButton(onClick = { seleccionId = null }) { Text(textoApp(R.string.competir_92eb39a140, "Cerrar"), color = tema.texto, fontFamily = if (tema.esArcade) FuenteArcade else FontFamily.Default) } },
+            dismissButton = {
+                TextButton(onClick = { seleccionId = null }) {
+                    Text(
+                        if (tema.esTicket || tema.esPlano) textoApp(R.string.competir_92eb39a140, "Cerrar").uppercase() else textoApp(R.string.competir_92eb39a140, "Cerrar"),
+                        color = tema.texto,
+                        fontFamily = when {
+                            tema.esArcade -> FuenteArcade
+                            tema.esTicket -> FuenteTicket
+                            tema.esPlano -> FuentePlano
+                            else -> FontFamily.Default
+                        },
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
         )
     }
     if (eliminarId != null) {
         AlertDialog(
             onDismissRequest = { eliminarId = null },
-            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 28.dp),
+            shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 14.dp else 28.dp),
             containerColor = tema.superficie,
             title = { Text(textoApp(R.string.competir_e5a7dc1c2a, "Eliminar competencia"), color = tema.texto) },
             text = { Text(textoApp(R.string.competir_8ac1088317, "¿Eliminar esta competencia del historial?"), color = tema.texto) },

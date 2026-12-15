@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -61,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextStyle
@@ -79,8 +82,24 @@ import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
 import org.example.project.platform.fechaHistorial
 import org.example.project.theme.FuenteArcade
+import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
+import org.example.project.theme.FuentePlano
+import org.example.project.ui.plano.CotaSeccionPlano
+import org.example.project.ui.plano.PlanoBotonAccion
+import org.example.project.ui.plano.PlanoBotonHerramienta
+import org.example.project.ui.plano.PlanoSelloCategoria
+import org.example.project.ui.plano.colorearScramblePlano
+import org.example.project.ui.plano.marcoCrucePlano
+import org.example.project.ui.plano.placaChaflanPlano
+import org.example.project.ui.plano.planoAmarillo
+import org.example.project.ui.plano.planoBorde
+import org.example.project.ui.plano.planoCapaFondo
+import org.example.project.ui.plano.planoCian
+import org.example.project.ui.plano.planoCoral
+import org.example.project.ui.plano.planoHeroFondo
+import org.example.project.ui.plano.planoSuperficieProfunda
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.estiloCronometro
 import org.example.project.theme.colorMasDos
@@ -136,6 +155,21 @@ import org.example.project.ui.terminal.colorearScrambleOneDark
 import org.example.project.ui.terminal.terminalDivisorSuave
 import org.example.project.ui.terminal.terminalElevado
 import org.example.project.ui.terminal.terminalOro
+import org.example.project.ui.ticket.TicketBotonAccion
+import org.example.project.ui.ticket.TicketBotonIcono
+import org.example.project.ui.ticket.TicketDivisorPunteado
+import org.example.project.ui.ticket.TicketSelloGomaCircular
+import org.example.project.ui.ticket.colorearScrambleTicket
+import org.example.project.ui.ticket.crearPathBoletoPerforadoHorizontal
+import org.example.project.ui.ticket.crearPathTiraRifaHorizontal
+import org.example.project.ui.ticket.reciboDentadoDoble
+import org.example.project.ui.ticket.ticketBorde
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketHeroIndigo
+import org.example.project.ui.ticket.ticketOro
+import org.example.project.ui.ticket.ticketSombra
+import org.example.project.ui.ticket.ticketTeal
+import org.example.project.ui.ticket.ticketTextoContraste
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -155,7 +189,7 @@ fun TiempoDetalleSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = tema.fondo,
         contentColor = tema.texto,
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esDiario) 12.dp else 26.dp),
+        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 8.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 16.dp else 26.dp),
         dragHandle = {
             if (tema.esTerminal || tema.esArcade) {
                 Box(
@@ -176,7 +210,7 @@ fun TiempoDetalleSheet(
                 DiarioDragHandle()
             } else {
                 BottomSheetDefaults.DragHandle(
-                    color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else tema.textoSecundario.copy(alpha = 0.35f),
+                    color = if (retro) tema.bordeBrutal.copy(alpha = 0.45f) else if (tema.esPlano) tema.planoBorde.copy(alpha = 0.65f) else if (tema.esTicket) tema.ticketBorde.copy(alpha = 0.65f) else tema.textoSecundario.copy(alpha = 0.35f),
                 )
             }
         },
@@ -479,6 +513,35 @@ fun TiempoDetalleContent(
             onAplicarPenalizacion = onAplicarPenalizacion,
             onEliminar = onEliminar,
             onCerrar = onCerrar,
+            soloLectura = soloLectura,
+            modifier = modifier,
+        )
+        return
+    }
+
+    if (tema.esTicket) {
+        TiempoDetalleTicket(
+            tiempo = tiempo,
+            categoria = categoria,
+            compartir = compartir,
+            compartiendo = compartiendo,
+            onAplicarPenalizacion = onAplicarPenalizacion,
+            onEliminar = onEliminar,
+            onCerrar = onCerrar,
+            soloLectura = soloLectura,
+            modifier = modifier,
+        )
+        return
+    }
+
+    if (tema.esPlano) {
+        TiempoDetallePlano(
+            tiempo = tiempo,
+            categoria = categoria,
+            compartir = compartir,
+            compartiendo = compartiendo,
+            onAplicarPenalizacion = onAplicarPenalizacion,
+            onEliminar = onEliminar,
             soloLectura = soloLectura,
             modifier = modifier,
         )
@@ -1465,6 +1528,412 @@ private fun TiempoDetalleArcade(
                 onClick = onEliminar,
                 containerColor = tema.arcadeRojo,
                 textColor = tema.arcadeTextoContraste(tema.arcadeRojo),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun TiempoDetalleTicket(
+    tiempo: Tiempo,
+    categoria: String,
+    compartir: () -> Unit,
+    compartiendo: Boolean,
+    onAplicarPenalizacion: (PenalizacionTiempo) -> Unit,
+    onEliminar: () -> Unit,
+    onCerrar: (() -> Unit)?,
+    soloLectura: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val categoriaVisible = tiempo.categoria?.ifBlank { categoria } ?: categoria
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TicketBotonIcono(
+                icon = AppIcons.Share,
+                contentDescription = textoApp(R.string.practica_compartir_fba5b, "Compartir"),
+                containerColor = tema.ticketTeal,
+                tint = tema.ticketTextoContraste(tema.ticketTeal),
+                enabled = !compartiendo,
+                onClick = compartir,
+            )
+            if (onCerrar != null) {
+                Spacer(Modifier.width(8.dp))
+                TicketBotonIcono(
+                    icon = AppIcons.Close,
+                    contentDescription = textoApp(R.string.base_92eb39a140, "Cerrar"),
+                    containerColor = tema.superficie,
+                    tint = tema.texto,
+                    onClick = onCerrar,
+                )
+            }
+        }
+
+        // Tarjeta hero bicolor de pase de abordar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val path = crearPathBoletoPerforadoHorizontal(
+                        size = size,
+                        radiusPx = 14.dp.toPx(),
+                        notchPx = 6.5.dp.toPx(),
+                        notchRatioY = 0.5f,
+                    )
+                    translate(left = 1.5.dp.toPx(), top = 3.dp.toPx()) {
+                        drawPath(path, tema.ticketSombra)
+                    }
+                    drawPath(path, tema.ticketHeroIndigo)
+                    drawPath(path, tema.ticketBorde, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx()))
+                }
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val colorValor = when (tiempo.penalizacion) {
+                    PenalizacionTiempo.DNF -> Color(0xFFFF758F)
+                    PenalizacionTiempo.MAS_DOS -> Color(0xFFFDE68A)
+                    PenalizacionTiempo.NINGUNA -> Color.White
+                }
+                Text(
+                    text = tiempo.texto(largo = true),
+                    style = TextStyle(
+                        fontFamily = mono,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = colorValor,
+                    maxLines = 1,
+                )
+                Text(
+                    text = fechaHistorial(tiempo.fechaEpochMillis),
+                    fontFamily = mono,
+                    fontSize = 12.5.sp,
+                    color = Color.White.copy(alpha = 0.78f),
+                )
+            }
+            TicketSelloGomaCircular(
+                texto = categoriaVisible,
+                colorTinta = Color(0xFFFF758F),
+                rotacionGrados = -8f,
+            )
+        }
+
+        if (!soloLectura) {
+            val opciones = listOf(
+                PenalizacionTiempo.NINGUNA to textoApp(R.string.practica_opcion_normal, "Normal"),
+                PenalizacionTiempo.MAS_DOS to "+2",
+                PenalizacionTiempo.DNF to "DNF",
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .drawBehind {
+                        val td = 4.dp.toPx()
+                        val nr = 3.5.dp.toPx()
+                        val path = crearPathTiraRifaHorizontal(
+                            size = size,
+                            teethPerSide = 4,
+                            toothDepthPx = td,
+                            segmentos = opciones.size,
+                            notchRadiusPx = nr,
+                        )
+                        translate(left = 1.dp.toPx(), top = 2.5.dp.toPx()) {
+                            drawPath(path, tema.ticketSombra)
+                        }
+                        val innerW = (size.width - td * 2f).coerceAtLeast(1f)
+                        val slotW = innerW / opciones.size
+                        clipPath(path) {
+                            drawRect(color = tema.superficie, topLeft = Offset.Zero, size = size)
+                            opciones.forEachIndexed { idx, (pen, _) ->
+                                if (tiempo.penalizacion == pen) {
+                                    val c = when (pen) {
+                                        PenalizacionTiempo.NINGUNA -> tema.ticketTeal
+                                        PenalizacionTiempo.MAS_DOS -> tema.ticketOro
+                                        PenalizacionTiempo.DNF -> tema.ticketCoral
+                                    }
+                                    val left = if (idx == 0) 0f else td + slotW * idx
+                                    val right = if (idx == opciones.lastIndex) size.width else td + slotW * (idx + 1)
+                                    drawRect(color = c, topLeft = Offset(left, 0f), size = androidx.compose.ui.geometry.Size(right - left, size.height))
+                                }
+                            }
+                        }
+                        drawPath(path, tema.ticketBorde, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1.dp.toPx()))
+                    }
+                    .padding(horizontal = 4.dp),
+            ) {
+                Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    opciones.forEach { (pen, label) ->
+                        val activo = tiempo.penalizacion == pen
+                        val colorFondoActivo = when (pen) {
+                            PenalizacionTiempo.NINGUNA -> tema.ticketTeal
+                            PenalizacionTiempo.MAS_DOS -> tema.ticketOro
+                            PenalizacionTiempo.DNF -> tema.ticketCoral
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(enabled = !tiempo.esDnfDeInspeccion) { onAplicarPenalizacion(pen) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label.uppercase(),
+                                fontFamily = FuenteTicket,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                letterSpacing = 0.6.sp,
+                                color = if (activo) tema.ticketTextoContraste(colorFondoActivo) else tema.texto,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (tiempo.scramble.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .reciboDentadoDoble(
+                        fondo = tema.superficie,
+                        borde = tema.ticketBorde,
+                        sombra = tema.ticketSombra,
+                        franjaSuperior = tema.ticketTeal,
+                    )
+                    .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = colorearScrambleTicket(tiempo.scramble, tema),
+                        fontFamily = mono,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 20.sp,
+                    )
+                }
+                TicketDivisorPunteado()
+                ScrambleDiagramaCanvas(
+                    scramble = tiempo.scramble,
+                    categoria = categoriaVisible,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp),
+                )
+            }
+        }
+
+        if (!soloLectura) {
+            TicketBotonAccion(
+                texto = textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"),
+                onClick = onEliminar,
+                containerColor = tema.ticketCoral,
+                contentColor = tema.ticketTextoContraste(tema.ticketCoral),
+                icono = AppIcons.Trash,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun TiempoDetallePlano(
+    tiempo: Tiempo,
+    categoria: String,
+    compartir: () -> Unit,
+    compartiendo: Boolean,
+    onAplicarPenalizacion: (PenalizacionTiempo) -> Unit,
+    onEliminar: () -> Unit,
+    soloLectura: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tema = LocalTemaApp.current
+    val mono = LocalMonoFont.current
+    val esDnf = tiempo.penalizacion == PenalizacionTiempo.DNF
+    val esMasDos = tiempo.penalizacion == PenalizacionTiempo.MAS_DOS
+    val colorAcento = when {
+        esDnf -> tema.planoCoral
+        esMasDos -> tema.planoAmarillo
+        else -> tema.planoCian
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            PlanoSelloCategoria(texto = categoria, colorAcento = tema.planoCian)
+            PlanoBotonHerramienta(
+                icon = AppIcons.Share,
+                contentDescription = textoApp(R.string.practica_compartir_fba5b, "Compartir"),
+                colorAcento = tema.planoCian,
+                enabled = !compartiendo,
+                onClick = compartir,
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .marcoCrucePlano(
+                    fondo = tema.superficie,
+                    borde = tema.planoBorde,
+                    colorEscuadra = colorAcento,
+                    overshoot = 7.dp,
+                    largoEscuadra = 14.dp,
+                    grosorBorde = 1.4.dp,
+                )
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = tiempo.texto(largo = true),
+                style = TextStyle(
+                    fontFamily = FuentePlano,
+                    fontSize = 44.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = when {
+                    esDnf -> tema.colorPeligro
+                    esMasDos -> tema.colorMasDos
+                    else -> tema.texto
+                },
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = fechaHistorial(tiempo.fechaEpochMillis),
+                fontFamily = mono,
+                fontSize = 13.sp,
+                color = tema.textoSecundario,
+            )
+        }
+
+        if (!soloLectura) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    PenalizacionTiempo.NINGUNA to "OK",
+                    PenalizacionTiempo.MAS_DOS to "+2",
+                    PenalizacionTiempo.DNF to "DNF",
+                ).forEach { (pen, label) ->
+                    val activo = tiempo.penalizacion == pen
+                    val c = when (pen) {
+                        PenalizacionTiempo.DNF -> tema.planoCoral
+                        PenalizacionTiempo.MAS_DOS -> tema.planoAmarillo
+                        PenalizacionTiempo.NINGUNA -> tema.planoCian
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .placaChaflanPlano(
+                                fondo = if (activo) tema.planoHeroFondo else tema.planoCapaFondo(c),
+                                borde = if (activo) c else tema.planoBorde,
+                                chaflan = 6.dp,
+                                grosorBorde = if (activo) 1.6.dp else 1.2.dp,
+                            )
+                            .selectable(
+                                selected = activo,
+                                role = Role.RadioButton,
+                                enabled = !tiempo.esDnfDeInspeccion,
+                                onClick = { onAplicarPenalizacion(pen) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = FuentePlano,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = if (activo) Color.White else c,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (tiempo.scramble.isNotEmpty()) {
+            CotaSeccionPlano(
+                titulo = textoApp(R.string.practica_scramble_8a789, "Scramble"),
+                colorAcento = tema.planoCian,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .marcoCrucePlano(
+                        fondo = tema.planoSuperficieProfunda,
+                        borde = tema.planoBorde,
+                        colorEscuadra = tema.planoCian,
+                        overshoot = 6.dp,
+                        largoEscuadra = 12.dp,
+                        grosorBorde = 1.2.dp,
+                    )
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = colorearScramblePlano(tiempo.scramble, tema),
+                        fontFamily = mono,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            ScrambleDiagramaCanvas(
+                scramble = tiempo.scramble,
+                categoria = categoria,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(190.dp)
+                    .padding(8.dp),
+            )
+        }
+
+        if (!soloLectura) {
+            PlanoBotonAccion(
+                texto = textoApp(R.string.practica_eliminar_tiempo_b9cf2, "Eliminar tiempo"),
+                onClick = onEliminar,
+                containerColor = tema.planoCoral,
+                textColor = Color.White,
+                icono = AppIcons.Trash,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.height(12.dp))

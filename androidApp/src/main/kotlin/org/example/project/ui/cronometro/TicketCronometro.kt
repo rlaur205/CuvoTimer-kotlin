@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +36,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,13 +46,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -78,20 +86,22 @@ import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.colorMasDos
 import org.example.project.ui.components.MotionSpecs
+import org.example.project.ui.components.tactilePressScale
 import org.example.project.ui.icons.AppIcons
 import org.example.project.ui.ticket.TicketBarcodeDecorativo
-import org.example.project.ui.ticket.TicketBotonBoletoCine
 import org.example.project.ui.ticket.colorearScrambleTicket
+import org.example.project.ui.ticket.crearPathBoletoDentado
 import org.example.project.ui.ticket.crearPathBoletoPerforadoHorizontal
+import org.example.project.ui.ticket.crearPathTiraRifaHorizontal
 import org.example.project.ui.ticket.fondoTicket
-import org.example.project.ui.ticket.tarjetaBoletoCine
-import org.example.project.ui.ticket.tarjetaBoletoDosPartes
+import org.example.project.ui.ticket.reciboDentadoDoble
+import org.example.project.ui.ticket.tarjetaBoletoDentado
 import org.example.project.ui.ticket.tarjetaBoletoPerforado
 import org.example.project.ui.ticket.ticketBorde
-import org.example.project.ui.ticket.ticketFucsia
-import org.example.project.ui.ticket.ticketFucsiaFondo
+import org.example.project.ui.ticket.ticketCoral
+import org.example.project.ui.ticket.ticketCoralFondo
+import org.example.project.ui.ticket.ticketHeroIndigo
 import org.example.project.ui.ticket.ticketIndigo
-import org.example.project.ui.ticket.ticketNaranja
 import org.example.project.ui.ticket.ticketOro
 import org.example.project.ui.ticket.ticketOroFondo
 import org.example.project.ui.ticket.ticketSombra
@@ -100,15 +110,16 @@ import org.example.project.ui.ticket.ticketTeal
 import org.example.project.ui.ticket.ticketTealFondo
 import org.example.project.ui.ticket.ticketTextoContraste
 import org.example.project.ui.ticket.ticketVioleta
+import org.example.project.ui.ticket.ticketNaranja
 import org.example.project.viewmodel.EstadoScramble
 import org.example.project.viewmodel.RubikUiState
 
 /**
- * Cronómetro en diseño Ticket (Pase / Boleto Coleccionable):
- * - Cabecera con talón de categoría en boleto de cine + 3 sellos de entrada.
- * - Mezcla en pase perforado horizontal de dos partes (talón índigo + cuerpo nítido).
- * - Tira de 5 talones de cine (arriba si mostrarScramble == false, abajo si == true).
- * - Marcador inferior en pase perforado con talón desglosable para Mo3/Ao5/Ao12/Ao50.
+ * Cronómetro en diseño Ticket (Artefactos físicos de taquilla, sin parecido a Arcade):
+ * - Cabecera unificada en boleto de control (talón coral + título + tira perforada de 3 cupones).
+ * - Tira continua de rifa con extremos rasgados en zigzag para los 5 últimos tiempos.
+ * - Hoja física de papel perforado (tractor-feed holes laterales) en el centro.
+ * - Recibo térmico 2×2 itemizado con borde inferior dentado y talón desplegable.
  */
 @Composable
 internal fun TicketCronometro(
@@ -154,6 +165,54 @@ internal fun TicketCronometro(
         val resumenDesplazable = cronometroEnDosColumnas() || maxHeight < 560.dp
         val altoResumen = maxHeight * if (resumenDesplazable) .30f else .42f
 
+        // Hoja física perforada (tractor-feed) dibujada DETRÁS de TimerArea para nunca tapar los dígitos
+        val slotRect = ticketSlotRect
+        if (slotRect != null && slotRect.width > 0f && slotRect.height > 0f && chromeAlpha > 0.02f) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = chromeAlpha },
+            ) {
+                translate(left = slotRect.left, top = slotRect.top) {
+                    val slotSize = Size(slotRect.width, slotRect.height)
+                    val paperPath = crearPathBoletoPerforadoHorizontal(
+                        size = slotSize,
+                        radiusPx = 14.dp.toPx(),
+                        notchPx = 7.dp.toPx(),
+                        notchRatioY = 0f,
+                    )
+                    translate(left = 1.5.dp.toPx(), top = 3.dp.toPx()) {
+                        drawPath(paperPath, tema.ticketSombra)
+                    }
+                    drawPath(paperPath, tema.superficie)
+                    drawPath(
+                        paperPath,
+                        tema.ticketBorde.copy(alpha = 0.60f),
+                        style = Stroke(width = 1.1.dp.toPx()),
+                    )
+
+                    val marginX = 20.dp.toPx()
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()), 0f)
+                    val lineC = tema.ticketBorde.copy(alpha = 0.25f)
+                    drawLine(lineC, Offset(marginX, 12.dp.toPx()), Offset(marginX, slotSize.height - 12.dp.toPx()), 1.dp.toPx(), pathEffect = dash)
+                    drawLine(lineC, Offset(slotSize.width - marginX, 12.dp.toPx()), Offset(slotSize.width - marginX, slotSize.height - 12.dp.toPx()), 1.dp.toPx(), pathEffect = dash)
+
+                    val holeR = 2.6.dp.toPx()
+                    val holeStep = 20.dp.toPx()
+                    val holeFill = tema.fondo
+                    val holeStroke = tema.ticketBorde.copy(alpha = 0.55f)
+                    var hy = 18.dp.toPx()
+                    while (hy <= slotSize.height - 18.dp.toPx()) {
+                        drawCircle(holeFill, radius = holeR, center = Offset(10.dp.toPx(), hy))
+                        drawCircle(holeStroke, radius = holeR, center = Offset(10.dp.toPx(), hy), style = Stroke(0.9.dp.toPx()))
+                        drawCircle(holeFill, radius = holeR, center = Offset(slotSize.width - 10.dp.toPx(), hy))
+                        drawCircle(holeStroke, radius = holeR, center = Offset(slotSize.width - 10.dp.toPx(), hy), style = Stroke(0.9.dp.toPx()))
+                        hy += holeStep
+                    }
+                }
+            }
+        }
+
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
@@ -182,90 +241,149 @@ internal fun TicketCronometro(
                 .fillMaxSize()
                 .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier),
         ) {
+            // Cabecera en silueta real de boleto: talón Coral con muescas + cuerpo + 3 cupones con borde derecho dentado
             val topBlocker = remember { MutableInteractionSource() }
+            val ultimoId = sesion.tiempos.lastOrNull()?.id
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)
+                    .height(50.dp)
                     .graphicsLayer { alpha = chromeAlpha }
                     .then(
                         if (!enCurso) Modifier.clickable(interactionSource = topBlocker, indication = null, onClick = {})
                         else Modifier,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .tarjetaBoletoCine(
-                                fondo = tema.ticketNaranja,
-                                borde = tema.ticketBorde,
-                                sombra = tema.ticketSombra,
-                                muesca = 4.5.dp,
-                                grosorBorde = 1.dp,
-                                offsetSombraX = 1.5.dp,
-                                offsetSombraY = 2.5.dp,
-                                mostrarPerforacionPunto = tema.ticketTextoContraste(tema.ticketNaranja).copy(alpha = 0.45f),
+                    )
+                    .drawBehind {
+                        val w = size.width
+                        val h = size.height
+                        val cr = 10.dp.toPx()
+                        val nr = 4.dp.toPx()
+                        val td = 4.5.dp.toPx()
+                        val teeth = 4
+                        val stepY = h / teeth
+                        val leftStubX = 66.dp.toPx().coerceAtMost(w * 0.25f)
+                        val rightStripX = (w - td - 126.dp.toPx()).coerceAtLeast(leftStubX + 40.dp.toPx())
+
+                        val path = Path().apply {
+                            moveTo(cr, 0f)
+                            lineTo(leftStubX - nr, 0f)
+                            arcTo(Rect(leftStubX - nr, -nr, leftStubX + nr, nr), 180f, -180f, false)
+                            lineTo(rightStripX - nr, 0f)
+                            arcTo(Rect(rightStripX - nr, -nr, rightStripX + nr, nr), 180f, -180f, false)
+                            lineTo(w - td, 0f)
+                            for (i in 0 until teeth) {
+                                lineTo(w, (i + 0.5f) * stepY)
+                                lineTo(w - td, (i + 1) * stepY)
+                            }
+                            lineTo(rightStripX + nr, h)
+                            arcTo(Rect(rightStripX - nr, h - nr, rightStripX + nr, h + nr), 0f, -180f, false)
+                            lineTo(leftStubX + nr, h)
+                            arcTo(Rect(leftStubX - nr, h - nr, leftStubX + nr, h + nr), 0f, -180f, false)
+                            lineTo(cr, h)
+                            quadraticTo(0f, h, 0f, h - cr)
+                            lineTo(0f, cr)
+                            quadraticTo(0f, 0f, cr, 0f)
+                            close()
+                        }
+
+                        translate(left = 1.5.dp.toPx(), top = 2.5.dp.toPx()) {
+                            drawPath(path, tema.ticketSombra)
+                        }
+                        clipPath(path) {
+                            drawRect(color = tema.ticketCoral, topLeft = Offset.Zero, size = Size(leftStubX, h))
+                            drawRect(color = tema.superficie, topLeft = Offset(leftStubX, 0f), size = Size(rightStripX - leftStubX, h))
+                            drawRect(color = tema.ticketTalon, topLeft = Offset(rightStripX, 0f), size = Size(w - rightStripX, h))
+                            // Pequeño agujero físico de perforación en el talón izquierdo
+                            drawCircle(
+                                color = tema.fondo.copy(alpha = 0.85f),
+                                radius = 2.2.dp.toPx(),
+                                center = Offset(8.dp.toPx(), h / 2f),
                             )
-                            .padding(start = 11.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
-                    ) {
-                        Text(
-                            text = sesion.categoria.uppercase(),
-                            fontFamily = FuenteTicket,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            letterSpacing = 0.8.sp,
-                            color = tema.ticketTextoContraste(tema.ticketNaranja),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
+                        }
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.5.dp.toPx()), 0f)
+                        drawLine(
+                            color = tema.ticketBorde.copy(alpha = 0.65f),
+                            start = Offset(leftStubX, nr + 2.dp.toPx()),
+                            end = Offset(leftStubX, h - nr - 2.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect = dash,
                         )
-                    }
+                        drawLine(
+                            color = tema.ticketBorde.copy(alpha = 0.65f),
+                            start = Offset(rightStripX, nr + 2.dp.toPx()),
+                            end = Offset(rightStripX, h - nr - 2.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect = dash,
+                        )
+                        drawPath(path, tema.ticketBorde, style = Stroke(width = 1.15.dp.toPx()))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Talón izquierdo Coral con categoría
+                Box(
+                    modifier = Modifier
+                        .width(66.dp)
+                        .fillMaxHeight()
+                        .padding(start = 10.dp, end = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
-                        text = sesion.nombre,
+                        text = sesion.categoria.uppercase(),
                         fontFamily = FuenteTicket,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        letterSpacing = 0.4.sp,
-                        color = tema.texto,
+                        fontSize = 15.5.sp,
+                        letterSpacing = 0.8.sp,
+                        color = tema.ticketTextoContraste(tema.ticketCoral),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
                     )
                 }
 
+                // Nombre de sesión al centro
+                Text(
+                    text = sesion.nombre,
+                    fontFamily = FuenteTicket,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    letterSpacing = 0.4.sp,
+                    color = tema.texto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                )
+
+                // Tira de 3 cupones perforados a la derecha hasta el borde dentado
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(end = 4.5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TicketBotonBoletoCine(
+                    CuponAccionHeader(
                         icon = AppIcons.Trophy,
                         contentDescription = textoApp(R.string.practica_competir_42506, "Competir"),
-                        colorFondo = tema.ticketOro,
-                        colorIcono = tema.ticketTextoContraste(tema.ticketOro),
+                        tint = tema.ticketOro,
                         enabled = !enCurso,
                         onClick = onCompetencia,
                     )
-                    val ultimoId = sesion.tiempos.lastOrNull()?.id
-                    TicketBotonBoletoCine(
+                    DivisorPunteadoCupon()
+                    CuponAccionHeader(
                         icon = AppIcons.Trash,
                         contentDescription = textoApp(R.string.practica_eliminar_ultimo_tiempo_fcddd, "Eliminar último tiempo"),
-                        colorFondo = tema.ticketFucsia,
-                        colorIcono = tema.ticketTextoContraste(tema.ticketFucsia),
+                        tint = tema.ticketCoral,
                         enabled = ultimoId != null && !enCurso,
                         onClick = { if (ultimoId != null) borrarId = ultimoId },
                     )
+                    DivisorPunteadoCupon()
                     DiagramaAnclado(state, scrambleListo && !enCurso) { abrir ->
-                        TicketBotonBoletoCine(
+                        CuponAccionHeader(
                             icon = AppIcons.CubeDiagram,
                             contentDescription = textoApp(R.string.practica_ver_diagrama_f8752, "Ver diagrama"),
-                            colorFondo = tema.ticketIndigo,
-                            colorIcono = tema.ticketTextoContraste(tema.ticketIndigo),
+                            tint = tema.ticketIndigo,
                             enabled = scrambleListo && !enCurso,
                             onClick = abrir,
                         )
@@ -275,107 +393,82 @@ internal fun TicketCronometro(
 
             if (ajustes.mostrarScramble) {
                 val scrambleBlocker = remember { MutableInteractionSource() }
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 14.dp)
                         .padding(top = 6.dp)
-                        .height(IntrinsicSize.Min)
                         .graphicsLayer { alpha = chromeAlpha }
                         .then(
                             if (!enCurso) Modifier.clickable(interactionSource = scrambleBlocker, indication = null, onClick = {})
                             else Modifier,
                         )
-                        .tarjetaBoletoDosPartes(
-                            colorTalon = tema.ticketIndigo,
-                            colorCuerpo = tema.superficie,
-                            colorBorde = tema.ticketBorde,
-                            colorSombra = tema.ticketSombra,
-                            ratioTalon = 0.09f,
-                            radio = 12.dp,
-                            muesca = 5.dp,
-                            grosorBorde = 1.2.dp,
-                            offsetSombraX = 1.5.dp,
-                            offsetSombraY = 3.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.09f)
-                            .fillMaxHeight()
-                            .padding(vertical = 12.dp, horizontal = 7.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TicketBarcodeDecorativo(
-                            color = tema.ticketTextoContraste(tema.ticketIndigo).copy(alpha = 0.85f),
-                            vertical = true,
-                            modifier = Modifier
-                                .width(10.dp)
-                                .height(36.dp),
+                        .reciboDentadoDoble(
+                            fondo = tema.superficie,
+                            borde = tema.ticketBorde,
+                            sombra = tema.ticketSombra,
+                            dientes = 22,
+                            altoDiente = 4.dp,
+                            franjaSuperior = tema.ticketIndigo,
+                            grosorBorde = 1.1.dp,
                         )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        when (state.estadoScramble) {
-                            EstadoScramble.LISTO -> {
-                                val scrollScramble = rememberScrollState()
-                                SelectionContainer(
-                                    Modifier
-                                        .heightIn(max = if (esMezclaLarga) 128.dp else 110.dp)
-                                        .verticalScroll(scrollScramble),
-                                ) {
-                                    Text(
-                                        text = colorearScrambleTicket(state.scrambleActual, tema),
-                                        textAlign = TextAlign.Center,
-                                        style = ajustes.fuenteScramble.textStyle(
-                                            sizeSp = tamanoScrambleSp,
-                                            weightOverride = FontWeight.Bold,
-                                            monoFontOverride = mono,
-                                        ).copy(lineHeight = (tamanoScrambleSp * 1.38f).sp),
-                                    )
-                                }
-                            }
-                            EstadoScramble.ERROR -> Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (state.estadoScramble) {
+                        EstadoScramble.LISTO -> {
+                            val scrollScramble = rememberScrollState()
+                            SelectionContainer(
+                                Modifier
+                                    .heightIn(max = if (esMezclaLarga) 124.dp else 106.dp)
+                                    .verticalScroll(scrollScramble),
                             ) {
                                 Text(
-                                    text = textoApp(R.string.practica_no_se_pudo_generar_la_mezcla_92453, "No se pudo generar la mezcla."),
-                                    fontFamily = mono,
-                                    fontSize = 12.sp,
-                                    color = tema.colorPeligro,
+                                    text = colorearScrambleTicket(state.scrambleActual, tema),
+                                    textAlign = TextAlign.Center,
+                                    style = ajustes.fuenteScramble.textStyle(
+                                        sizeSp = tamanoScrambleSp,
+                                        weightOverride = FontWeight.Bold,
+                                        monoFontOverride = mono,
+                                    ).copy(lineHeight = (tamanoScrambleSp * 1.38f).sp),
                                 )
-                                TextButton(onClick = onNuevoScramble) {
-                                    Text(
-                                        text = textoApp(R.string.practica_reintentar_17965, "Reintentar").uppercase(),
-                                        fontFamily = FuenteTicket,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = tema.ticketIndigo,
-                                    )
-                                }
                             }
-                            EstadoScramble.PREPARANDO -> Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
+                        }
+                        EstadoScramble.ERROR -> Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = textoApp(R.string.practica_no_se_pudo_generar_la_mezcla_92453, "No se pudo generar la mezcla."),
+                                fontFamily = mono,
+                                fontSize = 12.sp,
+                                color = tema.colorPeligro,
+                            )
+                            TextButton(onClick = onNuevoScramble) {
+                                Text(
+                                    text = textoApp(R.string.practica_reintentar_17965, "Reintentar").uppercase(),
+                                    fontFamily = FuenteTicket,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = tema.ticketIndigo,
                                 )
-                                Text(
-                                    text = textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"),
-                                    fontFamily = mono,
-                                    fontSize = 12.sp,
-                                    color = tema.textoSecundario,
-                                )
                             }
+                        }
+                        EstadoScramble.PREPARANDO -> Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = tema.ticketIndigo,
+                            )
+                            Text(
+                                text = textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"),
+                                fontFamily = mono,
+                                fontSize = 12.sp,
+                                color = tema.textoSecundario,
+                            )
                         }
                     }
                 }
@@ -383,20 +476,20 @@ internal fun TicketCronometro(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 12.dp)
+                        .padding(horizontal = 14.dp)
+                        .padding(top = 10.dp)
                         .graphicsLayer { alpha = chromeAlpha },
                 ) {
-                    RecientesTicketTalones(state = state, mejorId = mejorId)
+                    TiraRifaRecientesTicket(state = state, mejorId = mejorId)
                 }
             }
 
-            // Escenario central del cronómetro con contorno sutil de pase perforado
+            // Escenario central: mide su rectángulo y dibuja solo el barcode abajo (el papel va detrás de TimerArea)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .onGloballyPositioned { coords ->
                         val rect = coords.boundsInParent()
                         val rootOffset = coords.positionInRoot()
@@ -408,42 +501,26 @@ internal fun TicketCronometro(
                             right = localLeft + rect.width,
                             bottom = localTop + rect.height,
                         )
-                    }
-                    .drawBehind {
-                        if (chromeAlpha <= 0.02f) return@drawBehind
-                        val strokeColor = tema.ticketBorde.copy(alpha = 0.36f * chromeAlpha)
-                        val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()), 0f)
-                        val path = crearPathBoletoPerforadoHorizontal(
-                            size = size,
-                            radiusPx = 16.dp.toPx(),
-                            notchPx = 8.dp.toPx(),
-                            notchRatioY = 0.5f,
-                        )
-                        drawPath(
-                            path = path,
-                            color = strokeColor,
-                            style = Stroke(width = 1.1.dp.toPx(), pathEffect = dash),
-                        )
                     },
             ) {
                 if (chromeAlpha > 0.05f) {
                     TicketBarcodeDecorativo(
-                        color = tema.ticketBorde.copy(alpha = 0.24f * chromeAlpha),
+                        color = tema.ticketBorde.copy(alpha = 0.34f * chromeAlpha),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 14.dp)
-                            .width(96.dp)
+                            .width(104.dp)
                             .height(10.dp),
                     )
                 }
             }
 
-            // Bloque inferior: 5 talones recientes (si scramble activo) + pase perforado de estadísticas
+            // Bloque inferior: tira de rifa (si scramble activo) + recibo térmico 2×2 itemizado
             val bottomBlocker = remember { MutableInteractionSource() }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 14.dp)
                     .padding(bottom = 10.dp)
                     .graphicsLayer { alpha = chromeAlpha }
                     .then(
@@ -453,7 +530,7 @@ internal fun TicketCronometro(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (ajustes.mostrarScramble && sesion.tiempos.isNotEmpty()) {
-                    RecientesTicketTalones(state = state, mejorId = mejorId)
+                    TiraRifaRecientesTicket(state = state, mejorId = mejorId)
                 }
 
                 val contentCol: @Composable () -> Unit = {
@@ -463,66 +540,97 @@ internal fun TicketCronometro(
                     val mejor = remember(stats, mejorId) { stats.firstOrNull { it.id == mejorId }?.texto(largo = true) ?: "—" }
                     val peor = remember(stats, peorId) { stats.firstOrNull { it.id == peorId }?.texto(largo = true) ?: "—" }
 
+                    val heroBg = tema.ticketHeroIndigo
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .tarjetaBoletoPerforado(
-                                fondo = tema.superficie,
-                                borde = tema.ticketBorde,
-                                sombra = tema.ticketSombra,
-                                radio = 14.dp,
-                                muesca = 6.5.dp,
-                                ratioCorteY = if (expandido) 0.50f else 0f,
-                                mostrarPerforacion = expandido,
-                                colorPerforacion = tema.ticketBorde.copy(alpha = 0.6f),
-                                grosorBorde = 1.2.dp,
-                                offsetSombraX = 1.5.dp,
-                                offsetSombraY = 3.5.dp,
-                            )
+                            .drawBehind {
+                                val toothH = 4.5.dp.toPx()
+                                val nr = 6.dp.toPx()
+                                val path = crearPathBoletoDentado(
+                                    size = size,
+                                    radiusPx = 14.dp.toPx(),
+                                    teethCount = 22,
+                                    toothHeightPx = toothH,
+                                    sideNotchPx = nr,
+                                    sideNotchRatioY = if (expandido) 0.50f else 0f,
+                                )
+                                translate(left = 1.5.dp.toPx(), top = 3.dp.toPx()) {
+                                    drawPath(path, tema.ticketSombra)
+                                }
+                                if (expandido) {
+                                    val splitY = size.height * 0.50f
+                                    clipPath(path) {
+                                        drawRect(color = heroBg, topLeft = Offset.Zero, size = Size(size.width, splitY))
+                                        drawRect(color = tema.superficie, topLeft = Offset(0f, splitY), size = Size(size.width, size.height - splitY))
+                                    }
+                                    val dash = PathEffect.dashPathEffect(floatArrayOf(4.5.dp.toPx(), 3.5.dp.toPx()), 0f)
+                                    drawLine(
+                                        color = Color.White.copy(alpha = 0.50f),
+                                        start = Offset(nr + 3.dp.toPx(), splitY),
+                                        end = Offset(size.width - nr - 3.dp.toPx(), splitY),
+                                        strokeWidth = 1.dp.toPx(),
+                                        pathEffect = dash,
+                                    )
+                                } else {
+                                    drawPath(path, heroBg)
+                                }
+                                drawPath(path, tema.ticketBorde, style = Stroke(width = 1.15.dp.toPx()))
+                            }
                             .clickable(
                                 enabled = !enCurso,
                                 role = Role.Button,
                                 onClick = { expandido = !expandido },
                             )
-                            .animateContentSize(MotionSpecs.snappySpring())
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                            .animateContentSize(MotionSpecs.snappySpring()),
                     ) {
+                        // Fila 1 (2×4): Solves, Media, Mejor, Peor sobre fondo Índigo Real
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
+                                .height(IntrinsicSize.Min)
+                                .padding(
+                                    start = 8.dp,
+                                    end = 8.dp,
+                                    top = 10.dp,
+                                    bottom = if (expandido) 10.dp else 14.dp,
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SlotPaseTicket(
+                            SlotBoletoCronometro(
                                 titulo = textoApp(R.string.practica_solves_a3b22, "Solves"),
                                 valor = stats.size.toString(),
-                                colorAcento = tema.ticketOro,
+                                colorTitulo = Color(0xFFFDE68A),
+                                colorValor = Color.White,
                                 modifier = Modifier.weight(1f),
                             )
-                            DivisorVerticalTicket()
-                            SlotPaseTicket(
+                            DivisorVerticalBoleto(Color.White.copy(alpha = 0.22f))
+                            SlotBoletoCronometro(
                                 titulo = textoApp(R.string.practica_media_3b563, "Media"),
                                 valor = media,
-                                colorAcento = tema.ticketIndigo,
+                                colorTitulo = Color(0xFF93C5FD),
+                                colorValor = Color.White,
                                 modifier = Modifier.weight(1f),
                             )
-                            DivisorVerticalTicket()
-                            SlotPaseTicket(
+                            DivisorVerticalBoleto(Color.White.copy(alpha = 0.22f))
+                            SlotBoletoCronometro(
                                 titulo = textoApp(R.string.practica_mejor_d802d, "Mejor"),
                                 valor = mejor,
-                                colorAcento = tema.ticketTeal,
+                                colorTitulo = Color(0xFF6EE7B7),
+                                colorValor = Color(0xFF4ADE80),
                                 modifier = Modifier.weight(1f),
                             )
-                            DivisorVerticalTicket()
-                            SlotPaseTicket(
+                            DivisorVerticalBoleto(Color.White.copy(alpha = 0.22f))
+                            SlotBoletoCronometro(
                                 titulo = textoApp(R.string.practica_peor_ea991, "Peor"),
                                 valor = peor,
-                                colorAcento = tema.ticketFucsia,
+                                colorTitulo = Color(0xFFFDA4AF),
+                                colorValor = Color(0xFFFF758F),
                                 modifier = Modifier.weight(1f),
                             )
                         }
 
+                        // Fila 2 (2×4 expandida): MO3, AO5, AO12, AO50 sobre papel blanco/carbón
                         AnimatedVisibility(
                             visible = expandido,
                             enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.snappySpring()),
@@ -531,36 +639,43 @@ internal fun TicketCronometro(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(tema.ticketTalon.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                                    .padding(vertical = 6.dp)
-                                    .height(IntrinsicSize.Min),
+                                    .height(IntrinsicSize.Min)
+                                    .padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                SlotPaseTicket(
+                                val mo3Str = formatoPromedio(mo3(stats))
+                                val ao5Str = formatoPromedio(avg(stats, 5))
+                                val ao12Str = formatoPromedio(avg(stats, 12))
+                                val ao50Str = formatoPromedio(avg(stats, 50))
+                                SlotBoletoCronometro(
                                     titulo = "MO3",
-                                    valor = formatoPromedio(mo3(stats)),
-                                    colorAcento = tema.ticketVioleta,
+                                    valor = mo3Str,
+                                    colorTitulo = tema.ticketVioleta,
+                                    colorValor = if (mo3Str == "—") tema.textoTerciario else tema.texto,
                                     modifier = Modifier.weight(1f),
                                 )
-                                DivisorVerticalTicket()
-                                SlotPaseTicket(
+                                DivisorVerticalBoleto(tema.ticketBorde.copy(alpha = 0.30f))
+                                SlotBoletoCronometro(
                                     titulo = "AO5",
-                                    valor = formatoPromedio(avg(stats, 5)),
-                                    colorAcento = tema.ticketIndigo,
+                                    valor = ao5Str,
+                                    colorTitulo = tema.ticketIndigo,
+                                    colorValor = if (ao5Str == "—") tema.textoTerciario else tema.texto,
                                     modifier = Modifier.weight(1f),
                                 )
-                                DivisorVerticalTicket()
-                                SlotPaseTicket(
+                                DivisorVerticalBoleto(tema.ticketBorde.copy(alpha = 0.30f))
+                                SlotBoletoCronometro(
                                     titulo = "AO12",
-                                    valor = formatoPromedio(avg(stats, 12)),
-                                    colorAcento = tema.ticketNaranja,
+                                    valor = ao12Str,
+                                    colorTitulo = tema.ticketNaranja,
+                                    colorValor = if (ao12Str == "—") tema.textoTerciario else tema.texto,
                                     modifier = Modifier.weight(1f),
                                 )
-                                DivisorVerticalTicket()
-                                SlotPaseTicket(
+                                DivisorVerticalBoleto(tema.ticketBorde.copy(alpha = 0.30f))
+                                SlotBoletoCronometro(
                                     titulo = "AO50",
-                                    valor = formatoPromedio(avg(stats, 50)),
-                                    colorAcento = tema.ticketTeal,
+                                    valor = ao50Str,
+                                    colorTitulo = tema.ticketTeal,
+                                    colorValor = if (ao50Str == "—") tema.textoTerciario else tema.texto,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -635,117 +750,101 @@ internal fun TicketCronometro(
 }
 
 @Composable
-private fun DivisorVerticalTicket() {
+private fun DivisorPunteadoCupon() {
     val tema = LocalTemaApp.current
+    Canvas(
+        modifier = Modifier
+            .width(1.dp)
+            .fillMaxHeight()
+            .padding(vertical = 8.dp),
+    ) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.5.dp.toPx()), 0f)
+        drawLine(
+            color = tema.ticketBorde.copy(alpha = 0.55f),
+            start = Offset(0f, 0f),
+            end = Offset(0f, size.height),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = dash,
+        )
+    }
+}
+
+@Composable
+private fun CuponAccionHeader(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .width(42.dp)
+            .fillMaxHeight()
+            .tactilePressScale(0.90f, interactionSource)
+            .alpha(if (enabled) 1f else 0.35f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(19.dp),
+        )
+    }
+}
+
+@Composable
+private fun DivisorVerticalBoleto(color: Color) {
     Box(
         modifier = Modifier
             .width(1.dp)
             .fillMaxHeight()
             .padding(vertical = 4.dp)
-            .background(tema.ticketBorde.copy(alpha = 0.45f)),
+            .background(color),
     )
 }
 
 @Composable
-private fun RecientesTicketTalones(
-    state: RubikUiState,
-    mejorId: String?,
-) {
-    val tema = LocalTemaApp.current
-    val mono = FuenteMonoCuvo
-    val recientes = state.sesionActual.tiempos.takeLast(5)
-    val mejorRecienteId = remember(recientes) { mejorTiempo(recientes)?.id }
-    val peorRecienteId = remember(recientes) { peorTiempo(recientes)?.id }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        recientes.forEach { t ->
-            val esMejor = t.id == mejorRecienteId || t.id == mejorId
-            val esPeor = t.id == peorRecienteId && !esMejor
-            val colorBorde = when {
-                esMejor -> tema.ticketTeal
-                esPeor || t.penalizacion == PenalizacionTiempo.DNF -> tema.ticketFucsia
-                t.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
-                else -> tema.ticketBorde
-            }
-            val fondo = when {
-                esMejor -> tema.ticketTealFondo
-                esPeor || t.penalizacion == PenalizacionTiempo.DNF -> tema.ticketFucsiaFondo
-                t.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.ticketOroFondo
-                else -> tema.superficie
-            }
-            val colorTexto = when {
-                esMejor -> tema.ticketTeal
-                esPeor || t.penalizacion == PenalizacionTiempo.DNF -> tema.ticketFucsia
-                t.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
-                else -> tema.texto
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .tarjetaBoletoCine(
-                        fondo = fondo,
-                        borde = colorBorde,
-                        sombra = tema.ticketSombra,
-                        muesca = 4.5.dp,
-                        grosorBorde = 1.2.dp,
-                        offsetSombraX = 1.dp,
-                        offsetSombraY = 2.dp,
-                    )
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = t.texto(largo = false),
-                    style = TextStyle(
-                        fontFamily = mono,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
-                        color = colorTexto,
-                        textAlign = TextAlign.Center,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.5.sp,
-                        maxFontSize = 15.sp,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SlotPaseTicket(
+private fun SlotBoletoCronometro(
     titulo: String,
     valor: String,
-    colorAcento: Color,
+    colorTitulo: Color,
+    colorValor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val tema = LocalTemaApp.current
     val mono = FuenteMonoCuvo
     Column(
         modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .width(18.dp)
-                .height(3.dp)
-                .background(colorAcento, RoundedCornerShape(1.5.dp)),
+        Text(
+            text = titulo.uppercase(),
+            fontFamily = FuenteTicket,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.5.sp,
+            letterSpacing = 0.7.sp,
+            color = colorTitulo,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         BasicText(
             text = valor,
             style = TextStyle(
                 fontFamily = mono,
                 fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
-                color = tema.texto,
+                fontSize = 21.sp,
+                color = colorValor,
                 textAlign = TextAlign.Center,
                 fontFeatureSettings = "tnum",
             ),
@@ -753,19 +852,120 @@ private fun SlotPaseTicket(
             softWrap = false,
             autoSize = TextAutoSize.StepBased(
                 minFontSize = 12.sp,
-                maxFontSize = 20.sp,
+                maxFontSize = 21.sp,
             ),
-        )
-        Text(
-            text = titulo.uppercase(),
-            fontFamily = FuenteTicket,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.5.sp,
-            letterSpacing = 0.6.sp,
-            color = colorAcento,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/**
+ * Tira continua de boletos de rifa conectados para los 5 últimos tiempos:
+ * extremos izquierdo y derecho rasgados en zigzag, sin separación entre boletos.
+ */
+@Composable
+private fun TiraRifaRecientesTicket(
+    state: RubikUiState,
+    mejorId: String?,
+) {
+    val tema = LocalTemaApp.current
+    val mono = FuenteMonoCuvo
+    val recientes = state.sesionActual.tiempos.takeLast(5)
+    val count = recientes.size.coerceAtLeast(1)
+    val mejorRecienteId = remember(recientes) { mejorTiempo(recientes)?.id }
+    val peorRecienteId = remember(recientes) { peorTiempo(recientes)?.id }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .drawBehind {
+                val td = 4.dp.toPx()
+                val nr = 3.5.dp.toPx()
+                val path = crearPathTiraRifaHorizontal(
+                    size = size,
+                    teethPerSide = 4,
+                    toothDepthPx = td,
+                    segmentos = count,
+                    notchRadiusPx = nr,
+                )
+                translate(left = 1.dp.toPx(), top = 2.5.dp.toPx()) {
+                    drawPath(path, tema.ticketSombra)
+                }
+                val innerW = (size.width - td * 2f).coerceAtLeast(1f)
+                clipPath(path) {
+                    drawRect(color = tema.superficie, topLeft = Offset.Zero, size = size)
+                    recientes.forEachIndexed { idx, t ->
+                        val esMejor = t.id == mejorRecienteId || t.id == mejorId
+                        val esPeor = t.id == peorRecienteId && !esMejor
+                        val bg = when {
+                            esMejor -> tema.ticketTealFondo
+                            esPeor || t.penalizacion == PenalizacionTiempo.DNF -> tema.ticketCoralFondo
+                            t.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.ticketOroFondo
+                            else -> null
+                        }
+                        if (bg != null) {
+                            val left = if (idx == 0) 0f else td + innerW * (idx.toFloat() / count)
+                            val right = if (idx == count - 1) size.width else td + innerW * ((idx + 1).toFloat() / count)
+                            drawRect(color = bg, topLeft = Offset(left, 0f), size = Size(right - left, size.height))
+                        }
+                    }
+                }
+                val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 2.5.dp.toPx()), 0f)
+                for (i in 1 until count) {
+                    val x = td + innerW * (i.toFloat() / count)
+                    drawLine(
+                        color = tema.ticketBorde.copy(alpha = 0.45f),
+                        start = Offset(x, nr + 2.dp.toPx()),
+                        end = Offset(x, size.height - nr - 2.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = dash,
+                    )
+                }
+                drawPath(path, tema.ticketBorde, style = Stroke(width = 1.1.dp.toPx()))
+            }
+            .padding(horizontal = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            recientes.forEach { t ->
+                val esMejor = t.id == mejorRecienteId || t.id == mejorId
+                val esPeor = t.id == peorRecienteId && !esMejor
+                val colorTexto = when {
+                    esMejor -> tema.ticketTeal
+                    esPeor || t.penalizacion == PenalizacionTiempo.DNF -> tema.ticketCoral
+                    t.penalizacion == PenalizacionTiempo.MAS_DOS -> tema.colorMasDos
+                    else -> tema.texto
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(horizontal = 3.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        text = t.texto(largo = false),
+                        style = TextStyle(
+                            fontFamily = mono,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                            color = colorTexto,
+                            textAlign = TextAlign.Center,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 10.sp,
+                            maxFontSize = 14.sp,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+
