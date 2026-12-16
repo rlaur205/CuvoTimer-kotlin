@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,7 +52,7 @@ internal fun MezclaDiseno(state: RubikUiState, onReintentar: () -> Unit) {
     val tema = LocalTemaApp.current
     when (state.estadoScramble) {
         EstadoScramble.LISTO -> {
-            SelectionContainer(Modifier.heightIn(max = 116.dp).verticalScroll(rememberScrollState())) {
+            MezclaCronometroDesplazable(state.scrambleActual) {
                 TextoMezclaDiseno(state)
             }
         }
@@ -65,6 +66,16 @@ internal fun MezclaDiseno(state: RubikUiState, onReintentar: () -> Unit) {
             CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = tema.acento)
             Text(textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"), color = tema.textoSecundario, fontSize = 13.sp)
         }
+    }
+}
+
+@Composable
+internal fun MezclaCronometroDesplazable(scramble: String, contenido: @Composable () -> Unit) {
+    key(scramble) {
+        SelectionContainer(
+            modifier = Modifier.heightIn(max = 116.dp).verticalScroll(rememberScrollState()),
+            content = contenido,
+        )
     }
 }
 

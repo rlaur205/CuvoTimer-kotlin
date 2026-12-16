@@ -3,7 +3,6 @@ package org.example.project.ui.cronometro
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +69,6 @@ import org.example.project.domain.peorTiempo
 import org.example.project.domain.tiempoCompactoCronometro
 import org.example.project.model.AjustesConfig
 import org.example.project.model.PenalizacionTiempo
-import org.example.project.model.PuzzleCatalog
 import org.example.project.platform.textoApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
@@ -113,13 +110,9 @@ internal fun TerminalCronometro(
 
     var rootTopLeft by remember { mutableStateOf(Offset.Zero) }
     var terminalSlotRect by remember { mutableStateOf<Rect?>(null) }
-    val chromeAlpha by animateFloatAsState(
-        targetValue = if (enCurso) 0f else 1f,
-        animationSpec = tween(160),
-    )
+    val chromeAlpha = if (enCurso) 0f else 1f
 
     val tamanoScrambleSp = ajustes.tamanoScramble.tamanoFuenteAjustado(sesion.categoria)
-    val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
 
     BoxWithConstraints(
         modifier = modifier
@@ -132,13 +125,12 @@ internal fun TerminalCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             precision = ajustes.precision,
             vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -148,6 +140,7 @@ internal fun TerminalCronometro(
             marcaInspeccionExterna = state.marcaInspeccion,
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = listo || state.timerState.estaCorriendo,
+            elevacionPorMetricas = if (resumenDesplazable && expandido) 8.dp else 0.dp,
             terminalFrameRect = terminalSlotRect,
             terminalFrameAlpha = chromeAlpha,
             mostrarRecordPersonal = state.resultadoCronometro?.id?.let { it == mejorId } == true,
@@ -157,7 +150,7 @@ internal fun TerminalCronometro(
         val topBlocker = remember { MutableInteractionSource() }
         val bottomBlocker = remember { MutableInteractionSource() }
 
-        Column(
+        if (!enCurso) Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier)
@@ -305,28 +298,21 @@ internal fun TerminalCronometro(
                                 },
                                 label = "scrambleOneDarkTransition",
                             ) { scrambleText ->
-                                val scrollMod = if (expandido && esMezclaLarga) {
-                                    Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())
-                                } else {
-                                    Modifier
-                                }
                                 val styledScramble = remember(scrambleText, tema) {
                                     colorearScrambleOneDark(scrambleText, tema)
                                 }
-                                Box(modifier = scrollMod) {
-                                    SelectionContainer {
-                                        Text(
-                                            text = styledScramble,
-                                            style = ajustes.fuenteScramble.textStyle(
-                                                sizeSp = tamanoScrambleSp,
-                                                weightOverride = if (ajustes.fuenteScramble.id == "predeterminado") FontWeight.SemiBold else null,
-                                                monoFontOverride = mono,
-                                            ),
-                                            textAlign = TextAlign.Center,
-                                            lineHeight = (tamanoScrambleSp * 1.34f).sp,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
+                                MezclaCronometroDesplazable(scrambleText) {
+                                    Text(
+                                        text = styledScramble,
+                                        style = ajustes.fuenteScramble.textStyle(
+                                            sizeSp = tamanoScrambleSp,
+                                            weightOverride = if (ajustes.fuenteScramble.id == "predeterminado") FontWeight.SemiBold else null,
+                                            monoFontOverride = mono,
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = (tamanoScrambleSp * 1.34f).sp,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                 }
                             }
                         }

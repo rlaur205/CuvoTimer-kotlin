@@ -2,7 +2,6 @@ package org.example.project.ui.cronometro
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,7 +73,6 @@ import org.example.project.domain.peorTiempo
 import org.example.project.domain.tiempoCompactoCronometro
 import org.example.project.model.AjustesConfig
 import org.example.project.model.PenalizacionTiempo
-import org.example.project.model.PuzzleCatalog
 import org.example.project.platform.textoApp
 import org.example.project.theme.FuenteMonoCuvo
 import org.example.project.theme.FuentePlano
@@ -133,14 +130,10 @@ internal fun PlanoCronometro(
     var expandido by remember { mutableStateOf(false) }
 
     val tamanoScrambleSp = ajustes.tamanoScramble.tamanoFuenteAjustado(sesion.categoria)
-    val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
 
     var rootTopLeft by remember { mutableStateOf(Offset.Zero) }
     var planoSlotRect by remember { mutableStateOf<Rect?>(null) }
-    val chromeAlpha by animateFloatAsState(
-        targetValue = if (enCurso) 0f else 1f,
-        animationSpec = tween(180),
-    )
+    val chromeAlpha = if (enCurso) 0f else 1f
 
     BoxWithConstraints(
         modifier = modifier
@@ -260,13 +253,12 @@ internal fun PlanoCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             precision = ajustes.precision,
             vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -276,13 +268,16 @@ internal fun PlanoCronometro(
             marcaInspeccionExterna = state.marcaInspeccion,
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = scrambleListo || state.timerState.estaCorriendo,
+            elevacionPorMetricas = if (resumenDesplazable && expandido) 8.dp else 0.dp,
             terminalFrameRect = planoSlotRect,
             terminalFrameAlpha = chromeAlpha,
-            mostrarRecordPersonal = false,
+            mostrarRecordPersonal = state.resultadoCronometro?.id?.let {
+                it == mejorTiempo(sesion.tiempos)?.id
+            } == true,
             modifier = Modifier.fillMaxSize(),
         )
 
-        Column(
+        if (!enCurso) Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier),
@@ -403,12 +398,7 @@ internal fun PlanoCronometro(
                 ) {
                     when (state.estadoScramble) {
                         EstadoScramble.LISTO -> {
-                            val scrollScramble = rememberScrollState()
-                            SelectionContainer(
-                                Modifier
-                                    .heightIn(max = if (esMezclaLarga) 124.dp else 106.dp)
-                                    .verticalScroll(scrollScramble),
-                            ) {
+                            MezclaCronometroDesplazable(state.scrambleActual) {
                                 Text(
                                     text = colorearScramblePlano(state.scrambleActual, tema),
                                     textAlign = TextAlign.Center,
@@ -496,7 +486,7 @@ internal fun PlanoCronometro(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 10.dp)
+                    .padding(bottom = 2.dp)
                     .graphicsLayer { alpha = chromeAlpha }
                     .then(
                         if (!enCurso) Modifier.clickable(interactionSource = bottomBlocker, indication = null, onClick = {})
@@ -512,10 +502,10 @@ internal fun PlanoCronometro(
                     val stats = sesion.tiempos
                     val media = remember(stats) { formatoPromedio(mediaTotal(stats)) }
                     val mejor = remember(stats) {
-                        mejorTiempo(stats)?.let { tiempoCompactoCronometro(it.texto(largo = false)) } ?: "—"
+                        mejorTiempo(stats)?.texto(largo = false) ?: "—"
                     }
                     val peor = remember(stats) {
-                        peorTiempo(stats)?.let { tiempoCompactoCronometro(it.texto(largo = false)) } ?: "—"
+                        peorTiempo(stats)?.texto(largo = false) ?: "—"
                     }
 
                     val heroBg = tema.planoHeroFondo
@@ -546,7 +536,7 @@ internal fun PlanoCronometro(
                                 role = Role.Button,
                                 onClick = { expandido = !expandido },
                             )
-                            .animateContentSize(MotionSpecs.snappySpring()),
+                            .animateContentSize(MotionSpecs.smoothSpring()),
                     ) {
                         // Fila 1 (2×4): Solves, Media, Mejor, Peor sobre cianotipo cobalto
                         Row(
@@ -597,8 +587,8 @@ internal fun PlanoCronometro(
                         // Fila 2 (2×4 expandida): MO3, AO5, AO12, AO50
                         AnimatedVisibility(
                             visible = expandido,
-                            enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.snappySpring()),
-                            exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.snappySpring()),
+                            enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.smoothSpring()),
+                            exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.smoothSpring()),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -652,7 +642,7 @@ internal fun PlanoCronometro(
                     }
                 }
 
-                if (resumenDesplazable && expandido) {
+                if (resumenDesplazable) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -848,7 +838,7 @@ private fun SlotCotaCronometroPlano(
             )
         }
         BasicText(
-            text = valor,
+            text = tiempoCompactoCronometro(valor),
             modifier = Modifier.fillMaxWidth(),
             maxLines = 1,
             softWrap = false,

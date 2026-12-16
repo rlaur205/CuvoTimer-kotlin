@@ -2,7 +2,6 @@ package org.example.project.ui.cronometro
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.domain.tiempoCompactoCronometro
 import org.example.project.R
 import org.example.project.domain.avg
 import org.example.project.domain.formatoPromedio
@@ -72,7 +71,6 @@ import org.example.project.domain.mo3
 import org.example.project.domain.peorTiempo
 import org.example.project.model.AjustesConfig
 import org.example.project.model.PenalizacionTiempo
-import org.example.project.model.PuzzleCatalog
 import org.example.project.platform.textoApp
 import org.example.project.theme.FuenteArcade
 import org.example.project.theme.FuenteMonoCuvo
@@ -128,15 +126,11 @@ internal fun ArcadeCronometro(
     var expandido by remember { mutableStateOf(false) }
 
     val tamanoScrambleSp = ajustes.tamanoScramble.tamanoFuenteAjustado(sesion.categoria)
-    val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
     val mejorId = remember(sesion.tiempos) { mejorTiempo(sesion.tiempos)?.id }
 
     var rootTopLeft by remember { mutableStateOf(Offset.Zero) }
     var arcadeSlotRect by remember { mutableStateOf<Rect?>(null) }
-    val chromeAlpha by animateFloatAsState(
-        targetValue = if (enCurso) 0f else 1f,
-        animationSpec = tween(180),
-    )
+    val chromeAlpha = if (enCurso) 0f else 1f
 
     BoxWithConstraints(
         modifier = modifier
@@ -152,11 +146,10 @@ internal fun ArcadeCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -166,13 +159,14 @@ internal fun ArcadeCronometro(
             marcaInspeccionExterna = state.marcaInspeccion,
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = scrambleListo || state.timerState.estaCorriendo,
+            elevacionPorMetricas = if (resumenDesplazable && expandido) 8.dp else 0.dp,
             terminalFrameRect = arcadeSlotRect,
             terminalFrameAlpha = chromeAlpha,
             mostrarRecordPersonal = state.resultadoCronometro?.id?.let { it == mejorId } == true,
             modifier = Modifier.fillMaxSize(),
         )
 
-        Column(
+        if (!enCurso) Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier),
@@ -297,12 +291,7 @@ internal fun ArcadeCronometro(
                     )
                     when (state.estadoScramble) {
                         EstadoScramble.LISTO -> {
-                            val scrollScramble = rememberScrollState()
-                            SelectionContainer(
-                                Modifier
-                                    .heightIn(max = if (esMezclaLarga) 128.dp else 110.dp)
-                                    .verticalScroll(scrollScramble),
-                            ) {
+                            MezclaCronometroDesplazable(state.scrambleActual) {
                                 Text(
                                     text = colorearScrambleArcade(state.scrambleActual, tema),
                                     textAlign = TextAlign.Center,
@@ -442,7 +431,7 @@ internal fun ArcadeCronometro(
                                 role = Role.Button,
                                 onClick = { expandido = !expandido },
                             )
-                            .animateContentSize(MotionSpecs.snappySpring())
+                            .animateContentSize(MotionSpecs.smoothSpring())
                             .padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -483,8 +472,8 @@ internal fun ArcadeCronometro(
 
                         AnimatedVisibility(
                             visible = expandido,
-                            enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.snappySpring()),
-                            exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.snappySpring()),
+                            enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.smoothSpring()),
+                            exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.smoothSpring()),
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Canvas(
@@ -542,7 +531,7 @@ internal fun ArcadeCronometro(
                     }
                 }
 
-                if (resumenDesplazable && expandido) {
+                if (resumenDesplazable) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -669,7 +658,7 @@ private fun RecientesArcadeCinta(
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
-                    text = t.texto(largo = false),
+                    text = tiempoCompactoCronometro(t.texto(largo = false)),
                     style = TextStyle(
                         fontFamily = mono,
                         fontWeight = FontWeight.ExtraBold,
@@ -705,7 +694,7 @@ private fun SlotMarcadorArcade(
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         BasicText(
-            text = valor,
+            text = tiempoCompactoCronometro(valor),
             style = TextStyle(
                 fontFamily = mono,
                 fontWeight = FontWeight.Black,

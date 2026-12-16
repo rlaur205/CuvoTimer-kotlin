@@ -2439,8 +2439,8 @@ fun AdaptiveBottomBar(
     }
 
     if (tema.esDiario) {
-        val dockShape = RoundedCornerShape(8.dp)
-        val tabShape = RoundedCornerShape(6.dp)
+        val dockShape = RoundedCornerShape(percent = 50)
+        val tabShape = RoundedCornerShape(percent = 50)
         val dockBlocker = remember { MutableInteractionSource() }
         val sectionColorTarget = when (selectedTab) {
             AppTab.CRONOMETRO -> tema.diarioBermellon
@@ -2473,7 +2473,7 @@ fun AdaptiveBottomBar(
                     .padding(end = 3.5.dp, bottom = 3.5.dp)
                     .drawBehind {
                         val off = 3.5.dp.toPx()
-                        val r = 8.dp.toPx()
+                        val r = size.minDimension / 2f
                         drawRoundRect(
                             brush = halftoneBrush,
                             topLeft = Offset(off, off),

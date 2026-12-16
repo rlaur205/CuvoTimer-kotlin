@@ -1,5 +1,6 @@
 package org.example.project.ui.cronometro
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +43,7 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.colorMasDos
 import org.example.project.ui.components.AdaptiveIconButton
+import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.icons.AppIcons
 import org.example.project.viewmodel.EstadoScramble
 import org.example.project.viewmodel.RubikUiState
@@ -82,13 +84,12 @@ internal fun HorizonteCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             precision = ajustes.precision,
             vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -99,7 +100,15 @@ internal fun HorizonteCronometro(
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = listo || state.timerState.estaCorriendo,
             desplazamientoDigitos = desplazamientoDisponible ?: (-24).dp,
+            elevacionPorMetricas = when {
+                !expandido -> 0.dp
+                resumenDesplazable -> 8.dp
+                else -> 24.dp
+            },
             altoDigitos = hueco?.let { with(density) { it.height.toDp() } },
+            mostrarRecordPersonal = state.resultadoCronometro?.id?.let {
+                it == mejorTiempo(sesion.tiempos)?.id
+            } == true,
             destacarResultado = state.resultadoCronometro != null,
             modifier = Modifier.fillMaxSize(),
         )
@@ -133,29 +142,31 @@ internal fun HorizonteCronometro(
                 }
                 Spacer(Modifier.weight(1f).fillMaxWidth()
                     .onGloballyPositioned { huecoDigitos = it.boundsInRoot() })
-                if (sesion.tiempos.isNotEmpty()) {
-                    if (ajustes.mostrarScramble) RecientesHorizonte(state)
-                    val metricas = listOf(
-                        textoApp(R.string.practica_solves_a3b22, "Solves") to sesion.tiempos.size.toString(),
-                        textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(sesion.tiempos)),
-                        textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
-                        textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
-                    )
-                    Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(tema.superficie.copy(alpha = .94f)).border(1.dp, tema.linea, shape).semantics { stateDescription = estadoResumen }.clickable { expandido = !expandido }.then(if (resumenDesplazable) Modifier.heightIn(max = altoResumen).verticalScroll(rememberScrollState()) else Modifier)) {
-                        Box(Modifier.fillMaxWidth().height(2.dp).background(Brush.horizontalGradient(
-                            if (tema.esOscuro) listOf(Color(0xFFFF8DA6), Color(0xFFFFC75F), Color(0xFFD2C4FF))
-                            else listOf(Color(0xFFB03252), Color(0xFF9A4D00), Color(0xFF4D3494)),
-                        )))
-                        Spacer(Modifier.height(9.dp))
-                        FilaMetricasHorizonte(metricas)
-                        if (expandido) FilaMetricasHorizonte(listOf(
-                            "Mo3" to formatoPromedio(mo3(sesion.tiempos)),
-                            "Ao5" to formatoPromedio(avg(sesion.tiempos, 5)),
-                            "Ao12" to formatoPromedio(avg(sesion.tiempos, 12)),
-                            "Ao50" to formatoPromedio(avg(sesion.tiempos, 50)),
-                        ))
-                        Spacer(Modifier.height(8.dp))
-                    }
+                if (ajustes.mostrarScramble && sesion.tiempos.isNotEmpty()) {
+                    RecientesHorizonte(state)
+                }
+                val metricas = listOf(
+                    textoApp(R.string.practica_solves_a3b22, "Solves") to sesion.tiempos.size.toString(),
+                    textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(sesion.tiempos)),
+                    textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
+                    textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
+                )
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(tema.superficie.copy(alpha = .94f)).border(1.dp, tema.linea, shape).semantics { stateDescription = estadoResumen }.clickable { expandido = !expandido }.then(if (resumenDesplazable) Modifier.heightIn(max = altoResumen)
+                        .animateContentSize(MotionSpecs.smoothSpring())
+                        .verticalScroll(rememberScrollState()) else Modifier)) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Brush.horizontalGradient(
+                        if (tema.esOscuro) listOf(Color(0xFFFF8DA6), Color(0xFFFFC75F), Color(0xFFD2C4FF))
+                        else listOf(Color(0xFFB03252), Color(0xFF9A4D00), Color(0xFF4D3494)),
+                    )))
+                    Spacer(Modifier.height(9.dp))
+                    FilaMetricasHorizonte(metricas)
+                    if (expandido) FilaMetricasHorizonte(listOf(
+                        "Mo3" to formatoPromedio(mo3(sesion.tiempos)),
+                        "Ao5" to formatoPromedio(avg(sesion.tiempos, 5)),
+                        "Ao12" to formatoPromedio(avg(sesion.tiempos, 12)),
+                        "Ao50" to formatoPromedio(avg(sesion.tiempos, 50)),
+                    ))
+                    Spacer(Modifier.height(8.dp))
                 }
                 Spacer(Modifier.navigationBarsPadding().height(dockBottomPadding + 1.dp))
             }

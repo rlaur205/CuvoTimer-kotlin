@@ -10,14 +10,11 @@ import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -38,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +63,7 @@ import org.example.project.ui.horizonte.fondoHorizonte
 import org.example.project.ui.terminal.fondoTerminal
 import org.example.project.platform.GuardarTextoExportable
 import org.example.project.platform.KeepScreenOnEffect
+import org.example.project.platform.OcultarBarraEstado
 import org.example.project.salas.SalasHttpApi
 import org.example.project.salas.SalasViewModel
 import org.example.project.theme.LocalTemaApp
@@ -269,6 +268,7 @@ fun App(
         BackHandler(enabled = mostrarCuenta || mostrarMenuCompetir || mostrarSalas) {
             when {
                 mostrarCuenta -> mostrarCuenta = false
+                mostrarSalas && sala.vistaCronometroActiva -> Unit
                 mostrarSalas && pestanaSala == PestanaSala.ESTADISTICAS && sala.ronda != null -> volverDeEstadisticasSala()
                 mostrarSalas && pestanaSala == PestanaSala.AJUSTES && sala.ronda != null -> pestanaSala = PestanaSala.CRONOMETRO
                 mostrarSalas -> volverDeSalas()
@@ -276,6 +276,7 @@ fun App(
             }
         }
         val temaAnimado = LocalTemaApp.current
+        val rondaSalaId = sala.ronda?.id
         val dockReservation = when {
             temaAnimado.esTerminal || temaAnimado.esDiario -> 76.dp
             temaAnimado.esHorizonte || temaAnimado.esRetro || temaAnimado.esArcade || temaAnimado.esTicket || temaAnimado.esPlano -> 78.dp
@@ -309,7 +310,8 @@ fun App(
                 )
             } else if (mostrarCompetencia) {
                 CompetenciaScreen(competenciaVm, ajustes, onCerrar = { mostrarCompetencia = false })
-            } else if (mostrarSalas && sala.ronda != null) {
+            } else if (mostrarSalas && rondaSalaId != null) {
+                OcultarBarraEstado(sala.vistaCronometroActiva)
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
                         when (pestanaSala) {
@@ -348,23 +350,23 @@ fun App(
                                     onDetenerCargaRecientes = salasVm::detenerCargaRecientes,
                                 )
                             }
-                            PestanaSala.CRONOMETRO -> RondaSalaScreen(
-                                state = sala,
-                                ajustes = ajustes,
-                                mostrarScramble = mostrarScrambleSala,
-                                onIniciarInspeccion = salasVm::iniciarInspeccion,
-                                onIniciar = { salasVm.iniciarCronometro() },
-                                onDetener = salasVm::detenerYRegistrarTiempo,
-                                onReintentar = salasVm::reintentarResultado,
-                                onReconectar = salasVm::reintentar,
-                                onSalir = volverDeSalas,
-                                onSiguienteRonda = salasVm::solicitarSiguienteRonda,
-                                onConfirmarSiguienteRonda = salasVm::confirmarSiguienteRonda,
-                                onCancelarSiguienteRonda = salasVm::cancelarSiguienteRonda,
-                            )
+                            PestanaSala.CRONOMETRO -> key(rondaSalaId) {
+                                RondaSalaScreen(
+                                    state = sala,
+                                    ajustes = ajustes,
+                                    mostrarScramble = mostrarScrambleSala,
+                                    onIniciarInspeccion = salasVm::iniciarInspeccion,
+                                    onIniciar = { salasVm.iniciarCronometro() },
+                                    onDetener = salasVm::detenerYRegistrarTiempo,
+                                    onReconectar = salasVm::reintentar,
+                                    onSalir = volverDeSalas,
+                                    onSiguienteRonda = salasVm::solicitarSiguienteRonda,
+                                    onContacto = { contacto -> salasVm.actualizarContactoCronometro(rondaSalaId, contacto) },
+                                )
+                            }
                         }
                     }
-                    if (!sala.timerState.enCurso || (!temaAnimado.esPlumon && !temaAnimado.esHorizonte && !temaAnimado.esTerminal && !temaAnimado.esDiario && !temaAnimado.esArcade && !temaAnimado.esTicket && !temaAnimado.esPlano)) {
+                    if (!sala.vistaCronometroActiva) {
                         Box(Modifier.navigationBarsPadding()) {
                             NavegacionSala(actual = pestanaSala, onSeleccionar = { seleccion ->
                                 if (seleccion != PestanaSala.ESTADISTICAS) salasVm.cerrarDetalle()
@@ -496,7 +498,6 @@ fun App(
                         onFuenteTimer = vm::setFuenteTimer,
                         onMantenerParaIniciar = vm::setMantenerParaIniciar,
                         onTiempoEspera = vm::setTiempoEspera,
-                        onColorListo = vm::setColorListo,
                         onIdioma = { idioma ->
                             if (idioma != ajustes.idioma) {
                                 vm.setIdioma(idioma)
@@ -504,7 +505,6 @@ fun App(
                             }
                         },
                         onInspeccion15s = vm::setInspeccion15s,
-                        onAvisosInspeccion = vm::setAvisosInspeccion,
                         onOcultarTiempoCorriendo = vm::setOcultarTiempoCorriendo,
                         onVibracion = vm::setVibracion,
                         onSincronizarNube = vm::setSincronizarNube,
@@ -526,15 +526,11 @@ fun App(
                 }
             }
 
-            AnimatedVisibility(
-                visible = !state.timerState.enCurso && !mostrarCompetencia,
-                enter = fadeIn(tween(220)) + slideInVertically(MotionSpecs.smoothSpring()) { it },
-                exit = fadeOut(tween(140)) + slideOutVertically(MotionSpecs.snappySpring()) { it },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
+            if (!state.timerState.enCurso && !mostrarCompetencia) {
                 AdaptiveBottomBar(
                     selectedTab = tabActual,
                     onSelect = { tabActual = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
             }

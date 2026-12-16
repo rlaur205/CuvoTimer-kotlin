@@ -73,6 +73,7 @@
     <string name="competir_bfd362991b">Connexion</string>
     <string name="competir_5866e31400">Connecté</string>
     <string name="competir_c31066e603">Reconnexion</string>
+    <string name="salas_conexion_perdida">Connexion perdue</string>
     <string name="competir_4672d56942">Se reconnecter</string>
     <string name="competir_a386872910">Démarrer la manche</string>
     <string name="competir_6f6bb85a7b">Quitter le salon</string>

@@ -319,7 +319,7 @@ class SalasViewModelTest {
         vm.salir()
     }
 
-    @Test fun cancelarNoAvanzaYConfirmarFuerzaSoloLaRondaDelAviso() = runTest(dispatcher) {
+    @Test fun avanzarConPendientesConservaElTiempoDelAnfitrionSinConfirmacion() = runTest(dispatcher) {
         val api = ApiFalsa()
         val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
@@ -333,21 +333,12 @@ class SalasViewModelTest {
         canal.emitirRonda(ronda, "host")
         runCurrent()
 
-        vm.solicitarSiguienteRonda()
-        assertTrue(vm.uiState.value.confirmarSiguienteRonda)
-        vm.cancelarSiguienteRonda()
-        runCurrent()
-        assertFalse(vm.uiState.value.confirmarSiguienteRonda)
-        assertTrue(api.avances.isEmpty())
-        assertEquals(ronda.id, vm.uiState.value.ronda?.id)
-
         api.siguienteRespuesta = ronda.copy(id = "ronda-dos", numero = 2, scramble = "Rw U", jugadores = listOf(
             propio.copy(estado = "ready", milisegundos = null),
             invitado.copy(solveCount = 1, lastIsDnf = true),
         ))
         vm.solicitarSiguienteRonda()
-        vm.confirmarSiguienteRonda()
-        vm.confirmarSiguienteRonda()
+        vm.solicitarSiguienteRonda()
         runCurrent()
 
         val envio = api.avances.single()
@@ -417,7 +408,37 @@ class SalasViewModelTest {
         vm.salir()
     }
 
-    @Test fun rechazoDelServidorPideConfirmacionQueCaducaAlCambiarDeRonda() = runTest(dispatcher) {
+    @Test fun anfitrionEnCeroAvanzaYRecibeDnfComoLosDemasPendientes() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
+        vm.crearSala("Anfitrión", "4x4")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val propia = canal.ronda()
+        val invitado = JugadorRondaSala("otro-jugador", "Invitado", "ready")
+        val ronda = propia.copy(jugadores = propia.jugadores + invitado)
+        canal.emitirRonda(ronda, "host")
+        runCurrent()
+        assertTrue(vm.uiState.value.puedeIniciarSiguienteRonda)
+        vm.actualizarContactoCronometro(ronda.id, true)
+        assertFalse(vm.uiState.value.puedeIniciarSiguienteRonda)
+        vm.solicitarSiguienteRonda()
+        runCurrent()
+        assertTrue(api.avances.isEmpty())
+        vm.actualizarContactoCronometro(ronda.id, false)
+
+        api.siguienteRespuesta = ronda.copy(
+            id = "ronda-dos", numero = 2,
+            jugadores = ronda.jugadores.map { it.copy(solveCount = 1, lastIsDnf = true) },
+        )
+        vm.solicitarSiguienteRonda()
+        runCurrent()
+        assertTrue(api.avances.single().forzar)
+        assertTrue(assertNotNull(vm.uiState.value.ronda).jugadores.all { it.lastIsDnf })
+        vm.salir()
+    }
+
+    @Test fun rechazoDelServidorNoFuerzaOtraRondaPorSuCuenta() = runTest(dispatcher) {
         val api = ApiFalsa().apply { errorSiguiente = SalasApiException(409, "round_incomplete") }
         val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
@@ -428,13 +449,12 @@ class SalasViewModelTest {
         runCurrent()
         vm.solicitarSiguienteRonda()
         runCurrent()
-        assertTrue(vm.uiState.value.confirmarSiguienteRonda)
+        assertTrue(vm.uiState.value.puedeIniciarSiguienteRonda)
         assertFalse(api.avances.single().forzar)
 
         canal.emitirRonda(anterior.copy(id = "avance-externo", numero = 2), "host")
         runCurrent()
-        assertFalse(vm.uiState.value.confirmarSiguienteRonda)
-        vm.confirmarSiguienteRonda()
+        assertEquals("avance-externo", vm.uiState.value.ronda?.id)
         runCurrent()
         assertEquals(1, api.avances.size)
         vm.salir()

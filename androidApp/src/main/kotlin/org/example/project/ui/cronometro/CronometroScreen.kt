@@ -6,6 +6,8 @@ import org.example.project.platform.textoApp
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -34,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -65,8 +66,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.domain.mejorTiempo
 import org.example.project.model.AjustesConfig
-import org.example.project.model.PuzzleCatalog
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
@@ -150,17 +151,13 @@ fun CronometroScreen(
     )
 
     val tamanoScrambleSp = ajustes.tamanoScramble.tamanoFuenteAjustado(sesion.categoria)
-    val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
 
     var rootTopLeft by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val density = LocalDensity.current
     var arribaClasico by remember { mutableStateOf<Float?>(null) }
     var abajoClasico by remember { mutableStateOf<Float?>(null) }
     var retroSlotRect by remember { mutableStateOf<Rect?>(null) }
-    val retroChromeAlpha by animateFloatAsState(
-        targetValue = if (enCurso) 0f else 1f,
-        animationSpec = tween(180),
-    )
+    val retroChromeAlpha = if (enCurso) 0f else 1f
 
     BoxWithConstraints(
         modifier = modifier
@@ -187,13 +184,12 @@ fun CronometroScreen(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             precision = ajustes.precision,
             vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -206,11 +202,20 @@ fun CronometroScreen(
             retroFrameRect = if (retro) retroSlotRect else null,
             retroFrameAlpha = retroChromeAlpha,
             desplazamientoDigitos = offsetClasico,
+            elevacionPorMetricas = when {
+                !mostrarPromedios -> 0.dp
+                resumenDesplazable -> 8.dp
+                retro -> 0.dp
+                else -> 24.dp
+            },
+            mostrarRecordPersonal = state.resultadoCronometro?.id?.let {
+                it == mejorTiempo(sesion.tiempos)?.id
+            } == true,
             altoDigitos = huecoClasico,
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (retro) {
+        if (retro && !enCurso) {
             val topBlocker = remember { MutableInteractionSource() }
             val bottomBlocker = remember { MutableInteractionSource() }
             Column(
@@ -342,12 +347,7 @@ fun CronometroScreen(
                                                 )
                                             }
                                         } else {
-                                            val scrollModifier = if (mostrarPromedios && esMezclaLarga) {
-                                                Modifier.heightIn(max = 132.dp).verticalScroll(rememberScrollState())
-                                            } else {
-                                                Modifier
-                                            }
-                                            Box(modifier = scrollModifier) {
+                                            MezclaCronometroDesplazable(scrambleText) {
                                                 Text(
                                                     text = scrambleText,
                                                     style = ajustes.fuenteScramble.textStyle(
@@ -406,12 +406,12 @@ fun CronometroScreen(
                     )
                 }
             }
-        } else {
+        } else if (!retro) {
             // Los controles clásicos conservan el centro libre para el cronómetro.
             AnimatedVisibility(
                 visible = !enCurso,
-                enter = fadeIn(tween(220)) + slideInVertically(MotionSpecs.smoothSpring()) { -it / 2 },
-                exit = fadeOut(tween(140)) + slideOutVertically(tween(150)) { -it / 2 },
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
                 modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .onGloballyPositioned { arribaClasico = it.positionInRoot().y + it.size.height },
             ) {
@@ -519,26 +519,19 @@ fun CronometroScreen(
                                         Text(textoApp(R.string.practica_preparando_mezcla_e8da3, "Preparando mezcla…"), color = tema.textoSecundario, fontSize = 13.sp)
                                     }
                                 } else {
-                                    val scrollModifier = if (mostrarPromedios && esMezclaLarga) {
-                                        Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())
-                                    } else {
-                                        Modifier
-                                    }
-                                    Box(modifier = scrollModifier) {
-                                        SelectionContainer {
-                                            Text(
-                                                text = scrambleText,
-                                                style = ajustes.fuenteScramble.textStyle(
-                                                    sizeSp = tamanoScrambleSp,
-                                                    weightOverride = if (ajustes.fuenteScramble.id == "predeterminado") FontWeight.Bold else null,
-                                                    monoFontOverride = LocalMonoFont.current,
-                                                ),
-                                                color = tema.texto,
-                                                textAlign = TextAlign.Center,
-                                                lineHeight = (tamanoScrambleSp * 1.36f).sp,
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                        }
+                                    MezclaCronometroDesplazable(scrambleText) {
+                                        Text(
+                                            text = scrambleText,
+                                            style = ajustes.fuenteScramble.textStyle(
+                                                sizeSp = tamanoScrambleSp,
+                                                weightOverride = if (ajustes.fuenteScramble.id == "predeterminado") FontWeight.Bold else null,
+                                                monoFontOverride = LocalMonoFont.current,
+                                            ),
+                                            color = tema.texto,
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = (tamanoScrambleSp * 1.36f).sp,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
                                 }
                             }
@@ -549,8 +542,8 @@ fun CronometroScreen(
 
             AnimatedVisibility(
                 visible = !enCurso,
-                enter = fadeIn(tween(240)) + slideInVertically(MotionSpecs.smoothSpring()) { it / 2 },
-                exit = fadeOut(tween(140)) + slideOutVertically(tween(150)) { it / 2 },
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()

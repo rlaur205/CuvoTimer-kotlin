@@ -73,6 +73,7 @@
     <string name="competir_bfd362991b">正在连接</string>
     <string name="competir_5866e31400">已连接</string>
     <string name="competir_c31066e603">重新连接</string>
+    <string name="salas_conexion_perdida">连接已断开</string>
     <string name="competir_4672d56942">重新连接</string>
     <string name="competir_a386872910">开始本轮</string>
     <string name="competir_6f6bb85a7b">离开房间</string>

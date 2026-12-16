@@ -73,6 +73,7 @@
     <string name="competir_bfd362991b">Conectando</string>
     <string name="competir_5866e31400">Conectado</string>
     <string name="competir_c31066e603">Reconectando</string>
+    <string name="salas_conexion_perdida">Conexão perdida</string>
     <string name="competir_4672d56942">Reconectar</string>
     <string name="competir_a386872910">Iniciar rodada</string>
     <string name="competir_6f6bb85a7b">Sair da sala</string>

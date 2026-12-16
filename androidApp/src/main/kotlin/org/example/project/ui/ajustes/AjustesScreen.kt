@@ -86,7 +86,6 @@ import androidx.compose.ui.unit.sp
 import org.example.project.domain.formatoUnDecimal
 import org.example.project.domain.importacion.SesionImportada
 import org.example.project.model.AjustesConfig
-import org.example.project.model.ColorListoAjuste
 import org.example.project.model.FuenteScrambleAjuste
 import org.example.project.model.FuenteTimerAjuste
 import org.example.project.model.IdiomaAjuste
@@ -186,7 +185,6 @@ fun AjustesScreen(
     onFuenteTimer: (FuenteTimerAjuste) -> Unit,
     onMantenerParaIniciar: (Boolean) -> Unit,
     onTiempoEspera: (Double) -> Unit,
-    onColorListo: (ColorListoAjuste) -> Unit,
     onIdioma: (IdiomaAjuste) -> Unit,
     onInspeccion15s: (Boolean) -> Unit,
     onOcultarTiempoCorriendo: (Boolean) -> Unit,
@@ -196,7 +194,6 @@ fun AjustesScreen(
     modifier: Modifier = Modifier,
     idsSesionesExistentes: Set<String> = emptySet(),
     onImportarSesiones: (List<SesionImportada>) -> Int = { 0 },
-    onAvisosInspeccion: (Boolean) -> Unit = {},
     sesionesExportables: List<Sesion> = emptyList(),
     guardarArchivo: GuardarTextoExportable? = null,
     cuenta: (@Composable () -> Unit)? = null,
@@ -726,15 +723,6 @@ fun AjustesScreen(
                                 checked = ajustes.inspeccion15s,
                                 onCheckedChange = onInspeccion15s,
                             )
-                            if (ajustes.inspeccion15s) {
-                                if (!retro) DivisorAdaptive()
-                                FilaToggleAdaptive(
-                                    titulo = textoApp(R.string.base_0d66f0371e, "Avisos visuales a los 8 y 12 s"),
-                                    subtitulo = null,
-                                    checked = ajustes.avisosInspeccion,
-                                    onCheckedChange = onAvisosInspeccion,
-                                )
-                            }
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
                                 titulo = textoApp(R.string.base_8855d39eb3, "Ocultar tiempo al correr"),
@@ -783,94 +771,6 @@ fun AjustesScreen(
                                     enabled = ajustes.mantenerParaIniciar,
                                     colors = adaptiveSliderColors(tema, retro),
                                 )
-                            }
-                            if (!retro) DivisorAdaptive()
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(if (retro) Modifier else Modifier.padding(horizontal = 16.dp, vertical = 14.dp)),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Text(
-                                    text = textoApp(R.string.base_9041d7e36c, "Color al estar listo"),
-                                    color = tema.texto,
-                                    fontSize = 15.sp,
-                                    fontWeight = if (retro) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                )
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    ColorListoAjuste.entries.forEach { opcion ->
-                                        val selected = opcion == ajustes.colorListo
-                                        val circleSource = remember { MutableInteractionSource() }
-                                        val circleScale by animateFloatAsState(
-                                            targetValue = if (selected) 1.12f else 1f,
-                                            animationSpec = MotionSpecs.bouncySpring(),
-                                        )
-                                        if (retro) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .graphicsLayer {
-                                                        scaleX = circleScale
-                                                        scaleY = circleScale
-                                                    }
-                                                    .tactilePressScale(0.90f, circleSource)
-                                                    .size(40.dp)
-                                                    .clip(CircleShape)
-                                                    .background(opcion.color(tema.esOscuro))
-                                                    .border(if (selected) 2.5.dp else 1.6.dp, tema.bordeBrutal, CircleShape)
-                                                    .clickable(
-                                                        interactionSource = circleSource,
-                                                        indication = null,
-                                                    ) { onColorListo(opcion) },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                androidx.compose.animation.AnimatedVisibility(
-                                                    visible = selected,
-                                                    enter = scaleIn(MotionSpecs.bouncySpring()) + fadeIn(tween(140)),
-                                                    exit = scaleOut(tween(110)) + fadeOut(tween(110)),
-                                                ) {
-                                                    Icon(AppIcons.Check, null, tint = tema.retroTintaOscura, modifier = Modifier.size(18.dp))
-                                                }
-                                            }
-                                        } else {
-                                            val ringColor by animateColorAsState(
-                                                targetValue = if (selected) tema.acento else Color.Transparent,
-                                                animationSpec = MotionSpecs.colorTween(),
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .graphicsLayer {
-                                                        scaleX = circleScale
-                                                        scaleY = circleScale
-                                                    }
-                                                    .tactilePressScale(0.90f, circleSource)
-                                                    .size(if (tema.esTerminal) 34.dp else 40.dp)
-                                                    .clip(if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape)
-                                                    .border(
-                                                        if (tema.esTerminal) 2.dp else 2.5.dp,
-                                                        if (tema.esTerminal) { if (selected) tema.texto else Color.Transparent } else ringColor,
-                                                        if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape,
-                                                    )
-                                                    .clickable(
-                                                        interactionSource = circleSource,
-                                                        indication = null,
-                                                    ) { onColorListo(opcion) },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(if (tema.esTerminal) 26.dp else 28.dp)
-                                                        .clip(if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape)
-                                                        .background(opcion.color(tema.esOscuro))
-                                                        .border(
-                                                            1.dp,
-                                                            if (tema.esTerminal) tema.linea else Color.Black.copy(alpha = 0.08f),
-                                                            if (tema.esTerminal) RoundedCornerShape(0.dp) else CircleShape,
-                                                        ),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
                             }
                             if (!retro) DivisorAdaptive()
                             FilaToggleAdaptive(
@@ -2224,7 +2124,7 @@ private fun AjustesRetroPreview() {
             onModoRetro = {}, onTemaRetro = {}, onTemaDelSistema = {}, onTemaElegido = {},
             onMostrarScramble = {}, onTamanoScramble = {}, onFuenteScramble = {},
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
-            onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
+            onTiempoEspera = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
             onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )
@@ -2240,7 +2140,7 @@ private fun AjustesRetroOscuroPreview() {
             onModoRetro = {}, onTemaRetro = {}, onTemaDelSistema = {}, onTemaElegido = {},
             onMostrarScramble = {}, onTamanoScramble = {}, onFuenteScramble = {},
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
-            onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
+            onTiempoEspera = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
             onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )
@@ -2256,7 +2156,7 @@ private fun AjustesNormalPreview() {
             onModoRetro = {}, onTemaRetro = {}, onTemaDelSistema = {}, onTemaElegido = {},
             onMostrarScramble = {}, onTamanoScramble = {}, onFuenteScramble = {},
             onTamanoTimer = {}, onFuenteTimer = {}, onMantenerParaIniciar = {},
-            onTiempoEspera = {}, onColorListo = {}, onIdioma = {}, onInspeccion15s = {},
+            onTiempoEspera = {}, onIdioma = {}, onInspeccion15s = {},
             onOcultarTiempoCorriendo = {},
             onVibracion = {}, onSincronizarNube = {}, onRestablecer = {},
         )

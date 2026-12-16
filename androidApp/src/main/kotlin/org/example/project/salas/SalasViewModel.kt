@@ -88,22 +88,24 @@ internal data class SalasUiState(
     val iniciandoRonda: Boolean = false,
     val resultadoPendiente: Boolean = false,
     val enviandoResultado: Boolean = false,
-    val confirmarSiguienteRonda: Boolean = false,
+    val tocandoCronometro: Boolean = false,
     val inspeccionSiguiente: Boolean? = null,
     val inspeccionBloqueada: Boolean = false,
     val detalle: DetalleJugadorSala? = null,
     val recientesRecuperados: Map<String, RecientesRecuperadosSala> = emptyMap(),
 ) {
+    val vistaCronometroActiva: Boolean get() = tocandoCronometro || timerState.enCurso
+
     val puedeIniciarRonda: Boolean
         get() = conexion == ConexionSala.CONECTADA && esAnfitrion && ronda == null &&
             !iniciandoRonda && (categoria != null || categoriaSolicitada != null)
     val puedeResolver: Boolean
-        get() = !resultadoPendiente && resultadoLocal == null && ronda?.jugadores?.any {
+        get() = !iniciandoRonda && !resultadoPendiente && resultadoLocal == null && ronda?.jugadores?.any {
             it.id == jugadorLocalId && it.estado != "finished"
         } == true && (conexion == ConexionSala.CONECTADA || timerState.enCurso)
     val puedeIniciarSiguienteRonda: Boolean
         get() = conexion == ConexionSala.CONECTADA && esAnfitrion && ronda?.jugadores?.isNotEmpty() == true &&
-            !iniciandoRonda && !resultadoPendiente && !enviandoResultado
+            !vistaCronometroActiva && !iniciandoRonda && !resultadoPendiente && !enviandoResultado
 }
 
 internal class SalasViewModel(
@@ -138,7 +140,6 @@ internal class SalasViewModel(
     private data class AvancePreparado(val rondaId: String, val categoria: String, val inspeccion: Boolean, val scramble: String)
     private var pendiente: ResultadoPendiente? = null
     private var avancePreparado: AvancePreparado? = null
-    private var rondaAConfirmar: String? = null
     private var revision = 0L
     private var yaConectado = false
     private var reintentos = 0
@@ -219,7 +220,6 @@ internal class SalasViewModel(
         historialRondaId = null
         pendiente = null
         avancePreparado = null
-        rondaAConfirmar = null
         esperaInstantanea?.cancel()
         esperaInstantanea = null
         socket?.cerrar()
@@ -345,11 +345,14 @@ internal class SalasViewModel(
         val estado = _uiState.value
         val ronda = estado.ronda ?: return
         if (!estado.puedeIniciarSiguienteRonda) return
-        if (ronda.jugadores.any { it.estado != "finished" }) {
-            rondaAConfirmar = ronda.id
-            _uiState.update { it.copy(confirmarSiguienteRonda = true) }
-        } else {
-            avanzarRonda(ronda.id, false)
+        avanzarRonda(ronda.id, forzar = ronda.jugadores.any { it.estado != "finished" })
+    }
+
+    fun actualizarContactoCronometro(rondaId: String, activo: Boolean) {
+        _uiState.update { estado ->
+            if (estado.ronda?.id == rondaId && (!activo || estado.puedeResolver)) {
+                estado.copy(tocandoCronometro = activo)
+            } else estado
         }
     }
 
@@ -357,20 +360,6 @@ internal class SalasViewModel(
         val estado = _uiState.value
         if (!estado.esAnfitrion || estado.ronda == null || estado.iniciandoRonda || estado.inspeccionBloqueada) return
         _uiState.update { it.copy(inspeccionSiguiente = activa) }
-    }
-
-    fun confirmarSiguienteRonda() {
-        val rondaId = rondaAConfirmar ?: return
-        val estado = _uiState.value
-        if (!estado.confirmarSiguienteRonda || !estado.puedeIniciarSiguienteRonda) return
-        rondaAConfirmar = null
-        _uiState.update { it.copy(confirmarSiguienteRonda = false) }
-        avanzarRonda(rondaId, true)
-    }
-
-    fun cancelarSiguienteRonda() {
-        rondaAConfirmar = null
-        _uiState.update { it.copy(confirmarSiguienteRonda = false) }
     }
 
     private fun avanzarRonda(rondaId: String, forzar: Boolean) {
@@ -393,7 +382,7 @@ internal class SalasViewModel(
                 }
                 if (conexion !== datos || _uiState.value.ronda?.id != rondaId ||
                     _uiState.value.conexion != ConexionSala.CONECTADA || _uiState.value.resultadoPendiente ||
-                    _uiState.value.enviandoResultado) return@launch
+                    _uiState.value.enviandoResultado || _uiState.value.vistaCronometroActiva) return@launch
                 avancePreparado = preparado
                 _uiState.update { it.copy(inspeccionBloqueada = true) }
                 val siguiente = servicio.siguienteRonda(datos.codigo, host, preparado.categoria, preparado.scramble,
@@ -406,13 +395,6 @@ internal class SalasViewModel(
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: SalasApiException) {
-                if (conexion === datos && _uiState.value.ronda?.id == rondaId) {
-                    if (error.status == 409 && error.code == "round_incomplete") {
-                        rondaAConfirmar = rondaId
-                        _uiState.update { it.copy(confirmarSiguienteRonda = true) }
-                    } else avisar(textoApp(R.string.competir_eec3919c85, "No se pudo iniciar la siguiente ronda. Inténtalo de nuevo."))
-                }
             } catch (_: Exception) {
                 if (conexion === datos && _uiState.value.ronda?.id == rondaId) {
                     avisar(textoApp(R.string.competir_eec3919c85, "No se pudo iniciar la siguiente ronda. Inténtalo de nuevo."))
@@ -678,9 +660,8 @@ internal class SalasViewModel(
             tareaResultado = null
             pendiente = null
             avancePreparado = null
-            rondaAConfirmar = null
             _uiState.update { it.copy(timerState = TimerState(), marcaInspeccion = null, marcaResolucion = null,
-                resultadoLocal = null, resultadoPendiente = false, enviandoResultado = false, confirmarSiguienteRonda = false,
+                resultadoLocal = null, resultadoPendiente = false, enviandoResultado = false, tocandoCronometro = false,
                 inspeccionBloqueada = false,
                 aviso = if (resultadoAnterior != null) avisoAvance else it.aviso) }
         }

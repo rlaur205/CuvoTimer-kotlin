@@ -3,7 +3,6 @@ package org.example.project.ui.cronometro
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -34,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.project.domain.tiempoCompactoCronometro
 import org.example.project.R
 import org.example.project.domain.avg
 import org.example.project.domain.formatoPromedio
@@ -75,7 +74,6 @@ import org.example.project.domain.mo3
 import org.example.project.domain.peorTiempo
 import org.example.project.model.AjustesConfig
 import org.example.project.model.PenalizacionTiempo
-import org.example.project.model.PuzzleCatalog
 import org.example.project.platform.textoApp
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
@@ -131,15 +129,11 @@ internal fun DiarioCronometro(
     var expandido by remember { mutableStateOf(false) }
 
     val tamanoScrambleSp = ajustes.tamanoScramble.tamanoFuenteAjustado(sesion.categoria)
-    val esMezclaLarga = PuzzleCatalog.esMezclaLarga(sesion.categoria)
     val mejorId = remember(sesion.tiempos) { mejorTiempo(sesion.tiempos)?.id }
 
     var rootTopLeft by remember { mutableStateOf(Offset.Zero) }
     var diarioSlotRect by remember { mutableStateOf<Rect?>(null) }
-    val chromeAlpha by animateFloatAsState(
-        targetValue = if (enCurso) 0f else 1f,
-        animationSpec = tween(180),
-    )
+    val chromeAlpha = if (enCurso) 0f else 1f
 
     BoxWithConstraints(
         modifier = modifier
@@ -155,11 +149,10 @@ internal fun DiarioCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -169,6 +162,7 @@ internal fun DiarioCronometro(
             marcaInspeccionExterna = state.marcaInspeccion,
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = listo || state.timerState.estaCorriendo,
+            elevacionPorMetricas = if (resumenDesplazable && expandido) 8.dp else 0.dp,
             terminalFrameRect = diarioSlotRect,
             terminalFrameAlpha = chromeAlpha,
             mostrarRecordPersonal = state.resultadoCronometro?.id?.let { it == mejorId } == true,
@@ -178,7 +172,7 @@ internal fun DiarioCronometro(
         val topBlocker = remember { MutableInteractionSource() }
         val bottomBlocker = remember { MutableInteractionSource() }
 
-        Column(
+        if (!enCurso) Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (dockBottomPadding > 0.dp) Modifier.navigationBarsPadding().padding(bottom = dockBottomPadding) else Modifier)
@@ -352,12 +346,7 @@ internal fun DiarioCronometro(
                                     },
                                     label = "scrambleDiarioTransition",
                                 ) { scrambleText ->
-                                    val scrollMod = if (expandido && esMezclaLarga) {
-                                        Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())
-                                    } else {
-                                        Modifier
-                                    }
-                                    SelectionContainer(modifier = scrollMod) {
+                                    MezclaCronometroDesplazable(scrambleText) {
                                         Text(
                                             text = colorearScrambleDiario(scrambleText, tema),
                                             fontFamily = LocalMonoFont.current,
@@ -590,7 +579,7 @@ private fun RecientesDiarioCinta(state: RubikUiState) {
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(
-                        text = t.texto(largo = false),
+                        text = tiempoCompactoCronometro(t.texto(largo = false)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
@@ -689,8 +678,8 @@ private fun FolioMetricasDiario(
 
             AnimatedVisibility(
                 visible = expandido,
-                enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.snappySpring()),
-                exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.snappySpring()),
+                enter = fadeIn(tween(150)) + expandVertically(MotionSpecs.smoothSpring()),
+                exit = fadeOut(tween(110)) + shrinkVertically(MotionSpecs.smoothSpring()),
             ) {
                 Row(
                     modifier = Modifier
@@ -807,7 +796,7 @@ private fun DiarioCeldaResumen(
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
-                text = valor,
+                text = tiempoCompactoCronometro(valor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = TextStyle(

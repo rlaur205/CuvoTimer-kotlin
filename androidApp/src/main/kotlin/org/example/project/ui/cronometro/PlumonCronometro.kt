@@ -1,5 +1,6 @@
 package org.example.project.ui.cronometro
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -41,6 +42,7 @@ import org.example.project.theme.LocalTemaApp
 import org.example.project.theme.familiaTitulos
 import org.example.project.theme.colorMasDos
 import org.example.project.ui.components.AdaptiveIconButton
+import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.plumon.marcoPlumon
 import org.example.project.ui.plumon.circuloPlumon
 import org.example.project.ui.plumon.trazoPlumon
@@ -84,13 +86,12 @@ internal fun PlumonCronometro(
         TimerArea(
             timerState = state.timerState,
             inspeccion15s = ajustes.inspeccion15s,
-            avisosInspeccion = ajustes.avisosInspeccion,
             precision = ajustes.precision,
             vibracion = ajustes.vibracion,
             ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
             mantenerParaIniciar = ajustes.mantenerParaIniciar,
             tiempoEspera = AjustesConfig.esperaValida(ajustes.tiempoEspera),
-            colorListo = ajustes.colorListo.color(tema.esOscuro),
+
             tamanoTimer = AjustesConfig.tamanoTimerValido(ajustes.tamanoTimer),
             fuenteTimer = ajustes.fuenteTimer,
             resultadoEnReposo = state.resultadoCronometro,
@@ -101,6 +102,11 @@ internal fun PlumonCronometro(
             marcaResolucionExterna = state.marcaResolucion,
             gestosHabilitados = listo || state.timerState.estaCorriendo,
             desplazamientoDigitos = desplazamientoDisponible ?: if (enCurso) 0.dp else -(dockBottomPadding / 2 + 29.dp),
+            elevacionPorMetricas = when {
+                !expandido -> 0.dp
+                resumenDesplazable -> 8.dp
+                else -> 24.dp
+            },
             altoDigitos = hueco?.let { with(density) { it.height.toDp() } },
             mostrarRecordPersonal = state.resultadoCronometro?.id?.let { it == mejorTiempo(sesion.tiempos)?.id } == true,
             modifier = Modifier.fillMaxSize(),
@@ -135,27 +141,29 @@ internal fun PlumonCronometro(
                 }
                 Spacer(Modifier.weight(1f).fillMaxWidth()
                     .onGloballyPositioned { huecoDigitos = it.boundsInRoot() })
-                if (sesion.tiempos.isNotEmpty()) {
-                    if (ajustes.mostrarScramble) RecientesPlumon(state)
-                    val metricas = listOf(
-                        textoApp(R.string.practica_solves_a3b22, "Solves") to sesion.tiempos.size.toString(),
-                        textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(sesion.tiempos)),
-                        textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
-                        textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
-                    )
-                    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(tema.fondo, shape).marcoPlumon(tema.texto, 3.6.dp, 18.dp).clip(shape).semantics { stateDescription = estadoResumen }.clickable { expandido = !expandido }
-                        .then(if (resumenDesplazable) Modifier.heightIn(max = altoResumen).verticalScroll(rememberScrollState()) else Modifier)
-                        .padding(horizontal = 10.dp, vertical = 14.dp)) {
-                        FilaMetricasPlumon(metricas)
-                        if (expandido) {
-                            Box(Modifier.fillMaxWidth().height(8.dp).trazoPlumon(tema.linea, 1.5.dp))
-                            FilaMetricasPlumon(listOf(
+                if (ajustes.mostrarScramble && sesion.tiempos.isNotEmpty()) {
+                    RecientesPlumon(state)
+                }
+                val metricas = listOf(
+                    textoApp(R.string.practica_solves_a3b22, "Solves") to sesion.tiempos.size.toString(),
+                    textoApp(R.string.practica_media_3b563, "Media") to formatoPromedio(mediaTotal(sesion.tiempos)),
+                    textoApp(R.string.practica_mejor_d802d, "Mejor") to (mejorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
+                    textoApp(R.string.practica_peor_ea991, "Peor") to (peorTiempo(sesion.tiempos)?.texto(false) ?: "—"),
+                )
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(tema.fondo, shape).marcoPlumon(tema.texto, 3.6.dp, 18.dp).clip(shape).semantics { stateDescription = estadoResumen }.clickable { expandido = !expandido }
+                    .then(if (resumenDesplazable) Modifier.heightIn(max = altoResumen)
+                        .animateContentSize(MotionSpecs.smoothSpring())
+                        .verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = 10.dp, vertical = 14.dp)) {
+                    FilaMetricasPlumon(metricas)
+                    if (expandido) {
+                        Box(Modifier.fillMaxWidth().height(8.dp).trazoPlumon(tema.linea, 1.5.dp))
+                        FilaMetricasPlumon(listOf(
                             "Mo3" to formatoPromedio(mo3(sesion.tiempos)),
                             "Ao5" to formatoPromedio(avg(sesion.tiempos, 5)),
                             "Ao12" to formatoPromedio(avg(sesion.tiempos, 12)),
                             "Ao50" to formatoPromedio(avg(sesion.tiempos, 50)),
-                            ), promedios = true)
-                        }
+                        ), promedios = true)
                     }
                 }
                 Spacer(Modifier.navigationBarsPadding().height(dockBottomPadding + 1.dp))

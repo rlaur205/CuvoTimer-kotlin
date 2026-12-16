@@ -2,12 +2,11 @@ package org.example.project.ui.cronometro
 
 import android.view.HapticFeedbackConstants
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -57,7 +56,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -84,15 +82,21 @@ import org.example.project.platform.KeepScreenOnEffect
 import org.example.project.theme.LocalModoRetro
 import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
+import org.example.project.ui.components.MotionSpecs
 import org.example.project.theme.TemaVisual
 import org.example.project.theme.colorMasDos
 import org.example.project.theme.estiloCronometro
 import org.example.project.theme.familiaTitulos
+import org.example.project.ui.arcade.ArcadeEtiquetaPixel
+import org.example.project.ui.arcade.arcadeSombra
+import org.example.project.ui.arcade.arcadeVerde
+import org.example.project.ui.diario.diarioEsmeralda
+import org.example.project.ui.diario.diarioEsmeraldaFondo
 import org.example.project.ui.plumon.circuloPlumon
 import org.example.project.ui.plumon.trazoPlumon
-import org.example.project.ui.components.MotionSpecs
 import org.example.project.ui.components.PreviewSampleData
 import org.example.project.ui.components.TimeCuberTheme
+import androidx.compose.ui.layout.Layout
 import kotlin.math.abs
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -104,7 +108,6 @@ fun TimerArea(
     ocultarTiempoCorriendo: Boolean,
     mantenerParaIniciar: Boolean,
     tiempoEspera: Double,
-    colorListo: Color,
     tamanoTimer: Double,
     fuenteTimer: FuenteTimerAjuste,
     resultadoEnReposo: Tiempo?,
@@ -116,7 +119,6 @@ fun TimerArea(
     retroFrameAlpha: Float = 1f,
     terminalFrameRect: Rect? = null,
     terminalFrameAlpha: Float = 1f,
-    avisosInspeccion: Boolean = false,
     marcaInspeccionExterna: TimeMark? = null,
     marcaResolucionExterna: TimeMark? = null,
     gestosHabilitados: Boolean = true,
@@ -125,8 +127,9 @@ fun TimerArea(
     destacarResultado: Boolean = false,
     precision: PrecisionAjuste = PrecisionAjuste.CENTESIMAS,
     vibracion: Boolean = true,
-    etiquetaReposo: String? = null,
     altoDigitos: Dp? = null,
+    elevacionPorMetricas: Dp = 0.dp,
+    onContacto: ((Boolean) -> Unit)? = null,
 ) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
@@ -167,6 +170,7 @@ fun TimerArea(
     val currentInspecting by rememberUpdatedState(timerState.enInspeccion)
     val currentInspeccionActiva by rememberUpdatedState(inspeccion15s)
     val currentHold by rememberUpdatedState(mantenerParaIniciar)
+    val currentOnContacto by rememberUpdatedState(onContacto)
     val currentWaitMs by rememberUpdatedState((tiempoEspera * 1000.0).toLong().coerceAtLeast(100L))
     val currentOnIniciarInspeccion by rememberUpdatedState(onIniciarInspeccion)
     val currentOnIniciar by rememberUpdatedState(onIniciar)
@@ -205,13 +209,15 @@ fun TimerArea(
         return if (precision == PrecisionAjuste.MILESIMAS) completo else completo.dropLast(1)
     }
 
+    val mostrarPB = mostrarRecordPersonal && !timerState.enCurso && resultadoEnReposo != null
+    val animarTrazoRecord = tema.esPlumon && mostrarPB
     val progresoRecord = remember { Animatable(0f) }
     val subrayadoResultado = remember { Animatable(0f) }
-    LaunchedEffect(resultadoEnReposo?.id, timerState.enCurso, mostrarRecordPersonal, destacarResultado) {
+    LaunchedEffect(resultadoEnReposo?.id, timerState.enCurso, animarTrazoRecord, destacarResultado) {
         progresoRecord.snapTo(0f)
         subrayadoResultado.snapTo(0f)
         if (timerState.enCurso || resultadoEnReposo == null) return@LaunchedEffect
-        if (mostrarRecordPersonal) {
+        if (animarTrazoRecord) {
             progresoRecord.animateTo(1f, tween(650))
         } else if (destacarResultado) {
             subrayadoResultado.animateTo(1f, tween(250, easing = LinearOutSlowInEasing))
@@ -222,12 +228,20 @@ fun TimerArea(
         }
     }
 
+    val masDosInspeccion = timerState.enInspeccion && tiempoInspeccion >= 15.0
+    val vistaDespejada = timerState.enCurso || (onContacto != null && presionando)
+    // Compensa los diseños centrados y los resúmenes con altura limitada.
+    val elevacionMetricas by animateDpAsState(
+        targetValue = elevacionPorMetricas,
+        animationSpec = MotionSpecs.smoothSpring(),
+        label = "Elevación del cronómetro al expandir métricas",
+    )
     val textoMostrado = when {
         timerState.estaCorriendo -> {
             if (ocultarTiempoCorriendo) "..." else lectura(tiempoEnVivo)
         }
         timerState.enInspeccion -> {
-            if (tiempoInspeccion >= 15.0) "15 +2" else tiempoInspeccion.toInt().toString()
+            if (masDosInspeccion) "15" else tiempoInspeccion.toInt().toString()
         }
         else -> {
             resultadoEnReposo?.texto(largo = false, precision = precision)
@@ -245,35 +259,11 @@ fun TimerArea(
         (base * factor).coerceIn(28f, 100f)
     }
 
-    val digitScale by animateFloatAsState(
-        targetValue = when {
-            estaPreparado && !timerState.estaCorriendo -> 1.04f
-            timerState.estaCorriendo -> 1.03f
-            else -> 1.0f
-        },
-        animationSpec = MotionSpecs.smoothSpring(),
-    )
-
-    val colorAviso = if (inspeccion15s && avisosInspeccion && timerState.enInspeccion) {
-        when (tiempoInspeccion.toInt()) {
-            8 -> if (tema.esOscuro) Color(0xFFFFA652) else Color(0xFFA64D08)
-            12 -> if (tema.esOscuro) Color(0xFFFF8086) else Color(0xFFB4232C)
-            else -> null
-        }
-    } else null
-
-    val colorDigitos by animateColorAsState(
-        targetValue = when {
-            timerState.estaCorriendo -> tema.texto
-            colorAviso != null -> colorAviso
-            estaPreparado -> colorListo
-            presionando && (!currentInspeccionActiva || timerState.enInspeccion) && currentHold ->
-                tema.texto.copy(alpha = 0.48f)
-            timerState.enInspeccion && tiempoInspeccion >= 15.0 -> tema.colorPeligro
-            else -> tema.texto
-        },
-        animationSpec = tween(90),
-    )
+    val colorDigitos = when {
+        timerState.estaCorriendo || !presionando || !gestosHabilitados -> tema.texto
+        estaPreparado -> if (tema.esOscuro) Color(0xFFFFD45C) else Color(0xFF926100)
+        else -> if (tema.esOscuro) Color(0xFF83EE9A) else Color(0xFF087338)
+    }
 
     val accionAccesible = when {
         timerState.estaCorriendo -> textoApp(R.string.timer_a11y_stop, "Detener cronómetro")
@@ -293,7 +283,6 @@ fun TimerArea(
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = descripcionAccesible
-                if (!timerState.enCurso && etiquetaReposo != null) stateDescription = etiquetaReposo
                 if (!gestosHabilitados) disabled()
                 if (timerState.estaCorriendo && !ocultarTiempoCorriendo) {
                     customActions = listOf(CustomAccessibilityAction(consultarTiempo) {
@@ -324,49 +313,55 @@ fun TimerArea(
                         return@awaitEachGesture
                     }
 
-                    val abrirInspeccion = !currentInspecting && currentInspeccionActiva
-                    val desdeInspeccion = abrirInspeccion || currentInspecting
-                    val mantener = currentHold
-                    if (currentInspecting && !mantener) {
+                    if (!currentInspeccionActiva && !currentInspecting && !currentHold) {
                         iniciar()
                         waitForUpOrCancellation()
                         return@awaitEachGesture
                     }
-                    if (abrirInspeccion) {
-                        if (!iniciarInspeccion() || !mantener) {
+
+                    val abrirInspeccion = !currentInspecting && currentInspeccionActiva
+                    val desdeInspeccion = abrirInspeccion || currentInspecting
+                    val mantener = currentHold
+                    val contacto = TimeSource.Monotonic.markNow()
+                    val esperaMs = currentWaitMs
+                    presionando = true
+                    estaPreparado = false
+                    currentOnContacto?.invoke(true)
+                    val solto = try {
+                        if (currentInspecting && !mantener) {
+                            iniciar()
                             waitForUpOrCancellation()
                             return@awaitEachGesture
                         }
-                    }
-
-                    presionando = true
-                    estaPreparado = false
-                    val contacto = TimeSource.Monotonic.markNow()
-                    val esperaMs = currentWaitMs
-                    val holdJob = if (mantener) scope.launch {
-                        delay(esperaMs)
-                        if (currentGestosHabilitados && (!desdeInspeccion || currentInspecting)) {
-                            estaPreparado = true
-                            if (currentVibracion) accessibilityView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        if (abrirInspeccion && (!iniciarInspeccion() || !mantener)) {
+                            waitForUpOrCancellation()
+                            return@awaitEachGesture
                         }
-                    } else null
-
-                    val solto = try {
-                        waitForUpOrCancellation() != null
+                        val holdJob = if (mantener) scope.launch {
+                            delay(esperaMs)
+                            if (currentGestosHabilitados && (!desdeInspeccion || currentInspecting)) {
+                                estaPreparado = true
+                                if (currentVibracion) accessibilityView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            }
+                        } else null
+                        try {
+                            waitForUpOrCancellation() != null
+                        } finally {
+                            holdJob?.cancel()
+                        }
                     } finally {
-                        holdJob?.cancel()
                         estaPreparado = false
                         presionando = false
+                        currentOnContacto?.invoke(false)
                     }
                     if (!solto || !currentGestosHabilitados) return@awaitEachGesture
                     if (mantener && contacto.elapsedNow().inWholeMilliseconds < esperaMs) return@awaitEachGesture
-
                     if (desdeInspeccion && !currentInspecting) return@awaitEachGesture
                     iniciar()
 
                 }
             },
-        contentAlignment = if ((retro && retroFrameRect != null) || ((tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano) && terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
+        contentAlignment = if (!vistaDespejada && (retroFrameRect != null || terminalFrameRect != null)) Alignment.TopStart else Alignment.Center,
     ) {
         val monoFont = LocalMonoFont.current
         val estiloIlustrado = tema.esPlumon || tema.esHorizonte
@@ -376,7 +371,42 @@ fun TimerArea(
             monoFont,
         )
 
-        if (retro && retroFrameRect != null && retroFrameRect.width > 0f && retroFrameRect.height > 0f) {
+        if (vistaDespejada) {
+            Layout(content = {
+                BasicText(
+                    text = textoMostrado,
+                    style = timerTextStyle.copy(color = colorDigitos, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = timerTextStyle.fontSize * .42f,
+                        maxFontSize = timerTextStyle.fontSize,
+                        stepSize = .5.sp,
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                if (masDosInspeccion) {
+                    Text(
+                        "+2",
+                        color = if (tema.esOscuro) Color.Black else Color.White,
+                        fontFamily = monoFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(if (tema.esOscuro) Color(0xFFFF858A) else Color(0xFFB32335), RoundedCornerShape(3.dp))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                    )
+                }
+            }) { measurables, constraints ->
+                val sueltas = constraints.copy(minWidth = 0, minHeight = 0)
+                val digitos = measurables.first().measure(sueltas)
+                val aviso = measurables.getOrNull(1)?.measure(sueltas)
+                layout(digitos.width, digitos.height) {
+                    digitos.placeRelative(0, 0)
+                    aviso?.placeRelative((digitos.width - aviso.width) / 2, -aviso.height - 18.dp.roundToPx())
+                }
+            }
+        } else if (retro && retroFrameRect != null && retroFrameRect.width > 0f && retroFrameRect.height > 0f) {
             val frameWidthDp = with(density) { retroFrameRect.width.toDp() }
             val frameHeightDp = with(density) { retroFrameRect.height.toDp() }
             val cardShape = RoundedCornerShape(24.dp)
@@ -388,13 +418,15 @@ fun TimerArea(
                 maxLines = 1,
             ).size
             val availableWidth = (retroFrameRect.width - with(density) { 20.dp.toPx() }).coerceAtLeast(1f)
-            val availableHeight = (retroFrameRect.height - with(density) { 12.dp.toPx() }).coerceAtLeast(1f)
+            val margenVertical = if (mostrarPB) 34.dp else 12.dp
+            val availableHeight = (retroFrameRect.height - with(density) { margenVertical.toPx() }).coerceAtLeast(1f)
             val fittedScale = minOf(
                 1f,
-                availableWidth / (measured.width * digitScale).coerceAtLeast(1f),
-                availableHeight / (measured.height * digitScale).coerceAtLeast(1f),
+                availableWidth / measured.width.coerceAtLeast(1),
+                availableHeight / measured.height.coerceAtLeast(1),
             )
             val fittedTextStyle = timerTextStyle.copy(fontSize = timerTextStyle.fontSize * fittedScale)
+            val margenRetro = 6.dp * ((frameHeightDp - 84.dp) / 16.dp).coerceIn(0f, 1f)
 
             Box(
                 modifier = Modifier
@@ -422,21 +454,21 @@ fun TimerArea(
                         .border(1.8.dp, tema.bordeBrutal, cardShape),
                 )
 
-                Text(
-                    text = textoMostrado,
-                    style = fittedTextStyle,
-                    color = colorDigitos,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(horizontal = 10.dp)
-                        .offset(y = if (timerState.enCurso || frameHeightDp < 84.dp) 0.dp else (-6).dp)
-                        .graphicsLayer {
-                            scaleX = digitScale
-                            scaleY = digitScale
-                        },
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp).offset(y = -margenRetro - elevacionMetricas),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = textoMostrado,
+                        style = fittedTextStyle,
+                        color = colorDigitos,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (mostrarPB) EtiquetaRecordCronometro(tema)
+                }
             }
         } else if ((tema.esTerminal || tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano) && terminalFrameRect != null && terminalFrameRect.width > 0f && terminalFrameRect.height > 0f) {
             val frameWidthDp = with(density) { terminalFrameRect.width.toDp() }
@@ -464,8 +496,8 @@ fun TimerArea(
             val availableHeight = (terminalFrameRect.height - with(density) { 40.dp.toPx() }).coerceAtLeast(1f)
             val fittedScale = minOf(
                 1f,
-                availableWidth / (measured.width * digitScale).coerceAtLeast(1f),
-                availableHeight / (measured.height * digitScale).coerceAtLeast(1f),
+                availableWidth / measured.width.coerceAtLeast(1),
+                availableHeight / measured.height.coerceAtLeast(1),
             )
             val fittedTextStyle = timerTextStyle.copy(fontSize = timerTextStyle.fontSize * fittedScale)
 
@@ -479,7 +511,7 @@ fun TimerArea(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp).offset(y = -elevacionMetricas),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (tema.esArcade) {
@@ -491,11 +523,7 @@ fun TimerArea(
                                 softWrap = false,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
-                                    .offset(x = 3.dp, y = 4.dp)
-                                    .graphicsLayer {
-                                        scaleX = digitScale
-                                        scaleY = digitScale
-                                    },
+                                    .offset(x = 3.dp, y = 4.dp),
                             )
                         }
                         Text(
@@ -505,22 +533,12 @@ fun TimerArea(
                             maxLines = 1,
                             softWrap = false,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = digitScale
-                                scaleY = digitScale
-                            },
                         )
                     }
 
-                    if (presionando && currentHold && !timerState.estaCorriendo) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = if (estaPreparado) 72.dp else 36.dp, height = 2.dp)
-                                .background(if (estaPreparado) colorListo else tema.textoSecundario),
-                        )
-                    } else if (!timerState.enCurso && (penalizacion != null || mostrarRecordPersonal)) {
+                    if (penalizacion != null || mostrarPB) {
                         val mostrarBadgePenalizacion = penalizacion != null && !((tema.esTicket || tema.esPlano) && penalizacion == PenalizacionTiempo.DNF)
-                        if (mostrarBadgePenalizacion || mostrarRecordPersonal) {
+                        if (mostrarBadgePenalizacion || mostrarPB) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (mostrarBadgePenalizacion && penalizacion != null) {
                                     val dnf = penalizacion == PenalizacionTiempo.DNF
@@ -537,16 +555,33 @@ fun TimerArea(
                                             .padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
-                                if (mostrarRecordPersonal) {
+                                if (mostrarPB && tema.esArcade) {
+                                    ArcadeEtiquetaPixel(
+                                        texto = "PB",
+                                        colorFondo = if (tema.esOscuro) tema.arcadeVerde else Color(0xFF087332),
+                                        colorTexto = if (tema.esOscuro) tema.arcadeSombra else Color.White,
+                                    )
+                                } else if (mostrarPB && tema.esPlano) {
+                                    EtiquetaRecordCronometro(tema)
+                                } else if (mostrarPB) {
+                                    val colorPB = when {
+                                        !tema.esDiario -> tema.colorMejor
+                                        tema.esOscuro -> tema.diarioEsmeralda
+                                        else -> Color(0xFF00543A)
+                                    }
+                                    val fondoPB = if (tema.esDiario) tema.diarioEsmeraldaFondo
+                                        else tema.colorMejor.copy(alpha = 0.14f)
+                                    val bordePB = if (tema.esDiario) tema.diarioEsmeralda
+                                        else tema.colorMejor.copy(alpha = 0.5f)
                                     Text(
                                         text = "PB",
                                         fontFamily = monoFont,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = tema.colorMejor,
+                                        color = colorPB,
                                         modifier = Modifier
-                                            .background(tema.colorMejor.copy(alpha = 0.14f))
-                                            .border(1.dp, tema.colorMejor.copy(alpha = 0.5f))
+                                            .background(fondoPB)
+                                            .border(1.dp, bordePB)
                                             .padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
@@ -555,29 +590,7 @@ fun TimerArea(
                     }
                 }
 
-                // Barra de progreso de inspección pegada al borde inferior (0 dp)
-                if (timerState.enInspeccion) {
-                    val frac = (tiempoInspeccion / 15.0).toFloat().coerceIn(0f, 1f)
-                    val barColor = when {
-                        tiempoInspeccion >= 12.0 -> tema.colorPeligro
-                        tiempoInspeccion >= 8.0 -> tema.colorMasDos
-                        else -> tema.acento
-                    }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .background(tema.linea),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(frac)
-                                .height(2.dp)
-                                .background(barColor),
-                        )
-                    }
-                }
+
             }
         } else if (estiloIlustrado) {
             val penalizacion = resultadoEnReposo?.penalizacion
@@ -586,7 +599,7 @@ fun TimerArea(
                 textoMostrado.removeSuffix("+")
             } else textoMostrado
             Column(
-                modifier = Modifier.offset(y = desplazamientoDigitos)
+                modifier = Modifier.offset(y = desplazamientoDigitos - elevacionMetricas)
                     .then(if (altoDigitos != null) Modifier.heightIn(max = altoDigitos) else Modifier)
                     .padding(horizontal = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -603,26 +616,11 @@ fun TimerArea(
                             stepSize = .5.sp,
                         ),
                         modifier = Modifier
-                            .then(if (mostrarRecordPersonal && !timerState.enCurso) {
+                            .then(if (animarTrazoRecord) {
                                 Modifier.circuloPlumon(tema.colorMejor, 3.4.dp) { progresoRecord.value }
                             } else Modifier)
-                            .padding(horizontal = if (tema.esPlumon) 23.dp else 12.dp, vertical = if (altoDigitos == null) 8.dp else 2.dp)
-                            .graphicsLayer {
-                                scaleX = digitScale
-                                scaleY = digitScale
-                            },
+                            .padding(horizontal = if (tema.esPlumon) 23.dp else 12.dp, vertical = if (altoDigitos == null) 8.dp else 2.dp),
                     )
-                    if (mostrarRecordPersonal && !timerState.enCurso && progresoRecord.value >= .85f) {
-                        Row(
-                            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("★", color = tema.colorMasDos, fontSize = 13.sp)
-                            Text("PB", color = tema.colorMejor, fontFamily = tema.familiaTitulos,
-                                fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                        }
-                    }
                     if (tema.esHorizonte && destacarResultado && !timerState.enCurso) {
                         Box(
                             Modifier.align(Alignment.BottomCenter).size(36.dp, 2.dp)
@@ -644,43 +642,54 @@ fun TimerArea(
                     )
                     if (tema.esPlumon) Box(Modifier.size(if (dnf) 42.dp else 24.dp, 4.dp).trazoPlumon(color))
                 }
-                if (!timerState.enCurso && etiquetaReposo != null) {
-                    val forma = RoundedCornerShape(12.dp)
-                    Text(
-                        etiquetaReposo,
-                        color = tema.acento,
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 4.dp)
-                            .then(if (tema.esHorizonte) Modifier.background(tema.superficie, forma).border(.8.dp, tema.linea, forma) else Modifier)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                    if (tema.esPlumon) Box(Modifier.size(72.dp, 3.dp).trazoPlumon(tema.acento, 1.8.dp))
-                }
+                if (mostrarPB) EtiquetaRecordCronometro(tema)
             }
         } else {
-            BasicText(
-                text = textoMostrado,
-                style = timerTextStyle.copy(color = colorDigitos, textAlign = TextAlign.Center),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = timerTextStyle.fontSize * .42f,
-                    maxFontSize = timerTextStyle.fontSize,
-                    stepSize = .5.sp,
-                ),
+            Column(
                 modifier = Modifier
-                    .offset(y = desplazamientoDigitos)
+                    .offset(y = desplazamientoDigitos - elevacionMetricas)
                     .then(if (altoDigitos != null) Modifier.heightIn(max = altoDigitos) else Modifier)
-                    .padding(horizontal = 16.dp)
-                    .graphicsLayer {
-                        scaleX = digitScale
-                        scaleY = digitScale
-                    },
-            )
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                BasicText(
+                    text = textoMostrado,
+                    style = timerTextStyle.copy(color = colorDigitos, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = timerTextStyle.fontSize * .42f,
+                        maxFontSize = timerTextStyle.fontSize,
+                        stepSize = .5.sp,
+                    ),
+                )
+                if (mostrarPB) EtiquetaRecordCronometro(tema)
+            }
         }
     }
+}
+
+@Composable
+private fun EtiquetaRecordCronometro(tema: TemaVisual) {
+    val color = when {
+        tema.esRetro -> tema.retroTintaOscura
+        tema.esOscuro -> tema.colorMejor
+        else -> Color(0xFF075238)
+    }
+    val forma = RoundedCornerShape(2.dp)
+    Text(
+        text = "PB",
+        color = color,
+        fontFamily = LocalMonoFont.current,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        maxLines = 1,
+        modifier = Modifier
+            .background(tema.colorMejorFondoSuave, forma)
+            .border(1.dp, color.copy(alpha = 0.6f), forma)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 @Preview(showBackground = true)
@@ -694,7 +703,7 @@ private fun TimerAreaRetroPreview() {
                 ocultarTiempoCorriendo = false,
                 mantenerParaIniciar = true,
                 tiempoEspera = 0.5,
-                colorListo = Color(0xFF16A34A),
+
                 tamanoTimer = 72.0,
                 fuenteTimer = FuenteTimerAjuste.PREDETERMINADO,
                 resultadoEnReposo = PreviewSampleData.tiemposDemo.last(),
