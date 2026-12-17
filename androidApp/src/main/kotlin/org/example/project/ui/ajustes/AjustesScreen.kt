@@ -221,7 +221,6 @@ fun AjustesScreen(
     var mostrarSelectorFuenteScramble by remember { mutableStateOf(false) }
     var mostrarSelectorFuenteTimer by remember { mutableStateOf(false) }
     var mostrarImportarTiempos by remember { mutableStateOf(false) }
-    var mostrarLicencias by remember { mutableStateOf(false) }
     var confirmarRestablecer by remember { mutableStateOf(false) }
     var mostrarExportarTiempos by remember { mutableStateOf(false) }
 
@@ -843,16 +842,8 @@ fun AjustesScreen(
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
-                                FilaValorAdaptive(
-                                    titulo = textoApp(R.string.base_361116e169, "Licencias de terceros"),
-                                    valor = "",
-                                    chevron = true,
-                                    onClick = { mostrarLicencias = true },
-                                )
                             } else {
                                 FilaValorAdaptive(titulo = textoApp(R.string.base_cc72c727a5, "Versión"), valor = appVersionString(), onClick = null)
-                                DivisorAdaptive()
-                                FilaValorAdaptive(titulo = textoApp(R.string.base_361116e169, "Licencias de terceros"), valor = "", chevron = true, onClick = { mostrarLicencias = true })
                                 DivisorAdaptive()
                                 Box(
                                     modifier = Modifier
@@ -909,9 +900,6 @@ fun AjustesScreen(
     }
     if (mostrarSelectorFuenteTimer) {
         FuenteSelectorSheet(textoApp(R.string.base_0e640267cc, "Fuente del timer"), FuenteTimerAjuste.entries, ajustes.fuenteTimer, ajustes.precision.ejemplo, onFuenteTimer) { mostrarSelectorFuenteTimer = false }
-    }
-    if (mostrarLicencias) {
-        LicenciasSheet { mostrarLicencias = false }
     }
     if (mostrarImportarTiempos) {
         ImportarTiemposSheet(

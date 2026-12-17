@@ -49,6 +49,9 @@ object ScrambleGenerator {
     private val generadorPyraminx by lazy { GeneradorPyraminx(cargarTablas("tablas-pyraminx.bin")) }
     private val generadorSquareOne by lazy { GeneradorSquareOne(cargarTablas("tablas-square1.bin")) }
 
+    internal fun estadoMegaminx(scramble: String): MegaminxState? =
+        generadores5x5Megaminx.estadoMegaminx(scramble)
+
     suspend fun generar(categoria: String): String = when (categoria) {
         "2x2" -> withContext(Dispatchers.Default) { NativeScramblers.generar2x2() }
         "3x3", "3x3 OH" -> withContext(Dispatchers.Default) {

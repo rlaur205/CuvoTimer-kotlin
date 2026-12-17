@@ -28,8 +28,7 @@ class FtoState {
     companion object {
         private val MOVE = Regex("(BR|BL|U|F|D|B|R|L)('?|2)")
 
-        // Each cycle lists destination, source, source for one clockwise face turn.
-        // Facelet numbering follows the FTO solver used by the iOS app (Chen Shuang, MIT).
+        // Ciclos del modelo geométrico FTO v3 en el orden de la plantilla 2D.
         private val MOVES = mapOf(
             "U" to cycles(0,4,8, 1,6,3, 2,5,7, 9,22,35, 49,63,62, 50,65,61, 51,64,57, 52,68,56, 53,67,54),
             "F" to cycles(0,31,26, 9,13,17, 10,15,12, 11,14,16, 40,54,71, 41,56,70, 42,55,66, 43,59,65, 44,58,63),

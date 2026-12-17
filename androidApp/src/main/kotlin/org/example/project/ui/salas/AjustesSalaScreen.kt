@@ -409,6 +409,10 @@ internal fun AjustesSalaScreen(
     inspeccionSiguiente: Boolean,
     puedeCambiarInspeccion: Boolean,
     onInspeccionSiguiente: (Boolean) -> Unit,
+    candidatosAnfitrion: List<org.example.project.salas.ParticipanteSala>,
+    cediendoAnfitrion: Boolean,
+    aviso: String?,
+    onCederAnfitrion: (String) -> Unit,
     onCopiar: () -> Unit,
     onCompartir: () -> Unit,
     onSalir: () -> Unit,
@@ -452,6 +456,8 @@ internal fun AjustesSalaScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            CederAnfitrionSala(candidatosAnfitrion, cediendoAnfitrion, onCederAnfitrion)
+            aviso?.let { Text(it, color = tema.colorPeligro) }
             if (!tema.esTerminal && !tema.esDiario && !tema.esTicket && !tema.esPlano) {
                 Text(textoApp(R.string.competir_9b8c5566f1, "Ajustes"), color = tema.texto, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }

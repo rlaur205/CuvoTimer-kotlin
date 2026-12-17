@@ -9,6 +9,9 @@ import java.security.SecureRandom
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,6 +21,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.example.project.cuenta.CuentaSessionStore
 import kotlin.math.nextUp
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -79,6 +88,9 @@ internal data class SalasUiState(
     val categoriaSolicitada: String? = null,
     val participantes: List<ParticipanteSala> = emptyList(),
     val esAnfitrion: Boolean = false,
+    val gestionAnfitrion: Boolean = false,
+    val cediendoAnfitrion: Boolean = false,
+    val codigoParaVolver: String? = null,
     val ronda: RondaSala? = null,
     val aviso: String? = null,
     val jugadorLocalId: String? = null,
@@ -88,6 +100,10 @@ internal data class SalasUiState(
     val resultadoLocal: Tiempo? = null,
     val iniciandoRonda: Boolean = false,
     val resultadoPendiente: Boolean = false,
+    val rondaResultadoPendiente: String? = null,
+    val avisoResultado: String? = null,
+    val presencia: Map<String, String> = emptyMap(),
+    val relevoPendiente: Boolean = false,
     val enviandoResultado: Boolean = false,
     val tocandoCronometro: Boolean = false,
     val inspeccionSiguiente: Boolean? = null,
@@ -95,6 +111,10 @@ internal data class SalasUiState(
     val detalle: DetalleJugadorSala? = null,
     val recientesRecuperados: Map<String, RecientesRecuperadosSala> = emptyMap(),
 ) {
+    val candidatosAnfitrion: List<ParticipanteSala>
+        get() = if (gestionAnfitrion && esAnfitrion && conexion == ConexionSala.CONECTADA)
+            participantes.filter { it.id != jugadorLocalId } else emptyList()
+
     val vistaCronometroActiva: Boolean get() = tocandoCronometro || timerState.enCurso
 
     val puedeIniciarRonda: Boolean
@@ -114,7 +134,10 @@ internal class SalasViewModel(
     private val reloj: TimeSource = RelojCronometro,
     private val dispatcherScramble: CoroutineDispatcher = Dispatchers.Default,
     private val generarScramble: suspend (String) -> String = ScrambleGenerator::generar,
+    private val almacenSala: CuentaSessionStore? = null,
+    private val almacenResultados: CuentaSessionStore? = null,
 ) : ViewModel() {
+    @Serializable
     private data class Conexion(
         val codigo: String,
         val nombre: String,
@@ -137,13 +160,117 @@ internal class SalasViewModel(
     private var revisionHistorial = 0L
     private var cursorHistorial: Int? = null
     private var historialRondaId: String? = null
+    @Serializable
     private data class ResultadoPendiente(val rondaId: String, val milisegundos: Long?)
-    private data class AvancePreparado(val rondaId: String, val categoria: String, val inspeccion: Boolean, val scramble: String)
+    private companion object {
+        val bloqueoResultados = Mutex()
+    }
+    private var latido: Job? = null
+
+    @Serializable
+    private data class ResultadoGuardado(val conexion: Conexion, val resultado: ResultadoPendiente)
+
+    private suspend fun resultadosGuardados(): Map<String, ResultadoGuardado> =
+        almacenResultados?.leer()?.let { Json.decodeFromString(it) } ?: emptyMap()
+
+    private suspend fun guardarResultado(datos: Conexion, resultado: ResultadoPendiente) = bloqueoResultados.withLock {
+        val almacen = almacenResultados ?: return@withLock
+        val anteriores = resultadosGuardados()
+        val registro = ResultadoGuardado(datos, resultado)
+        if (anteriores[datos.codigo] != registro) {
+            almacen.guardar(Json.encodeToString(anteriores + (datos.codigo to registro)))
+        }
+    }
+
+    private fun borrarResultado(datos: Conexion, resultado: ResultadoPendiente) {
+        val almacen = almacenResultados ?: return
+        viewModelScope.launch {
+            try {
+                bloqueoResultados.withLock {
+                    val anteriores = resultadosGuardados()
+                    val guardado = anteriores[datos.codigo]
+                    if (guardado?.conexion?.jugador == datos.jugador && guardado.resultado == resultado) {
+                        almacen.guardar(Json.encodeToString(anteriores - datos.codigo))
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (conexion === datos) _uiState.update {
+                    it.copy(avisoResultado = textoApp(R.string.salas_error_registro, "No se pudo actualizar el registro local."))
+                }
+            }
+        }
+    }
+
+    private suspend fun buscarResultado(codigo: String): ResultadoGuardado? = bloqueoResultados.withLock {
+        resultadosGuardados()[codigo]
+    }
     private var pendiente: ResultadoPendiente? = null
+    private data class AvancePreparado(val rondaId: String, val categoria: String, val inspeccion: Boolean, val scramble: String)
     private var avancePreparado: AvancePreparado? = null
     private var revision = 0L
     private var yaConectado = false
     private var reintentos = 0
+
+    @Serializable
+    private data class SalaGuardada(val datos: Conexion, val ofrecerVolver: Boolean)
+
+    private val bloqueoSalaGuardada = Mutex()
+    private var guardada: SalaGuardada? = null
+    private var leida = false
+
+    init {
+        if (almacenSala != null) viewModelScope.launch { cargarSalaGuardada() }
+    }
+
+    private suspend fun cargarSalaGuardada(): SalaGuardada? = bloqueoSalaGuardada.withLock {
+        if (!leida) {
+            guardada = try {
+                almacenSala?.leer()?.let { Json.decodeFromString<SalaGuardada>(it) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+            leida = true
+            _uiState.update { it.copy(codigoParaVolver = guardada?.takeIf { sala -> sala.ofrecerVolver }?.datos?.codigo) }
+        }
+        guardada
+    }
+
+    private suspend fun guardarSala(datos: Conexion, ofrecerVolver: Boolean) = bloqueoSalaGuardada.withLock {
+        val registro = SalaGuardada(datos, ofrecerVolver)
+        almacenSala?.guardar(Json.encodeToString(registro))
+        guardada = registro
+        leida = true
+        _uiState.update { it.copy(codigoParaVolver = datos.codigo.takeIf { ofrecerVolver }) }
+    }
+
+    fun volverSalaGuardada() {
+        if (api == null || _uiState.value.ocupada || conexion != null) return
+        val datos = guardada?.datos ?: return
+        conexion = datos
+        conectar(++revision, false)
+    }
+
+    fun cederAnfitrion(id: String) {
+        val servicio = api as? GestionAnfitrionSala ?: return
+        val datos = conexion ?: return
+        if (_uiState.value.cediendoAnfitrion || _uiState.value.candidatosAnfitrion.none { it.id == id }) return
+        _uiState.update { it.copy(cediendoAnfitrion = true, aviso = null) }
+        viewModelScope.launch {
+            try {
+                servicio.cederAnfitrion(datos.codigo, datos.jugador, id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (conexion === datos) avisar(textoApp(R.string.salas_error_ceder, "No se pudo ceder el rol de anfitrión."))
+            } finally {
+                if (conexion === datos) _uiState.update { it.copy(cediendoAnfitrion = false) }
+            }
+        }
+    }
 
     fun crearSala(nombre: String, categoria: String) {
         val servicio = api ?: return
@@ -159,7 +286,10 @@ internal class SalasViewModel(
             try {
                 val sala = servicio.crear(categoria)
                 if (actual != revision) return@launch
-                conexion = Conexion(sala.code, limpio, tokenAleatorio(), sala.hostToken, categoria)
+                val datos = Conexion(sala.code, limpio, tokenAleatorio(), sala.hostToken, categoria)
+                guardarSala(datos, true)
+                if (actual != revision) return@launch
+                conexion = datos
                 conectar(actual, false)
             } catch (error: CancellationException) {
                 throw error
@@ -184,7 +314,13 @@ internal class SalasViewModel(
             try {
                 val codigoConfirmado = servicio.comprobar(codigoLimpio)
                 if (actual != revision) return@launch
-                conexion = Conexion(codigoConfirmado, limpio, tokenAleatorio(), null, null)
+                val previa = cargarSalaGuardada()?.datos?.takeIf { it.codigo == codigoConfirmado }
+                    ?: buscarResultado(codigoConfirmado)?.conexion
+                if (actual != revision) return@launch
+                val datos = previa?.copy(nombre = limpio) ?: Conexion(codigoConfirmado, limpio, tokenAleatorio(), null, null)
+                guardarSala(datos, true)
+                if (actual != revision) return@launch
+                conexion = datos
                 conectar(actual, false)
             } catch (error: CancellationException) {
                 throw error
@@ -204,6 +340,7 @@ internal class SalasViewModel(
     }
 
     fun salir() {
+        val anterior = conexion
         revision++
         tarea?.cancel()
         tarea = null
@@ -223,12 +360,24 @@ internal class SalasViewModel(
         avancePreparado = null
         esperaInstantanea?.cancel()
         esperaInstantanea = null
-        socket?.cerrar()
+        latido?.cancel()
+        latido = null
+        socket?.abandonar()
         socket = null
         conexion = null
         yaConectado = false
         reintentos = 0
-        _uiState.value = SalasUiState(configurada = api != null)
+        _uiState.value = SalasUiState(configurada = api != null,
+            codigoParaVolver = _uiState.value.codigoParaVolver.takeUnless { it == anterior?.codigo })
+        if (anterior != null) viewModelScope.launch {
+            try {
+                guardarSala(anterior, false)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                avisar(textoApp(R.string.salas_error_guardar, "No se pudo guardar el acceso a la sala."))
+            }
+        }
     }
 
     private fun conectar(actual: Long, reconectando: Boolean) {
@@ -236,19 +385,53 @@ internal class SalasViewModel(
         val datos = conexion ?: return
         detenerCargaRecientes()
         esperaInstantanea?.cancel()
+        latido?.cancel()
+        latido = null
         socket?.cerrar()
         _uiState.update {
             it.copy(ocupada = true, codigo = datos.codigo, categoriaSolicitada = datos.categoriaSolicitada, participantes = emptyList(), esAnfitrion = false,
                 conexion = if (reconectando) ConexionSala.RECONECTANDO else ConexionSala.CONECTANDO, aviso = null)
         }
         val idJugador = hash(datos.jugador)
+        val recuperacion = almacenResultados?.takeIf { pendiente == null }?.let {
+            viewModelScope.async {
+                try {
+                    buscarResultado(datos.codigo)?.takeIf { guardado -> guardado.conexion.jugador == datos.jugador }?.resultado
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    if (actual == revision) _uiState.update {
+                        it.copy(avisoResultado = textoApp(R.string.salas_error_lectura, "No se pudo leer el tiempo pendiente guardado."))
+                    }
+                    null
+                }
+            }
+        }
+        var restaurado = false
         socket = servicio.conectar(datos.codigo, datos.nombre, datos.jugador, datos.anfitrion, object : SalasSocketListener {
             override fun estado(estado: EstadoSalaRemoto) {
                 viewModelScope.launch {
                     if (actual != revision) return@launch
                     esperaInstantanea?.cancel()
                     esperaInstantanea = null
+                    if (!restaurado) {
+                        val guardado = recuperacion?.await()
+                        if (actual != revision) return@launch
+                        if (!restaurado && pendiente == null && guardado != null) {
+                            pendiente = guardado
+                            _uiState.update { it.copy(resultadoPendiente = true, rondaResultadoPendiente = guardado.rondaId) }
+                        }
+                        restaurado = true
+                    }
                     val seReconecto = _uiState.value.conexion != ConexionSala.CONECTADA
+                    if (estado.presence != null && latido == null) {
+                        latido = viewModelScope.launch {
+                            while (actual == revision) {
+                                socket?.latido()
+                                delay(15_000)
+                            }
+                        }
+                    }
                     yaConectado = true
                     reintentos = 0
                     val categoria = estado.category ?: estado.round?.categoria
@@ -258,11 +441,16 @@ internal class SalasViewModel(
                         else -> null
                     }
                     val propio = estado.participants.firstOrNull { it.id == idJugador }
+                    val gestionAnfitrion = estado.managedHost && servicio is GestionAnfitrionSala
+                    val anfitrion = propio?.esAnfitrion == true && (gestionAnfitrion || datos.anfitrion != null)
                     _uiState.update { it.copy(ocupada = false, conexion = ConexionSala.CONECTADA, categoria = categoria,
-                        participantes = estado.participants, esAnfitrion = propio?.esAnfitrion == true && datos.anfitrion != null,
-                        jugadorLocalId = idJugador, aviso = aviso) }
+                        participantes = estado.participants, esAnfitrion = anfitrion, gestionAnfitrion = gestionAnfitrion,
+                        inspeccionSiguiente = it.inspeccionSiguiente.takeIf { _ -> anfitrion && it.esAnfitrion },
+                        jugadorLocalId = idJugador, aviso = aviso, presencia = estado.presence.orEmpty(), relevoPendiente = estado.hostReconnecting) }
+                    val rondaAnterior = _uiState.value.ronda?.id
                     aplicarRonda(datos, estado.round)
-                    if (seReconecto && pendiente != null && tareaResultado?.isActive != true) reintentarResultado()
+                    if ((seReconecto || rondaAnterior != _uiState.value.ronda?.id) &&
+                        pendiente != null && tareaResultado?.isActive != true) reintentarResultado()
                     else if (seReconecto && pendiente == null) {
                         when {
                             _uiState.value.timerState.estaCorriendo -> enviarEstado("solving")
@@ -292,6 +480,8 @@ internal class SalasViewModel(
         val siguienteRevision = ++revision
         esperaInstantanea?.cancel()
         esperaInstantanea = null
+        latido?.cancel()
+        latido = null
         socket?.cerrar()
         socket = null
         if (yaConectado && reintentos < 3) {
@@ -321,7 +511,8 @@ internal class SalasViewModel(
         val datos = conexion ?: return
         val estado = _uiState.value
         val categoria = estado.categoria ?: estado.categoriaSolicitada ?: return
-        val host = datos.anfitrion ?: return
+        val gestion = (servicio as? GestionAnfitrionSala).takeIf { estado.gestionAnfitrion }
+        if (gestion == null && datos.anfitrion == null) return
         if (!estado.puedeIniciarRonda) return
         _uiState.update { it.copy(iniciandoRonda = true, aviso = null) }
         tareaRonda = viewModelScope.launch {
@@ -330,7 +521,8 @@ internal class SalasViewModel(
                     generarScramble(categoria)
                 }
                 if (conexion !== datos || _uiState.value.ronda != null || _uiState.value.conexion != ConexionSala.CONECTADA) return@launch
-                val ronda = servicio.iniciarRonda(datos.codigo, host, categoria, scramble)
+                val ronda = gestion?.iniciarRondaComoJugador(datos.codigo, datos.jugador, categoria, scramble)
+                    ?: servicio.iniciarRonda(datos.codigo, requireNotNull(datos.anfitrion), categoria, scramble)
                 if (conexion === datos) aplicarRonda(datos, ronda)
             } catch (error: CancellationException) {
                 throw error
@@ -368,7 +560,8 @@ internal class SalasViewModel(
         val datos = conexion ?: return
         val estado = _uiState.value
         val ronda = estado.ronda?.takeIf { it.id == rondaId } ?: return
-        val host = datos.anfitrion ?: return
+        val gestion = (servicio as? GestionAnfitrionSala).takeIf { estado.gestionAnfitrion }
+        if (gestion == null && datos.anfitrion == null) return
         if (!estado.puedeIniciarSiguienteRonda) return
         val categoria = estado.categoria ?: ronda.categoria ?: "3x3"
         val inspeccion = estado.inspeccionSiguiente ?: ronda.inspeccion
@@ -386,8 +579,10 @@ internal class SalasViewModel(
                     _uiState.value.enviandoResultado || _uiState.value.vistaCronometroActiva) return@launch
                 avancePreparado = preparado
                 _uiState.update { it.copy(inspeccionBloqueada = true) }
-                val siguiente = servicio.siguienteRonda(datos.codigo, host, preparado.categoria, preparado.scramble,
-                    preparado.inspeccion, preparado.rondaId, forzar)
+                val siguiente = gestion?.siguienteRondaComoJugador(datos.codigo, datos.jugador, preparado.categoria,
+                    preparado.scramble, preparado.inspeccion, preparado.rondaId, forzar)
+                    ?: servicio.siguienteRonda(datos.codigo, requireNotNull(datos.anfitrion), preparado.categoria, preparado.scramble,
+                        preparado.inspeccion, preparado.rondaId, forzar)
                 if (conexion === datos) {
                     aplicarRonda(datos, siguiente)
                     if (siguiente.id == rondaId && _uiState.value.ronda?.id == rondaId) {
@@ -471,7 +666,8 @@ internal class SalasViewModel(
             .conPenalizacion(penalizacion)
         pendiente = ResultadoPendiente(ronda.id, tiempo.segundosValidos?.let { (it * 1000.0).nextUp().toLong() })
         _uiState.update { it.copy(timerState = TimerState(tiempoTranscurrido = segundos), marcaInspeccion = null,
-            marcaResolucion = null, resultadoLocal = tiempo, resultadoPendiente = true) }
+            marcaResolucion = null, resultadoLocal = tiempo, resultadoPendiente = true, rondaResultadoPendiente = ronda.id,
+            avisoResultado = null) }
         reintentarResultado()
     }
 
@@ -479,23 +675,51 @@ internal class SalasViewModel(
         val servicio = api ?: return
         val datos = conexion ?: return
         val resultado = pendiente ?: return
-        if (tareaResultado?.isActive == true || _uiState.value.ronda?.id != resultado.rondaId) return
-        _uiState.update { it.copy(enviandoResultado = true, aviso = null) }
-        tareaResultado = viewModelScope.launch {
+        if (tareaResultado?.isActive == true || _uiState.value.ronda == null) return
+        _uiState.update { it.copy(enviandoResultado = true, aviso = null, avisoResultado = null) }
+        tareaResultado = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
+                withContext(NonCancellable) { guardarResultado(datos, resultado) }
+                coroutineContext.ensureActive()
+                if (conexion !== datos || pendiente !== resultado) return@launch
                 val ronda = servicio.enviarResultado(datos.codigo, datos.jugador, resultado.rondaId, resultado.milisegundos)
-                if (conexion === datos && _uiState.value.ronda?.id == resultado.rondaId) aplicarRonda(datos, ronda)
-                if (conexion === datos && pendiente == resultado) avisar(textoApp(R.string.competir_988a37c28f, "No se confirmó tu tiempo. Puedes reintentarlo."))
+                if (conexion !== datos || pendiente !== resultado) return@launch
+                if (ronda.id != resultado.rondaId) {
+                    finalizarPendiente(datos, resultado)
+                } else if (_uiState.value.ronda?.id == resultado.rondaId) {
+                    aplicarRonda(datos, ronda)
+                } else {
+                    val jugador = ronda.jugadores.firstOrNull { it.id == hash(datos.jugador) && it.estado == "finished" }
+                    if (jugador != null) finalizarPendiente(datos, resultado, if (jugador.milisegundos != resultado.milisegundos)
+                        textoApp(R.string.competir_666a4fe610, "El servidor confirmó un resultado diferente.") else null)
+                }
+                if (pendiente === resultado) avisoPendiente(textoApp(R.string.competir_988a37c28f, "No se confirmó tu tiempo. Puedes reintentarlo."))
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
-                if (conexion === datos && pendiente == resultado) avisar(textoApp(R.string.competir_22f7735582, "No se pudo enviar tu tiempo. Puedes reintentarlo."))
+            } catch (error: Exception) {
+                if (conexion === datos && pendiente === resultado) {
+                    if (error is SalasApiException && error.code == "round_closed") {
+                        finalizarPendiente(datos, resultado, textoApp(R.string.salas_ronda_cerrada, "La ronda se cerró antes de recibir tu tiempo."))
+                    } else avisoPendiente(textoApp(R.string.competir_22f7735582, "No se pudo enviar tu tiempo. Puedes reintentarlo."))
+                }
             } finally {
-                if (conexion === datos && _uiState.value.ronda?.id == resultado.rondaId) {
+                if (conexion === datos && (pendiente === resultado || pendiente == null)) {
                     _uiState.update { it.copy(enviandoResultado = false) }
                 }
             }
         }
+    }
+
+    private fun avisoPendiente(mensaje: String) {
+        _uiState.update { it.copy(avisoResultado = mensaje, aviso = mensaje) }
+    }
+
+    private fun finalizarPendiente(datos: Conexion, resultado: ResultadoPendiente, aviso: String? = null) {
+        if (pendiente !== resultado) return
+        pendiente = null
+        borrarResultado(datos, resultado)
+        _uiState.update { it.copy(resultadoPendiente = false, rondaResultadoPendiente = null,
+            enviandoResultado = false, avisoResultado = aviso, aviso = aviso) }
     }
 
     fun abrirDetalle(jugadorId: String) {
@@ -644,7 +868,7 @@ internal class SalasViewModel(
         if (anterior != null && normalizada.id != anterior.id) {
             tareaInspeccion?.cancel()
             tareaInspeccion = null
-            val resultadoAnterior = pendiente
+            val resultadoAnterior = pendiente.takeIf { almacenResultados == null }
             val idJugador = hash(datos.jugador)
             val jugadorAnterior = anterior.jugadores.firstOrNull { it.id == idJugador }
             val jugadorNuevo = normalizada.jugadores.firstOrNull { it.id == idJugador }
@@ -659,12 +883,16 @@ internal class SalasViewModel(
                 jugadorNuevo?.lastMilliseconds != null && jugadorNuevo.lastMilliseconds == resultadoAnterior.milisegundos -> null
                 else -> textoApp(R.string.competir_0a878432e2, "La ronda cambió antes de confirmar tu tiempo.")
             }
-            tareaResultado?.cancel()
-            tareaResultado = null
-            pendiente = null
+            if (almacenResultados == null) {
+                tareaResultado?.cancel()
+                tareaResultado = null
+                pendiente = null
+            }
             avancePreparado = null
             _uiState.update { it.copy(timerState = TimerState(), marcaInspeccion = null, marcaResolucion = null,
-                resultadoLocal = null, resultadoPendiente = false, enviandoResultado = false, tocandoCronometro = false,
+                resultadoLocal = null, resultadoPendiente = pendiente != null,
+                rondaResultadoPendiente = pendiente?.rondaId,
+                enviandoResultado = tareaResultado?.isActive == true, tocandoCronometro = false,
                 inspeccionBloqueada = false,
                 aviso = if (resultadoAnterior != null) avisoAvance else it.aviso) }
         }
@@ -725,17 +953,23 @@ internal class SalasViewModel(
         val propio = ronda.jugadores.firstOrNull { it.id == hash(datos.jugador) }
         val resultado = pendiente
         if (resultado != null && ronda.id == resultado.rondaId && propio?.estado == "finished") {
-            pendiente = null
             val diferente = propio.milisegundos != resultado.milisegundos
-            val confirmado = if (diferente) Tiempo(
+            val confirmado = if (diferente || _uiState.value.resultadoLocal == null) Tiempo(
                 tiempo = (propio.milisegundos ?: 0L) / 1000.0,
                 scramble = ronda.scramble,
                 fechaEpochMillis = currentEpochMillis(),
                 categoria = ronda.categoria,
             ).conPenalizacion(if (propio.milisegundos == null) PenalizacionTiempo.DNF else PenalizacionTiempo.NINGUNA) else null
-            _uiState.update { it.copy(resultadoPendiente = false,
-                resultadoLocal = confirmado ?: it.resultadoLocal,
-                aviso = if (diferente) textoApp(R.string.competir_666a4fe610, "El servidor confirmó un resultado diferente.") else null) }
+            finalizarPendiente(datos, resultado,
+                if (diferente) textoApp(R.string.competir_666a4fe610, "El servidor confirmó un resultado diferente.") else null)
+            _uiState.update { it.copy(resultadoLocal = confirmado ?: it.resultadoLocal,
+                timerState = confirmado?.let { tiempo -> TimerState(tiempoTranscurrido = tiempo.tiempo) } ?: it.timerState) }
+        } else if (resultado != null && ronda.id == resultado.rondaId && _uiState.value.resultadoLocal == null) {
+            val segundos = (resultado.milisegundos ?: 0L) / 1000.0
+            val tiempo = Tiempo(tiempo = segundos, scramble = ronda.scramble, fechaEpochMillis = currentEpochMillis(),
+                categoria = ronda.categoria ?: "3x3").conPenalizacion(
+                if (resultado.milisegundos == null) PenalizacionTiempo.DNF else PenalizacionTiempo.NINGUNA)
+            _uiState.update { it.copy(resultadoLocal = tiempo, timerState = TimerState(tiempoTranscurrido = segundos)) }
         }
         _uiState.update { it.copy(ronda = ronda) }
         val detalle = _uiState.value.detalle

@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">CuvoTimer</string>
+    <string name="salas_volver_guardada">Volver a la sala %1$s</string>
+    <string name="salas_error_ceder">No se pudo ceder el rol de anfitrión.</string>
+    <string name="salas_error_guardar">No se pudo guardar el acceso a la sala.</string>
+    <string name="salas_ceder_anfitrion">Ceder rol de anfitrión</string>
+    <string name="salas_pendiente_envio">Pendiente de envío</string>
+    <string name="salas_reintentar_envio">Reintentar</string>
+    <string name="salas_ronda_cerrada">La ronda se cerró antes de recibir tu tiempo.</string>
+    <string name="salas_abandono">Abandonó</string>
+    <string name="salas_error_registro">No se pudo actualizar el registro local.</string>
+    <string name="salas_salida_pendiente">Hay un tiempo pendiente de envío.</string>
+    <string name="salas_error_lectura">No se pudo leer el tiempo pendiente guardado.</string>
+    <string name="salas_esperando_relevo">Esperando al anfitrión o su relevo</string>
 </resources>

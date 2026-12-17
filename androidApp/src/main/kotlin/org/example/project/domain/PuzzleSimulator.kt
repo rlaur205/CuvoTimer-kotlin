@@ -17,6 +17,7 @@ object CubeColorIndex {
 /**
  * Simulador general de cubos NxN (2x2 a 7x7), incluyendo giros anchos (Rw, 3Uw, etc.) y rotaciones.
  */
+internal val SEPARADOR_GIROS = Regex("\\s+")
 private val CUBE_MOVE = Regex("([1-9][0-9]*)?([URFDLBurfdlbxyzXYZ])(w?)(2'?|'?)")
 
 class NxNCubeState(val n: Int) {
@@ -25,12 +26,12 @@ class NxNCubeState(val n: Int) {
 
     fun sticker(face: Int, row: Int, col: Int): Int = faces[face][row * n + col]
 
-    private fun set(face: Int, row: Int, col: Int, color: Int) {
+    private fun poner(face: Int, row: Int, col: Int, color: Int) {
         faces[face][row * n + col] = color
     }
 
     fun applyScramble(scramble: String): Boolean {
-        val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val tokens = scramble.trim().split(SEPARADOR_GIROS).filter { it.isNotEmpty() }
         return tokens.all { applyToken(it) }
     }
 
@@ -84,10 +85,10 @@ class NxNCubeState(val n: Int) {
         for (k in 0 until depth) {
             for (c in 0 until n) {
                 val tmp = sticker(2, k, c)
-                set(2, k, c, sticker(1, k, c))
-                set(1, k, c, sticker(5, k, c))
-                set(5, k, c, sticker(4, k, c))
-                set(4, k, c, tmp)
+                poner(2, k, c, sticker(1, k, c))
+                poner(1, k, c, sticker(5, k, c))
+                poner(5, k, c, sticker(4, k, c))
+                poner(4, k, c, tmp)
             }
         }
     }
@@ -99,10 +100,10 @@ class NxNCubeState(val n: Int) {
             val r = n - 1 - k
             for (c in 0 until n) {
                 val tmp = sticker(2, r, c)
-                set(2, r, c, sticker(4, r, c))
-                set(4, r, c, sticker(5, r, c))
-                set(5, r, c, sticker(1, r, c))
-                set(1, r, c, tmp)
+                poner(2, r, c, sticker(4, r, c))
+                poner(4, r, c, sticker(5, r, c))
+                poner(5, r, c, sticker(1, r, c))
+                poner(1, r, c, tmp)
             }
         }
     }
@@ -114,10 +115,10 @@ class NxNCubeState(val n: Int) {
             val c = n - 1 - k
             for (i in 0 until n) {
                 val tmp = sticker(2, i, c)
-                set(2, i, c, sticker(3, i, c))
-                set(3, i, c, sticker(5, n - 1 - i, k))
-                set(5, n - 1 - i, k, sticker(0, i, c))
-                set(0, i, c, tmp)
+                poner(2, i, c, sticker(3, i, c))
+                poner(3, i, c, sticker(5, n - 1 - i, k))
+                poner(5, n - 1 - i, k, sticker(0, i, c))
+                poner(0, i, c, tmp)
             }
         }
     }
@@ -129,10 +130,10 @@ class NxNCubeState(val n: Int) {
             val bCol = n - 1 - k
             for (i in 0 until n) {
                 val tmp = sticker(2, i, k)
-                set(2, i, k, sticker(0, i, k))
-                set(0, i, k, sticker(5, n - 1 - i, bCol))
-                set(5, n - 1 - i, bCol, sticker(3, i, k))
-                set(3, i, k, tmp)
+                poner(2, i, k, sticker(0, i, k))
+                poner(0, i, k, sticker(5, n - 1 - i, bCol))
+                poner(5, n - 1 - i, bCol, sticker(3, i, k))
+                poner(3, i, k, tmp)
             }
         }
     }
@@ -145,10 +146,10 @@ class NxNCubeState(val n: Int) {
             val lCol = n - 1 - k
             for (i in 0 until n) {
                 val tmp = sticker(0, uRow, i)
-                set(0, uRow, i, sticker(4, n - 1 - i, lCol))
-                set(4, n - 1 - i, lCol, sticker(3, k, n - 1 - i))
-                set(3, k, n - 1 - i, sticker(1, i, k))
-                set(1, i, k, tmp)
+                poner(0, uRow, i, sticker(4, n - 1 - i, lCol))
+                poner(4, n - 1 - i, lCol, sticker(3, k, n - 1 - i))
+                poner(3, k, n - 1 - i, sticker(1, i, k))
+                poner(1, i, k, tmp)
             }
         }
     }
@@ -161,320 +162,143 @@ class NxNCubeState(val n: Int) {
             val rCol = n - 1 - k
             for (i in 0 until n) {
                 val tmp = sticker(0, k, i)
-                set(0, k, i, sticker(1, i, rCol))
-                set(1, i, rCol, sticker(3, dRow, n - 1 - i))
-                set(3, dRow, n - 1 - i, sticker(4, n - 1 - i, k))
-                set(4, n - 1 - i, k, tmp)
+                poner(0, k, i, sticker(1, i, rCol))
+                poner(1, i, rCol, sticker(3, dRow, n - 1 - i))
+                poner(3, dRow, n - 1 - i, sticker(4, n - 1 - i, k))
+                poner(4, n - 1 - i, k, tmp)
             }
         }
     }
 }
 
-/**
- * Simulador de Pyraminx (4 caras de 9 triángulos cada una: 0=F Verde, 1=L Rojo, 2=R Azul, 3=D Amarillo).
- * Índices por cara (triángulo apuntando hacia arriba):
- *       0
- *     1 2 3
- *   4 5 6 7 8
- */
+/** Pyraminx desplegado en cuatro caras de nueve triángulos. */
 class PyraminxState {
-    // 0: F(Green=2), 1: L(Red=1), 2: R(Blue=5), 3: D(Yellow=3)
-    val faces: Array<IntArray> = arrayOf(
-        IntArray(9) { CubeColorIndex.GREEN },
-        IntArray(9) { CubeColorIndex.RED },
-        IntArray(9) { CubeColorIndex.BLUE },
-        IntArray(9) { CubeColorIndex.YELLOW },
-    )
+    val faces = intArrayOf(CubeColorIndex.GREEN, CubeColorIndex.RED, CubeColorIndex.BLUE, CubeColorIndex.YELLOW)
+        .map { color -> IntArray(9) { color } }.toTypedArray()
 
-    fun applyScramble(scramble: String): Boolean {
-        val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        for (raw in tokens) {
-            val ccw = raw.endsWith("'") || raw.endsWith("′") || raw.endsWith("’")
-            val move = if (ccw) raw.dropLast(1) else raw
-            if (move.length != 1 || move.single() !in "uUlLrRbB") return false
-            val reps = if (ccw) 2 else 1
-            repeat(reps) {
-                when (move) {
-                    "u" -> turnTipU()
-                    "U" -> { turnTipU(); turnBodyU() }
-                    "l" -> turnTipL()
-                    "L" -> { turnTipL(); turnBodyL() }
-                    "r" -> turnTipR()
-                    "R" -> { turnTipR(); turnBodyR() }
-                    "b" -> turnTipB()
-                    "B" -> { turnTipB(); turnBodyB() }
-                }
-            }
+    fun applyScramble(scramble: String): Boolean =
+        aplicarGirosTernarios(scramble, faces, 9) { giro ->
+            val ciclos = giros[giro.uppercaseChar()] ?: return@aplicarGirosTernarios null
+            // El primer ciclo de cada vértice gira únicamente la punta.
+            ciclos to if (giro.isLowerCase()) 3 else ciclos.size
         }
-        return true
-    }
 
-    private fun cycle3(f1: Int, i1: Int, f2: Int, i2: Int, f3: Int, i3: Int) {
-        val tmp = faces[f1][i1]
-        faces[f1][i1] = faces[f3][i3]
-        faces[f3][i3] = faces[f2][i2]
-        faces[f2][i2] = tmp
-    }
-
-    // U vertex touches top (0) of F, L, R. CW from above: F -> L -> R -> F
-    private fun turnTipU() = cycle3(0, 0, 1, 0, 2, 0)
-    private fun turnBodyU() {
-        cycle3(0, 1, 1, 1, 2, 1)
-        cycle3(0, 2, 1, 2, 2, 2)
-        cycle3(0, 3, 1, 3, 2, 3)
-    }
-
-    // L vertex touches F(4), D(4), L(8). CW looking at L: F -> D -> L -> F
-    private fun turnTipL() = cycle3(0, 4, 3, 4, 1, 8)
-    private fun turnBodyL() {
-        cycle3(0, 1, 3, 6, 1, 7)
-        cycle3(0, 5, 3, 5, 1, 6)
-        cycle3(0, 6, 3, 1, 1, 3)
-    }
-
-    // R vertex touches F(8), R(4), D(8). CW looking at R: F -> R -> D -> F
-    private fun turnTipR() = cycle3(0, 8, 2, 4, 3, 8)
-    private fun turnBodyR() {
-        cycle3(0, 3, 2, 6, 3, 7)
-        cycle3(0, 7, 2, 5, 3, 6)
-        cycle3(0, 6, 2, 1, 3, 3)
-    }
-
-    // B vertex touches L(4), D(0), R(8). CW looking at B: L -> D -> R -> L
-    private fun turnTipB() = cycle3(1, 4, 3, 0, 2, 8)
-    private fun turnBodyB() {
-        cycle3(1, 1, 3, 3, 2, 7)
-        cycle3(1, 5, 3, 2, 2, 6)
-        cycle3(1, 6, 3, 1, 2, 3)
+    private companion object {
+        val giros = mapOf(
+            'U' to intArrayOf(0, 22, 17, 1, 19, 15, 2, 23, 16, 3, 24, 12),
+            'L' to intArrayOf(4, 9, 35, 1, 10, 33, 5, 11, 34, 6, 12, 30),
+            'R' to intArrayOf(8, 31, 18, 3, 33, 21, 6, 28, 19, 7, 32, 20),
+            'B' to intArrayOf(13, 26, 27, 10, 24, 28, 14, 25, 29, 15, 21, 30),
+        )
     }
 }
 
-/**
- * Simulador de Skewb (6 caras × 5 stickers: 0=Centro, 1=TL, 2=TR, 3=BR, 4=BL).
- * Caras: 0=U(Blanco), 1=R(Rojo), 2=F(Verde), 3=D(Amarillo), 4=L(Naranja), 5=B(Azul).
- */
+/** Skewb en orden U, R, F, D, L, B. Cada cara tiene un rombo y cuatro esquinas en sentido horario. */
 class SkewbState {
-    val faces: Array<IntArray> = Array(6) { face -> IntArray(5) { face } }
+    val faces = Array(6) { face -> IntArray(5) { face } }
 
-    fun applyScramble(scramble: String): Boolean {
-        val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        for (raw in tokens) {
-            val ccw = raw.endsWith("'") || raw.endsWith("′") || raw.endsWith("’")
-            val move = if (ccw) raw.dropLast(1) else raw
-            if (move.length != 1 || move.single() !in "URLB") return false
-            val reps = if (ccw) 2 else 1
-            repeat(reps) {
-                when (move) {
-                    "U" -> turnU()
-                    "R" -> turnR()
-                    "L" -> turnL()
-                    "B" -> turnB()
-                }
-            }
-        }
-        return true
-    }
+    fun applyScramble(scramble: String): Boolean =
+        aplicarGirosTernarios(scramble, faces, 5) { giro -> giros[giro]?.let { it to it.size } }
 
-    private fun cycle3(f1: Int, i1: Int, f2: Int, i2: Int, f3: Int, i3: Int) {
-        val tmp = faces[f1][i1]
-        faces[f1][i1] = faces[f3][i3]
-        faces[f3][i3] = faces[f2][i2]
-        faces[f2][i2] = tmp
-    }
-
-    // WCA FCN Skewb moves (corners: U=ULB, R=DFR? Standard WCA: U=UBL, R=DRB, L=DFL, B=DBL)
-    private fun turnU() {
-        cycle3(0, 0, 5, 0, 4, 0)
-        cycle3(0, 1, 5, 2, 4, 1)
-        cycle3(0, 2, 5, 3, 4, 4)
-        cycle3(0, 4, 5, 1, 4, 2)
-        cycle3(2, 1, 1, 2, 3, 4)
-    }
-
-    private fun turnR() {
-        cycle3(1, 0, 3, 0, 5, 0)
-        cycle3(1, 3, 3, 3, 5, 4)
-        cycle3(1, 2, 3, 4, 5, 1)
-        cycle3(1, 4, 3, 2, 5, 3)
-        cycle3(0, 2, 2, 3, 4, 4)
-    }
-
-    private fun turnL() {
-        cycle3(4, 0, 2, 0, 3, 0)
-        cycle3(4, 3, 2, 4, 3, 1)
-        cycle3(4, 2, 2, 3, 3, 4)
-        cycle3(4, 4, 2, 1, 3, 2)
-        cycle3(0, 4, 1, 4, 5, 3)
-    }
-
-    private fun turnB() {
-        cycle3(5, 0, 3, 0, 4, 0)
-        cycle3(5, 3, 3, 4, 4, 4)
-        cycle3(5, 2, 3, 3, 4, 1)
-        cycle3(5, 4, 3, 1, 4, 3)
-        cycle3(0, 1, 1, 3, 2, 4)
+    private companion object {
+        // Cada ciclo corresponde a girar 120° alrededor de un vértice.
+        val giros = mapOf(
+            'U' to intArrayOf(0, 25, 20, 1, 27, 21, 2, 28, 22, 4, 26, 24, 7, 19, 11),
+            'R' to intArrayOf(2, 13, 24, 5, 15, 25, 7, 17, 28, 8, 18, 29, 9, 19, 26),
+            'L' to intArrayOf(4, 28, 9, 10, 20, 15, 11, 24, 17, 13, 22, 19, 14, 23, 16),
+            'B' to intArrayOf(1, 8, 14, 15, 20, 25, 16, 21, 29, 18, 23, 27, 19, 24, 28),
+        )
     }
 }
 
-/**
- * Simulador exacto de Square-1 (12 sectores de 30° en capa superior e inferior).
- */
-class Square1State {
-    // IDs 0..3 = top corners (2 slots each), 4..7 = top edges (1 slot each)
-    // IDs 8..11 = bottom corners (2 slots each), 12..15 = bottom edges (1 slot each)
-    // Indices 0..5 = right half (slashed), 6..11 = left half
-    val top = intArrayOf(0, 0, 4, 1, 1, 5, 2, 2, 6, 3, 3, 7)
-    val bottom = intArrayOf(8, 8, 12, 9, 9, 13, 10, 10, 14, 11, 11, 15)
-
-    fun isTopPiece(pieceId: Int): Boolean = pieceId < 8
-
-    fun canSliceTop(shiftCW: Int): Boolean {
-        val shifted = rotated(top, shiftCW)
-        return shifted[0] != shifted[11] && shifted[5] != shifted[6]
-    }
-
-    fun canSliceBottom(shiftCW: Int): Boolean {
-        val shifted = rotated(bottom, shiftCW)
-        return shifted[0] != shifted[11] && shifted[5] != shifted[6]
-    }
-
-    fun applyTurn(u: Int, d: Int) {
-        val nt = rotated(top, u)
-        // La capa inferior se lee desde el lado opuesto.
-        val nb = rotated(bottom, -(d % 12))
-        nt.copyInto(top)
-        nb.copyInto(bottom)
-    }
-
-    fun applySlash() {
-        for (i in 0 until 6) {
-            val tmp = top[i]
-            top[i] = bottom[5 - i]
-            bottom[5 - i] = tmp
+private inline fun aplicarGirosTernarios(
+    scramble: String,
+    caras: Array<IntArray>,
+    pegatinasPorCara: Int,
+    ciclosPara: (Char) -> Pair<IntArray, Int>?,
+): Boolean {
+    for (token in scramble.trim().split(SEPARADOR_GIROS)) {
+        if (token.isEmpty()) continue
+        val inverso = token.last() in "'’′"
+        val giro = (if (inverso) token.dropLast(1) else token).singleOrNull() ?: return false
+        val (ciclos, limite) = ciclosPara(giro) ?: return false
+        for (i in 0 until limite step 3) {
+            val a = ciclos[i]
+            val b = ciclos[i + if (inverso) 2 else 1]
+            val c = ciclos[i + if (inverso) 1 else 2]
+            val caraA = caras[a / pegatinasPorCara]
+            val caraB = caras[b / pegatinasPorCara]
+            val caraC = caras[c / pegatinasPorCara]
+            val ia = a % pegatinasPorCara
+            val ib = b % pegatinasPorCara
+            val ic = c % pegatinasPorCara
+            val anterior = caraA[ia]
+            caraA[ia] = caraB[ib]
+            caraB[ib] = caraC[ic]
+            caraC[ic] = anterior
         }
     }
+    return true
+}
+
+/** Se conservan los dos sectores de cada esquina de Square-1 para distinguir sus laterales. */
+class Square1State {
+    val top = IntArray(12) { it }
+    val bottom = IntArray(12) { 12 + it }
+    var ecuadorInvertido = false
+        private set
 
     fun applyScramble(scramble: String): Boolean {
-        val regex = Regex("""\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)|/""")
         var fin = 0
-        for (match in regex.findAll(scramble)) {
+        for (match in giros.findAll(scramble)) {
             if (scramble.substring(fin, match.range.first).isNotBlank()) return false
             if (match.value == "/") {
-                if (!canSliceTop(0) || !canSliceBottom(0)) return false
-                applySlash()
+                if (!cortable(top) || !cortable(bottom)) return false
+                for (i in 0 until 6) {
+                    val anterior = top[i + 6]
+                    top[i + 6] = bottom[i]
+                    bottom[i] = anterior
+                }
+                ecuadorInvertido = !ecuadorInvertido
             } else {
                 val u = match.groupValues[1].toIntOrNull() ?: return false
                 val d = match.groupValues[2].toIntOrNull() ?: return false
-                applyTurn(u, d)
+                girar(top, u)
+                girar(bottom, d)
             }
             fin = match.range.last + 1
         }
         return scramble.substring(fin).isBlank()
     }
 
-    private fun rotated(arr: IntArray, shift: Int): IntArray {
-        val s = ((shift % 12) + 12) % 12
-        return IntArray(12) { i -> arr[(i - s + 12) % 12] }
+    private fun cortable(capa: IntArray) =
+        !mismaPieza(capa[11], capa[0]) && !mismaPieza(capa[5], capa[6])
+
+    private fun girar(capa: IntArray, pasos: Int) {
+        val origen = capa.copyOf()
+        for (i in capa.indices) capa[i] = origen[(i - pasos % 12 + 12) % 12]
+    }
+
+    fun coloresEcuador(): List<IntArray> =
+        listOf(ecuadorFijo, if (ecuadorInvertido) ecuadorGirado else ecuadorNormal)
+
+    companion object {
+        private val giros = Regex("""\(\s*([+-]?\d+)\s*,\s*([+-]?\d+)\s*\)|/""")
+        private val laterales = intArrayOf(
+            1, 5, 5, 5, 4, 4, 4, 2, 2, 2, 1, 1,
+            1, 1, 2, 2, 2, 4, 4, 4, 5, 5, 5, 1,
+        )
+        private val ecuadorFijo = intArrayOf(4, 4, 5, 5, 5, 1)
+        private val ecuadorNormal = intArrayOf(1, 1, 2, 2, 2, 4)
+        private val ecuadorGirado = intArrayOf(4, 2, 2, 2, 1, 1)
+
+        fun mismaPieza(a: Int, b: Int): Boolean =
+            a + 1 == b && (if (a < 12) a % 3 == 0 else a % 3 == 1)
+
+        fun lateral(sector: Int): Int = laterales[sector]
+        fun tapa(sector: Int): Int = if (sector < 12) CubeColorIndex.YELLOW else CubeColorIndex.WHITE
     }
 }
 
-/**
- * Simulador determinista de Megaminx (12 caras pentagonales × 11 stickers: 0=centro, 1..5=esquinas, 6..10=aristas).
- */
-class MegaminxState {
-    // 12 faces, each initialized with its own color index 0..11
-    val faces: Array<IntArray> = Array(12) { face -> IntArray(11) { face } }
-
-    fun applyScramble(scramble: String): Boolean {
-        val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        for (token in tokens) {
-            when (token) {
-                "U" -> turnU(cw = true)
-                "U'", "U′", "U’" -> turnU(cw = false)
-                "R++" -> turnR(cw = true)
-                "R--" -> turnR(cw = false)
-                "D++" -> turnD(cw = true)
-                "D--" -> turnD(cw = false)
-                else -> return false
-            }
-        }
-        return true
-    }
-
-    private fun rotateFace(f: Int, stepsCW: Int) {
-        val s = ((stepsCW % 5) + 5) % 5
-        val corners = IntArray(5) { faces[f][1 + it] }
-        val edges = IntArray(5) { faces[f][6 + it] }
-        for (i in 0 until 5) {
-            faces[f][1 + (i + s) % 5] = corners[i]
-            faces[f][6 + (i + s) % 5] = edges[i]
-        }
-    }
-
-    private fun turnU(cw: Boolean) {
-        val dir = if (cw) 1 else 4
-        rotateFace(0, dir)
-        val ring = intArrayOf(1, 2, 3, 4, 5)
-        repeat(dir) {
-            val savedC1 = faces[ring[4]][1]
-            val savedE = faces[ring[4]][6]
-            val savedC2 = faces[ring[4]][2]
-            for (k in 4 downTo 1) {
-                faces[ring[k]][1] = faces[ring[k - 1]][1]
-                faces[ring[k]][6] = faces[ring[k - 1]][6]
-                faces[ring[k]][2] = faces[ring[k - 1]][2]
-            }
-            faces[ring[0]][1] = savedC1
-            faces[ring[0]][6] = savedE
-            faces[ring[0]][2] = savedC2
-        }
-    }
-
-    private fun turnR(cw: Boolean) {
-        val dir = if (cw) 2 else 3
-        val rightFaces = intArrayOf(0, 2, 7, 11, 8, 3)
-        repeat(dir) {
-            val saved = faces[rightFaces.last()].copyOf()
-            for (k in rightFaces.lastIndex downTo 1) {
-                val src = faces[rightFaces[k - 1]]
-                val dst = faces[rightFaces[k]]
-                for (i in listOf(2, 3, 7, 8)) {
-                    dst[i] = src[i]
-                }
-            }
-            for (i in listOf(2, 3, 7, 8)) {
-                faces[rightFaces[0]][i] = saved[i]
-            }
-            rotateFace(2, 1)
-            rotateFace(7, 1)
-        }
-    }
-
-    private fun turnD(cw: Boolean) {
-        val dir = if (cw) 2 else 3
-        val bottomRing = intArrayOf(6, 7, 8, 9, 10)
-        repeat(dir) {
-            rotateFace(11, 1)
-            val saved = faces[bottomRing[4]].copyOf()
-            for (k in 4 downTo 1) {
-                faces[bottomRing[k]] = faces[bottomRing[k - 1]].copyOf()
-            }
-            faces[bottomRing[0]] = saved
-            // Also cycle lower stickers of upper ring faces 1..5
-            val saved3 = faces[5][3]
-            val saved4 = faces[5][4]
-            val saved8 = faces[5][8]
-            val saved9 = faces[5][9]
-            for (k in 5 downTo 2) {
-                faces[k][3] = faces[k - 1][3]
-                faces[k][4] = faces[k - 1][4]
-                faces[k][8] = faces[k - 1][8]
-                faces[k][9] = faces[k - 1][9]
-            }
-            faces[1][3] = saved3
-            faces[1][4] = saved4
-            faces[1][8] = saved8
-            faces[1][9] = saved9
-        }
-    }
-}
+/** Pegatinas del modelo Pochmann que usa el generador. */
+internal class MegaminxState(val stickers: IntArray)

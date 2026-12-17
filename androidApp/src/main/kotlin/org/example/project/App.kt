@@ -114,7 +114,9 @@ fun App(
         } catch (_: IllegalArgumentException) {
             null
         }
-        SalasViewModel(api)
+        SalasViewModel(api,
+            almacenSala = api?.let { CuentaKeystoreSessionStore(contexto, "salas:$url") },
+            almacenResultados = api?.let { CuentaKeystoreSessionStore(contexto, "resultados-salas:$url") })
     }
     val sala by salasVm.uiState.collectAsStateWithLifecycle()
     val cuentaVm: CuentaViewModel = viewModel {
@@ -329,6 +331,10 @@ fun App(
                                     inspeccionSiguiente = if (sala.esAnfitrion) sala.inspeccionSiguiente ?: sala.ronda?.inspeccion ?: false else sala.ronda?.inspeccion ?: false,
                                     puedeCambiarInspeccion = sala.esAnfitrion && !sala.iniciandoRonda && !sala.inspeccionBloqueada,
                                     onInspeccionSiguiente = salasVm::configurarInspeccionSiguiente,
+                                    candidatosAnfitrion = sala.candidatosAnfitrion,
+                                    cediendoAnfitrion = sala.cediendoAnfitrion,
+                                    aviso = sala.aviso,
+                                    onCederAnfitrion = salasVm::cederAnfitrion,
                                     onCopiar = {
                                         val clipboard = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         clipboard.setPrimaryClip(ClipData.newPlainText(textoApp(R.string.base_f19fd478b3, "Código de sala"), sala.codigo.orEmpty()))
@@ -358,6 +364,7 @@ fun App(
                                     onIniciarInspeccion = salasVm::iniciarInspeccion,
                                     onIniciar = { salasVm.iniciarCronometro() },
                                     onDetener = salasVm::detenerYRegistrarTiempo,
+                                    onReintentarResultado = salasVm::reintentarResultado,
                                     onReconectar = salasVm::reintentar,
                                     onSalir = volverDeSalas,
                                     onSiguienteRonda = salasVm::solicitarSiguienteRonda,
@@ -382,6 +389,8 @@ fun App(
                     nombreSugerido = cuenta.usuario?.username.orEmpty(),
                     onCrear = salasVm::crearSala,
                     onUnirse = salasVm::unirse,
+                    onVolverSalaGuardada = salasVm::volverSalaGuardada,
+                    onCederAnfitrion = salasVm::cederAnfitrion,
                     onReconectar = salasVm::reintentar,
                     onSalir = {
                         salirAlFormularioSala = true
@@ -543,7 +552,7 @@ fun App(
                 titleContentColor = temaAnimado.texto,
                 textContentColor = temaAnimado.textoSecundario,
                 title = { Text(textoApp(R.string.base_d126b13032, "¿Salir de la sala?")) },
-                text = { Text(if (sala.resultadoPendiente) textoApp(R.string.base_2129a685af, "Si sales ahora, se descartará el resultado pendiente de envío.") else textoApp(R.string.base_1d55f9d04e, "Saldrás de esta sala.")) },
+                text = { Text(if (sala.resultadoPendiente) textoApp(R.string.salas_salida_pendiente, "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala.") else textoApp(R.string.base_1d55f9d04e, "Saldrás de esta sala.")) },
                 confirmButton = { TextButton(onClick = cerrarSala) { Text(textoApp(R.string.base_9151c0eb84, "Salir"), color = temaAnimado.colorPeligro) } },
                 dismissButton = { TextButton(onClick = { confirmarSalidaSala = false }) { Text(textoApp(R.string.base_quedarme, "Quedarme"), color = temaAnimado.texto) } },
             )

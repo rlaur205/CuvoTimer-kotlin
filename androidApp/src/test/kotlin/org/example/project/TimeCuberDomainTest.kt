@@ -34,6 +34,7 @@ import org.example.project.viewmodel.RubikViewModel
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -176,6 +177,25 @@ class TimeCuberDomainTest {
         sq1.applyScramble("/ /")
         assertTrue(sq1.top.contentEquals(origTop))
         assertTrue(sq1.bottom.contentEquals(origBot))
+    }
+
+    @Test
+    fun simuladoresConservanLaOrientacionDeLasPegatinas() {
+        val pyraminx = PyraminxState()
+        assertTrue(pyraminx.applyScramble("U"))
+        assertContentEquals(intArrayOf(5, 5, 5, 5, 2, 2, 2, 2, 2), pyraminx.faces[0])
+
+        val skewb = SkewbState()
+        assertTrue(skewb.applyScramble("R"))
+        assertContentEquals(intArrayOf(3, 1, 3, 3, 3), skewb.faces[1])
+        assertContentEquals(intArrayOf(1, 1, 5, 1, 1), skewb.faces[5])
+
+        val square1 = Square1State()
+        assertTrue(square1.applyScramble("/"))
+        assertContentEquals(intArrayOf(0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17), square1.top)
+        assertTrue(square1.ecuadorInvertido)
+        assertEquals(1, Square1State.lateral(square1.top[7]))
+        assertEquals(2, Square1State.lateral(square1.top[8]))
     }
 
     @Test

@@ -11,6 +11,8 @@ internal class EstadoPegatinasScramble(caras: Int, private val pegatinasPorCara:
         siguiente = anterior
     }
 
+    fun colores(): IntArray = IntArray(actual.size) { actual[it].toInt() }
+
     fun esMezcla(girosSimples: Array<ShortArray>): Boolean =
         !resuelto { actual[it] } && girosSimples.none { mapa ->
             resuelto { actual[mapa[it].toInt()] }

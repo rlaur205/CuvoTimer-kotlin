@@ -6,7 +6,6 @@ import org.example.project.domain.Generador3x3
 import org.example.project.domain.Generadores6x6y7x7
 import org.example.project.domain.Generadores5x5Megaminx
 import org.example.project.domain.GeneradorPyraminx
-import org.example.project.domain.MegaminxState
 import org.example.project.domain.NativeScramblers
 import org.example.project.domain.NxNCubeState
 import org.example.project.domain.PyraminxState
@@ -18,6 +17,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NativeScramblersTest {
@@ -114,6 +115,12 @@ class NativeScramblersTest {
         val giros5x5 = Regex("[RLUDFB]w?(2|')?")
         val filaMegaminx = Regex("(R(\\+\\+|--) D(\\+\\+|--) ){5}U'?")
 
+        val giroMegaminx = assertNotNull(generador.estadoMegaminx("R++"))
+        assertEquals(9, giroMegaminx.stickers[0])
+        assertEquals(10, giroMegaminx.stickers[3 * 11 + 3])
+        assertNotNull(generador.estadoMegaminx("R++ D-- U′"))
+        assertNull(generador.estadoMegaminx("R++ D-- U′ inválido"))
+
         repeat(100) {
             val mezcla5x5 = generador.generar5x5(azar)
             val giros = mezcla5x5.split(' ')
@@ -128,7 +135,7 @@ class NativeScramblersTest {
             assertEquals(7, filas.size)
             assertTrue(filas.all(filaMegaminx::matches), mezclaMegaminx)
             assertTrue(filas.all { it.endsWith("D++ U") || it.endsWith("D-- U'") }, mezclaMegaminx)
-            assertTrue(MegaminxState().applyScramble(mezclaMegaminx))
+            assertNotNull(generador.estadoMegaminx(mezclaMegaminx))
             assertEquals(mezclaMegaminx, Generadores5x5Megaminx.filasMegaminx(filas.joinToString(" ")))
         }
     }

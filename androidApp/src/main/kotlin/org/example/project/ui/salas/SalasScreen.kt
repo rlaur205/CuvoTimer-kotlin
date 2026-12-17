@@ -228,6 +228,8 @@ internal fun SalasScreen(
     nombreSugerido: String,
     onCrear: (String, String) -> Unit,
     onUnirse: (String, String) -> Unit,
+    onVolverSalaGuardada: () -> Unit,
+    onCederAnfitrion: (String) -> Unit,
     onReconectar: () -> Unit,
     onSalir: () -> Unit,
     onCompartir: (String) -> Unit,
@@ -253,6 +255,10 @@ internal fun SalasScreen(
         onVolver,
     ) {
         if (codigoSala == null) {
+            state.codigoParaVolver?.let { guardada ->
+                AccionSala(textoApp(R.string.salas_volver_guardada, "Volver a la sala %1\$s", guardada),
+                    state.configurada && !state.ocupada, onVolverSalaGuardada)
+            }
             AdaptiveCard(radius = 18.dp, containerColor = if (tema.esPlumon) tema.fondo else tema.superficie) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -386,6 +392,7 @@ internal fun SalasScreen(
                 ConexionSala.RECONECTANDO -> textoApp(R.string.competir_c31066e603, "Reconectando")
             }
             Text(conexion, color = tema.textoSecundario)
+            if (state.relevoPendiente) Text(textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo"), color = tema.textoSecundario)
             state.aviso?.let { Text(it, color = tema.colorPeligro) }
             if (state.conexion == ConexionSala.DESCONECTADA) {
                 OutlinedButton(
@@ -395,6 +402,7 @@ internal fun SalasScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
             }
+            CederAnfitrionSala(state.candidatosAnfitrion, state.cediendoAnfitrion, onCederAnfitrion)
             if (state.esAnfitrion) AccionSala(textoApp(R.string.competir_a386872910, "Empezar ronda"), state.puedeIniciarRonda, onIniciarRonda)
             OutlinedButton(
                 onClick = onSalir,
@@ -614,4 +622,28 @@ private fun AccionSala(texto: String, enabled: Boolean, onClick: () -> Unit) {
             disabledContentColor = tema.textoTerciario,
         ),
     ) { Text(texto, fontWeight = FontWeight.Bold) }
+}
+
+
+@Composable
+internal fun CederAnfitrionSala(
+    candidatos: List<org.example.project.salas.ParticipanteSala>,
+    ocupado: Boolean,
+    onCeder: (String) -> Unit,
+) {
+    if (candidatos.isEmpty()) return
+    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    Box {
+        AccionSala(textoApp(R.string.salas_ceder_anfitrion, "Ceder rol de anfitrión"), !ocupado) {
+            eligiendo = true
+        }
+        DropdownMenu(expanded = eligiendo, onDismissRequest = { eligiendo = false }) {
+            candidatos.forEach { candidato ->
+                DropdownMenuItem(text = { Text(candidato.nombre) }, onClick = {
+                    eligiendo = false
+                    onCeder(candidato.id)
+                })
+            }
+        }
+    }
 }

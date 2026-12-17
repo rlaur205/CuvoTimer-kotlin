@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +31,7 @@ import org.example.project.domain.FtoState
 import org.example.project.domain.MegaminxState
 import org.example.project.domain.NxNCubeState
 import org.example.project.domain.PyraminxState
+import org.example.project.domain.ScrambleGenerator
 import org.example.project.domain.SkewbState
 import org.example.project.domain.Square1State
 import org.example.project.theme.LocalTemaApp
@@ -46,25 +46,16 @@ import kotlin.math.sqrt
 private val WcaCubeColors = arrayOf(
     Color(0xFFFAFAFA), // 0: Blanco (U)
     Color(0xFFE53935), // 1: Rojo (R)
-    Color(0xFF22C55E), // 2: Verde (F)
-    Color(0xFFFACC15), // 3: Amarillo (D)
-    Color(0xFFFB923C), // 4: Naranja (L)
-    Color(0xFF2563EB), // 5: Azul (B)
+    Color(0xFF2CD35B), // 2: Verde (F)
+    Color(0xFFFFF20A), // 3: Amarillo (D)
+    Color(0xFFFF9D24), // 4: Naranja (L)
+    Color(0xFF288DC9), // 5: Azul (B)
 )
 
 private val WcaMegaminxColors = arrayOf(
-    Color(0xFFFAFAFA), // 0: Blanco
-    Color(0xFF22C55E), // 1: Verde
-    Color(0xFFE53935), // 2: Rojo
-    Color(0xFF2563EB), // 3: Azul
-    Color(0xFFFACC15), // 4: Amarillo
-    Color(0xFFA855F7), // 5: Morado
-    Color(0xFF94A3B8), // 6: Gris
-    Color(0xFFF472B6), // 7: Rosa
-    Color(0xFFFB923C), // 8: Naranja
-    Color(0xFF38BDF8), // 9: Celeste
-    Color(0xFF84CC16), // 10: Lima
-    Color(0xFFFEF08A), // 11: Crema
+    Color(0xFFFAFAFA), Color(0xFFFF66CC), Color(0xFF8800DD), Color(0xFF888888),
+    Color(0xFF008800), Color(0xFFF4F400), Color(0xFFE8D0A0), Color(0xFF99EF00),
+    Color(0xFFFF2626), Color(0xFF3399FF), Color(0xFF253BF2), Color(0xFFFF8000),
 )
 
 /**
@@ -80,16 +71,7 @@ fun ScrambleDiagramaCanvas(
     val bordeSticker = if (tema.esOscuro) Color(0xFF0E0E11) else Color(0xFF1F242D)
 
     val estado = remember(scramble, categoria) { estadoDiagrama(scramble, categoria) }
-    val puzzleVisor = when (categoria) {
-        "Pyraminx" -> "pyraminx"
-        "Square 1" -> "square1"
-        else -> null
-    }
-    if (estado != null && puzzleVisor != null && !LocalInspectionMode.current) {
-        VisorScramble(puzzleVisor, scramble, modifier) { espacio ->
-            Canvas(modifier = espacio) { drawEstadoDiagrama(estado, bordeSticker) }
-        }
-    } else if (estado == null) {
+    if (estado == null) {
         Box(modifier = modifier.padding(8.dp), contentAlignment = Alignment.Center) {
             Text(
                 textoApp(R.string.practica_diagrama_no_disponible, "No se pudo dibujar esta mezcla."),
@@ -97,9 +79,7 @@ fun ScrambleDiagramaCanvas(
             )
         }
     } else {
-        Canvas(modifier = modifier) {
-            drawEstadoDiagrama(estado, bordeSticker)
-        }
+        Canvas(modifier = modifier) { drawEstadoDiagrama(estado, bordeSticker) }
     }
 }
 
@@ -114,7 +94,7 @@ internal fun estadoDiagrama(scramble: String, categoria: String): Any? =
         "Pyraminx" -> PyraminxState().takeIf { it.applyScramble(scramble) }
         "Skewb" -> SkewbState().takeIf { it.applyScramble(scramble) }
         "Square 1" -> Square1State().takeIf { it.applyScramble(scramble) }
-        "Megaminx" -> MegaminxState().takeIf { it.applyScramble(scramble) }
+        "Megaminx" -> ScrambleGenerator.estadoMegaminx(scramble)
         "FTO" -> FtoState().takeIf { it.applyScramble(scramble) }
         else -> null
     }
@@ -128,12 +108,6 @@ internal fun DrawScope.drawEstadoDiagrama(estado: Any, bordeSticker: Color) {
         is MegaminxState -> drawMegaminxNet(estado, bordeSticker)
         is FtoState -> drawFtoNet(estado, bordeSticker)
     }
-}
-
-internal fun DrawScope.drawScrambleDiagrama(scramble: String, categoria: String, bordeSticker: Color): Boolean {
-    val estado = estadoDiagrama(scramble, categoria) ?: return false
-    drawEstadoDiagrama(estado, bordeSticker)
-    return true
 }
 
 private val FtoColors = arrayOf(
@@ -192,7 +166,8 @@ private fun DrawScope.drawNxNNet(cube: NxNCubeState, borderColor: Color) {
     val faceGap = 6f
     val maxFaceW = (size.width - faceGap * 3f) / 4f
     val maxFaceH = (size.height - faceGap * 2f) / 3f
-    val faceSize = min(maxFaceW, maxFaceH).coerceAtLeast(12f)
+    val faceSize = min(maxFaceW, maxFaceH)
+    if (faceSize < 12f) return
 
     val totalW = faceSize * 4f + faceGap * 3f
     val totalH = faceSize * 3f + faceGap * 2f
@@ -245,7 +220,8 @@ private fun DrawScope.drawSkewbNet(skewb: SkewbState, borderColor: Color) {
     val faceGap = 6f
     val maxFaceW = (size.width - faceGap * 3f) / 4f
     val maxFaceH = (size.height - faceGap * 2f) / 3f
-    val faceSize = min(maxFaceW, maxFaceH).coerceAtLeast(16f)
+    val faceSize = min(maxFaceW, maxFaceH)
+    if (faceSize <= 0f) return
 
     val totalW = faceSize * 4f + faceGap * 3f
     val totalH = faceSize * 3f + faceGap * 2f
@@ -340,13 +316,12 @@ private fun DrawScope.drawPyraFace(
     c: Offset,
     borderColor: Color,
 ) {
+    val centro = (a + b + c) / 3f
     fun interp(u: Float, v: Float): Offset {
-        val w = 1f - u - v
-        return Offset(
-            w * a.x + u * b.x + v * c.x,
-            w * a.y + u * b.y + v * c.y,
-        )
+        val punto = a * (1f - u - v) + b * u + c * v
+        return centro + (punto - centro) * 0.93f
     }
+
 
     // 9 sub-triangles indexed 0..8
     val subTris = listOf(
@@ -373,161 +348,143 @@ private fun DrawScope.drawPyraFace(
     }
 }
 
-private fun DrawScope.drawSquare1Net(sq1: Square1State, borderColor: Color) {
-    val radius = min(size.width / 4.8f, size.height / 2.5f)
-    val cy = size.height / 2f
-    val leftCx = size.width / 2f - radius * 1.25f
-    val rightCx = size.width / 2f + radius * 1.25f
+private const val ProporcionEsquinaSquare1 = 1.366f
 
-    drawSquare1Layer(sq1.top, Offset(leftCx, cy), radius, sq1, borderColor)
-    drawSquare1Layer(sq1.bottom, Offset(rightCx, cy), radius, sq1, borderColor)
+private fun DrawScope.drawSquare1Net(sq1: Square1State, borderColor: Color) {
+    val radio = min(size.width / 6.15f, size.height / 3.45f)
+    val y = size.height / 2f - 0.18f * radio
+    val contorno = borderColor.copy(alpha = 0.7f)
+    drawSquare1Layer(sq1.top, Offset(size.width / 2f - 1.47f * radio, y), radio, 105.0, contorno)
+    drawSquare1Layer(sq1.bottom, Offset(size.width / 2f + 1.47f * radio, y), radio, -105.0, contorno)
+
+    val ancho = radio * 0.28f
+    val x = (size.width - 12f * ancho) / 2f
+    val yEcuador = size.height / 2f + radio * 1.40f
+    sq1.coloresEcuador().forEachIndexed { tramo, colores ->
+        colores.forEachIndexed { i, color ->
+            val inicio = Offset(x + (6 * tramo + i) * ancho, yEcuador)
+            val sector = Size(ancho, ancho * 0.62f)
+            drawRect(WcaCubeColors[color], inicio, sector)
+            drawRect(contorno, inicio, sector, style = Stroke(width = 1f))
+        }
+    }
 }
 
 private fun DrawScope.drawSquare1Layer(
-    layer: IntArray,
-    center: Offset,
-    radius: Float,
-    sq1: Square1State,
-    borderColor: Color,
+    sectores: IntArray,
+    centro: Offset,
+    radio: Float,
+    origen: Double,
+    borde: Color,
 ) {
-    val sideColors = arrayOf(
-        Color(0xFF22C55E), Color(0xFFE53935), Color(0xFF2563EB), Color(0xFFFB923C),
-    )
+    fun punto(grados: Double, distancia: Float) = puntoPolar(centro, grados * PI / 180.0, distancia)
 
-    val inicio = if (layer.first() == layer.last()) 1 else 0
+    val inicio = if (Square1State.mismaPieza(sectores.last(), sectores.first())) 1 else 0
     var i = inicio
-    while (i < inicio + layer.size) {
-        val piece = layer[i % layer.size]
-        val span = if (layer[(i + 1) % layer.size] == piece) 2 else 1
-        val startDeg = -75f + i * 30f
-        val endDeg = startDeg + span * 30f
+    while (i < inicio + sectores.size) {
+        val sector = sectores[i % sectores.size]
+        val siguiente = sectores[(i + 1) % sectores.size]
+        val esquina = Square1State.mismaPieza(sector, siguiente)
+        val primero = origen + 30 * i
+        val medio = primero + 30
+        val ultimo = primero + if (esquina) 60 else 30
+        val a = punto(primero, radio)
+        val b = punto(ultimo, radio)
+        val exterior = radio * 1.10f
+        val c = punto(primero, exterior)
+        val d = punto(ultimo, exterior)
+        fun lateral(id: Int, vertices: List<Offset>) =
+            pintarPegatina(WcaCubeColors[Square1State.lateral(id)], borde, 1.1f, vertices)
 
-        val topColor = if (sq1.isTopPiece(piece)) WcaCubeColors[0] else WcaCubeColors[3]
-        val outerR = if (span == 2) radius * 1.12f else radius * 0.94f
-        val innerR = radius * 0.78f
-
-        fun polar(deg: Float, r: Float): Offset {
-            val rad = deg * PI / 180.0
-            return Offset(center.x + (r * cos(rad)).toFloat(), center.y + (r * sin(rad)).toFloat())
+        val tapa = WcaCubeColors[Square1State.tapa(sector)]
+        if (esquina) {
+            val punta = punto(medio, radio * ProporcionEsquinaSquare1)
+            val extremo = punto(medio, exterior * ProporcionEsquinaSquare1)
+            pintarPegatina(tapa, borde, 1.3f, listOf(centro, a, punta, b))
+            lateral(sector, listOf(a, c, extremo, punta))
+            lateral(siguiente, listOf(punta, extremo, d, b))
+        } else {
+            pintarPegatina(tapa, borde, 1.3f, listOf(centro, a, b))
+            lateral(sector, listOf(a, c, d, b))
         }
-
-        val pStart = polar(startDeg, innerR)
-        val pEnd = polar(endDeg, innerR)
-        val pMid = if (span == 2) polar((startDeg + endDeg) / 2f, outerR) else null
-
-        val facePath = Path().apply {
-            moveTo(center.x, center.y)
-            lineTo(pStart.x, pStart.y)
-            if (pMid != null) lineTo(pMid.x, pMid.y)
-            lineTo(pEnd.x, pEnd.y)
-            close()
-        }
-        drawPath(facePath, color = topColor)
-        drawPath(facePath, color = borderColor.copy(alpha = 0.7f), style = Stroke(width = 1.2f))
-
-        // Colored outer rim band representing the side sticker
-        val rimOuter = outerR * 1.12f
-        val rStart = polar(startDeg, innerR * 1.12f)
-        val rEnd = polar(endDeg, innerR * 1.12f)
-        val rMid = if (span == 2) polar((startDeg + endDeg) / 2f, rimOuter) else null
-
-        val rimPath = Path().apply {
-            moveTo(pStart.x, pStart.y)
-            lineTo(rStart.x, rStart.y)
-            if (rMid != null) lineTo(rMid.x, rMid.y)
-            lineTo(rEnd.x, rEnd.y)
-            lineTo(pEnd.x, pEnd.y)
-            if (pMid != null) lineTo(pMid.x, pMid.y)
-            close()
-        }
-        drawPath(rimPath, color = sideColors[piece % sideColors.size])
-        drawPath(rimPath, color = borderColor.copy(alpha = 0.65f), style = Stroke(width = 1f))
-
-        i += span
+        i += if (esquina) 2 else 1
     }
 }
 
+private data class CaraMegaminx(val centro: Int, val lados: IntArray, val esquinas: IntArray)
+
+// Índices locales del modelo del generador en sentido horario. El primer lado de
+// una cara exterior toca la cara central de su grupo.
+private val carasMegaminx = listOf(
+    CaraMegaminx(0, intArrayOf(4, 1, 6, 10, 8), intArrayOf(5, 2, 3, 7, 9)),
+    CaraMegaminx(0, intArrayOf(1, 4, 8, 10, 6), intArrayOf(3, 2, 5, 9, 7)),
+    CaraMegaminx(3, intArrayOf(0, 4, 8, 10, 6), intArrayOf(2, 1, 5, 9, 7)),
+    CaraMegaminx(3, intArrayOf(6, 10, 8, 4, 0), intArrayOf(2, 7, 9, 5, 1)),
+    CaraMegaminx(5, intArrayOf(1, 9, 6, 10, 3), intArrayOf(0, 2, 7, 8, 4)),
+    CaraMegaminx(5, intArrayOf(1, 3, 10, 6, 9), intArrayOf(2, 0, 4, 8, 7)),
+    CaraMegaminx(8, intArrayOf(3, 10, 5, 9, 1), intArrayOf(0, 4, 7, 6, 2)),
+    CaraMegaminx(8, intArrayOf(3, 1, 9, 5, 10), intArrayOf(4, 0, 2, 6, 7)),
+    CaraMegaminx(9, intArrayOf(1, 10, 4, 8, 7), intArrayOf(0, 2, 5, 3, 6)),
+    CaraMegaminx(9, intArrayOf(4, 10, 1, 7, 8), intArrayOf(3, 5, 2, 0, 6)),
+    CaraMegaminx(10, intArrayOf(2, 7, 8, 5, 9), intArrayOf(1, 0, 6, 3, 4)),
+    CaraMegaminx(10, intArrayOf(5, 8, 7, 2, 9), intArrayOf(4, 3, 6, 0, 1)),
+)
+private val gruposMegaminx = listOf(0 to intArrayOf(4, 2, 10, 5, 8), 3 to intArrayOf(7, 11, 6, 9, 1))
+
 private fun DrawScope.drawMegaminxNet(mega: MegaminxState, borderColor: Color) {
-    // Two 6-pentagon flowers side-by-side: U(0)+ring(1..5) on left, D(11)+ring(6..10) on right
-    val r = min(size.width / 7.8f, size.height / 4.4f)
-    val dist = r * 1.72f
-    val cy = size.height / 2f
-    val leftCx = size.width / 2f - r * 1.95f
-    val rightCx = size.width / 2f + r * 1.95f
-
-    // Left flower: center = 0, ring = 1..5
-    drawPentagonFace(mega.faces[0], Offset(leftCx, cy), r, -PI / 2.0, borderColor)
-    for (k in 0 until 5) {
-        val angle = -PI / 2.0 + k * (2.0 * PI / 5.0) + PI / 5.0
-        val cx = leftCx + (dist * cos(angle)).toFloat()
-        val cy2 = cy + (dist * sin(angle)).toFloat()
-        drawPentagonFace(mega.faces[1 + k], Offset(cx, cy2), r * 0.92f, angle + PI, borderColor)
-    }
-
-    // Right flower: center = 11, ring = 6..10
-    drawPentagonFace(mega.faces[11], Offset(rightCx, cy), r, PI / 2.0, borderColor)
-    for (k in 0 until 5) {
-        val angle = PI / 2.0 + k * (2.0 * PI / 5.0) + PI / 5.0
-        val cx = rightCx + (dist * cos(angle)).toFloat()
-        val cy2 = cy + (dist * sin(angle)).toFloat()
-        drawPentagonFace(mega.faces[6 + k], Offset(cx, cy2), r * 0.92f, angle + PI, borderColor)
+    val radio = min(size.width / 11.1f, size.height / 5.5f)
+    val distancia = radio * 1.66f
+    gruposMegaminx.forEachIndexed { grupo, (cara, vecinas) ->
+        val sentido = if (grupo == 0) -1f else 1f
+        val centro = Offset(size.width / 2f + radio * 2.66f * sentido, size.height / 2f)
+        val angulo = -PI / 2.0 * sentido
+        drawPentagonFace(mega, cara, centro, radio, angulo, borderColor)
+        vecinas.forEachIndexed { i, vecina ->
+            val direccion = angulo + i * 2.0 * PI / 5.0
+            drawPentagonFace(mega, vecina, puntoPolar(centro, direccion, distancia), radio, direccion + PI, borderColor)
+        }
     }
 }
 
 private fun DrawScope.drawPentagonFace(
-    stickers: IntArray,
-    center: Offset,
-    radius: Float,
-    startAngle: Double,
-    borderColor: Color,
+    mega: MegaminxState,
+    indice: Int,
+    centro: Offset,
+    radio: Float,
+    angulo: Double,
+    borde: Color,
 ) {
-    val step = 2.0 * PI / 5.0
-    val outer = List(5) { i ->
-        val a = startAngle + i * step
-        Offset(center.x + (radius * cos(a)).toFloat(), center.y + (radius * sin(a)).toFloat())
-    }
-    val inner = List(5) { i ->
-        val a = startAngle + i * step
-        Offset(center.x + (radius * 0.45f * cos(a)).toFloat(), center.y + (radius * 0.45f * sin(a)).toFloat())
-    }
+    val cara = carasMegaminx[indice]
+    val contorno = borde.copy(alpha = 0.65f)
+    fun vertices(r: Float) = Array(5) { i -> puntoPolar(centro, angulo + (2 * i - 1) * PI / 5.0, r) }
+    fun corte(a: Offset, b: Offset) = a + (b - a) * 0.31f
+    fun pintar(pegatina: Int, puntos: List<Offset>) =
+        pintarPegatina(WcaMegaminxColors[mega.stickers[indice * 11 + pegatina]], contorno, 1.1f, puntos)
 
-    // Center pentagon (sticker 0)
-    val centerPath = Path().apply {
-        moveTo(inner[0].x, inner[0].y)
-        for (i in 1 until 5) lineTo(inner[i].x, inner[i].y)
+    val fuera = vertices(radio)
+    val dentro = vertices(radio * 0.45f)
+    pintar(cara.centro, dentro.toList())
+    for (i in fuera.indices) {
+        val siguiente = (i + 1) % 5
+        val anterior = (i + 4) % 5
+        val a = corte(fuera[i], fuera[siguiente])
+        val b = corte(fuera[siguiente], fuera[i])
+        pintar(cara.esquinas[i], listOf(dentro[i], corte(fuera[i], fuera[anterior]), fuera[i], a))
+        pintar(cara.lados[i], listOf(dentro[i], a, b, dentro[siguiente]))
+    }
+}
+
+private fun puntoPolar(centro: Offset, angulo: Double, distancia: Float) =
+    centro + Offset(cos(angulo).toFloat(), sin(angulo).toFloat()) * distancia
+
+private fun DrawScope.pintarPegatina(color: Color, borde: Color, grosor: Float, puntos: List<Offset>) {
+    val camino = Path().apply {
+        moveTo(puntos[0].x, puntos[0].y)
+        for (i in 1 until puntos.size) lineTo(puntos[i].x, puntos[i].y)
         close()
     }
-    drawPath(centerPath, color = WcaMegaminxColors[stickers[0] % WcaMegaminxColors.size])
-    drawPath(centerPath, color = borderColor.copy(alpha = 0.6f), style = Stroke(width = 0.9f))
-
-    // 5 corner + 5 edge trapezoids around the center
-    for (i in 0 until 5) {
-        val next = (i + 1) % 5
-        val midOuter = Offset((outer[i].x + outer[next].x) / 2f, (outer[i].y + outer[next].y) / 2f)
-        val prev = (i + 4) % 5
-        val prevMidOuter = Offset((outer[prev].x + outer[i].x) / 2f, (outer[prev].y + outer[i].y) / 2f)
-
-        // Corner kite (sticker 1 + i)
-        val cornerPath = Path().apply {
-            moveTo(inner[i].x, inner[i].y)
-            lineTo(prevMidOuter.x, prevMidOuter.y)
-            lineTo(outer[i].x, outer[i].y)
-            lineTo(midOuter.x, midOuter.y)
-            close()
-        }
-        drawPath(cornerPath, color = WcaMegaminxColors[stickers[1 + i] % WcaMegaminxColors.size])
-        drawPath(cornerPath, color = borderColor.copy(alpha = 0.6f), style = Stroke(width = 0.8f))
-
-        // Edge triangle/quad (sticker 6 + i)
-        val edgePath = Path().apply {
-            moveTo(inner[i].x, inner[i].y)
-            lineTo(midOuter.x, midOuter.y)
-            lineTo(inner[next].x, inner[next].y)
-            close()
-        }
-        drawPath(edgePath, color = WcaMegaminxColors[stickers[6 + i] % WcaMegaminxColors.size])
-        drawPath(edgePath, color = borderColor.copy(alpha = 0.6f), style = Stroke(width = 0.8f))
-    }
+    drawPath(camino, color)
+    drawPath(camino, borde, style = Stroke(width = grosor))
 }
 
 @Preview(showBackground = true)

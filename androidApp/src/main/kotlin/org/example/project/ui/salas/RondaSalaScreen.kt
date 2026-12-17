@@ -132,6 +132,7 @@ internal fun RondaSalaScreen(
     onIniciar: () -> Unit,
     onDetener: () -> Unit,
     onReconectar: () -> Unit,
+    onReintentarResultado: () -> Unit,
     onSalir: () -> Unit,
     onSiguienteRonda: () -> Unit,
     onContacto: (Boolean) -> Unit,
@@ -146,7 +147,6 @@ internal fun RondaSalaScreen(
     }
     val jugadores = remember(ronda) { ronda.jugadoresPorMedia() }
     val lideres = remember(ronda) { ronda.jugadoresPorPuntos().take(5) }
-    val jugadorLocal = ronda.jugadores.firstOrNull { it.id == state.jugadorLocalId }
     val habilitado = state.puedeResolver || state.timerState.enCurso
     val acento = tema.acento
     val activa = state.vistaCronometroActiva
@@ -245,14 +245,7 @@ internal fun RondaSalaScreen(
                                                     )
                                                 }
                                             }
-                                            val estadoVisible = if (jugador.id == state.jugadorLocalId) {
-                                                when {
-                                                    state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
-                                                    state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
-                                                    state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
-                                                    else -> estadoJugador(jugador.estado)
-                                                }
-                                            } else estadoJugador(jugador.estado)
+                                            val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         Row(Modifier.width(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
@@ -441,14 +434,7 @@ internal fun RondaSalaScreen(
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
                                                 Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
-                                            val estadoVisible = if (jugador.id == state.jugadorLocalId) {
-                                                when {
-                                                    state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
-                                                    state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
-                                                    state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
-                                                    else -> estadoJugador(jugador.estado)
-                                                }
-                                            } else estadoJugador(jugador.estado)
+                                            val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         Text(
@@ -567,14 +553,7 @@ internal fun RondaSalaScreen(
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
                                                 Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
-                                            val estadoVisible = if (jugador.id == state.jugadorLocalId) {
-                                                when {
-                                                    state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
-                                                    state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
-                                                    state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
-                                                    else -> estadoJugador(jugador.estado)
-                                                }
-                                            } else estadoJugador(jugador.estado)
+                                            val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         Text(
@@ -696,14 +675,7 @@ internal fun RondaSalaScreen(
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
                                                 Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
-                                            val estadoVisible = if (jugador.id == state.jugadorLocalId) {
-                                                when {
-                                                    state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
-                                                    state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
-                                                    state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
-                                                    else -> estadoJugador(jugador.estado)
-                                                }
-                                            } else estadoJugador(jugador.estado)
+                                            val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         Text(
@@ -857,14 +829,7 @@ internal fun RondaSalaScreen(
                                                 )
                                             }
                                         }
-                                        val estadoVisible = if (jugador.id == state.jugadorLocalId) {
-                                            when {
-                                                state.timerState.estaCorriendo -> textoApp(R.string.competir_36be2c0ed1, "Resolviendo")
-                                                state.timerState.enInspeccion -> textoApp(R.string.competir_0c403aa0df, "Inspeccionando")
-                                                state.resultadoPendiente -> textoApp(R.string.competir_d3d5e1eee9, "Terminado")
-                                                else -> estadoJugador(jugador.estado)
-                                            }
-                                        } else estadoJugador(jugador.estado)
+                                        val estadoVisible = estadoVisibleJugador(state, jugador)
                                         Text(estadoVisible + if (retro && jugador.id == state.jugadorLocalId) textoApp(R.string.competir_tu, " · Tú") else "", color = tema.textoSecundario, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Row(Modifier.width(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
@@ -923,8 +888,20 @@ internal fun RondaSalaScreen(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (!activa && (state.conexion == ConexionSala.DESCONECTADA ||
-                (state.resultadoPendiente && !state.enviandoResultado && state.aviso != null))) {
+        if (!activa) {
+            if (state.relevoPendiente) Text(textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo"),
+                color = tema.textoSecundario, modifier = Modifier.padding(horizontal = 12.dp))
+            state.avisoResultado?.let { Text(it, color = tema.colorPeligro, modifier = Modifier.padding(horizontal = 12.dp)) }
+            if (state.resultadoPendiente) {
+                Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(textoApp(R.string.salas_pendiente_envio, "Pendiente de envío"), color = tema.textoSecundario)
+                    TextButton(enabled = !state.enviandoResultado, onClick = onReintentarResultado) {
+                        Text(textoApp(R.string.salas_reintentar_envio, "Reintentar"))
+                    }
+                }
+            }
+        }
+        if (!activa && state.conexion == ConexionSala.DESCONECTADA) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(textoApp(R.string.salas_conexion_perdida, "Conexión perdida"), color = tema.textoSecundario)
                 TextButton(onClick = onReconectar) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
@@ -957,6 +934,24 @@ internal fun RondaSalaScreen(
             ) { Text(textoApp(R.string.competir_19dd2d647c, "Siguiente ronda"), fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+private fun estadoVisibleJugador(state: SalasUiState, jugador: org.example.project.salas.JugadorRondaSala): String {
+    if (jugador.id == state.jugadorLocalId) {
+        if (state.rondaResultadoPendiente == state.ronda?.id && state.resultadoPendiente) {
+            return textoApp(R.string.salas_pendiente_envio, "Pendiente de envío")
+        }
+        if (state.timerState.estaCorriendo) return estadoJugador("solving")
+        if (state.timerState.enInspeccion) return estadoJugador("inspecting")
+    }
+    if (jugador.estado != "finished") {
+        when (state.presencia[jugador.id]) {
+            "left" -> return textoApp(R.string.salas_abandono, "Abandonó")
+            "reconnecting" -> return textoApp(R.string.competir_c31066e603, "Reconectando")
+            "disconnected" -> return textoApp(R.string.competir_c12b463d7e, "Desconectado")
+        }
+    }
+    return estadoJugador(jugador.estado)
 }
 
 private fun estadoJugador(estado: String): String = when (estado) {

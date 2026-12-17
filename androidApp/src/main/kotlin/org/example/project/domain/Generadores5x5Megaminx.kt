@@ -101,6 +101,17 @@ internal class Generadores5x5Megaminx(datos: ByteArray) {
         }
     }
 
+    fun estadoMegaminx(scramble: String): MegaminxState? {
+        val estado = EstadoPegatinasScramble(12, 11)
+        for (giro in scramble.trim().split(SEPARADOR_GIROS)) {
+            if (giro.isEmpty()) continue
+            val indice = nombresMegaminx.indexOf(giro.replace('’', '\'').replace('′', '\''))
+            if (indice < 0) return null
+            estado.aplicar(girosMegaminx[indice])
+        }
+        return MegaminxState(estado.colores())
+    }
+
     companion object {
         private val azarSeguro = SecureRandom()
         private val nombres5x5 = "RLUDFB".flatMap { cara ->

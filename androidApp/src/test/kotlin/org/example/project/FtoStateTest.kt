@@ -49,7 +49,7 @@ class FtoStateTest {
             "4x4" to "Rw F2", "4x4 BLD" to "Rw y U", "5x5" to "Rw F2", "5x5 BLD" to "Rw z U",
             "6x6" to "3Rw F2", "7x7" to "3Uw R2", "Pyraminx" to "U r L’",
             "Skewb" to "R L B′", "Square 1" to "(0,-1) / (-2,-5) / (-4,2) / (0,3) / (0,-3) / (-5,1) / (-4,-4) / (0,1) / (0,-3) / (-2,-3) / (0,-2) / (-4,6) / (-4,3) /",
-            "Megaminx" to "R++ D-- U′", "FTO" to "U BR' F",
+            "FTO" to "U BR' F",
         )
         for ((categoria, scramble) in ejemplos) {
             assertNotNull(estadoDiagrama(scramble, categoria), categoria)

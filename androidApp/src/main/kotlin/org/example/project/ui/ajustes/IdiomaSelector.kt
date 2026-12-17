@@ -22,10 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,10 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.project.R
 import org.example.project.model.IdiomaAjuste
-import org.example.project.theme.FuenteArcade
 import org.example.project.theme.FuenteTicket
 import org.example.project.theme.LocalModoRetro
-import org.example.project.theme.LocalMonoFont
 import org.example.project.theme.LocalTemaApp
 import org.example.project.ui.ticket.TicketDivisorPunteado
 import org.example.project.ui.ticket.ticketBorde
@@ -179,71 +175,6 @@ fun IdiomaSelectorContent(
 
 internal fun nombreIdioma(idioma: IdiomaAjuste): String =
     if (idioma == IdiomaAjuste.SISTEMA) textoApp(R.string.base_idioma_sistema, "Sistema") else idioma.nombre
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LicenciasSheet(onDismiss: () -> Unit) {
-    val tema = LocalTemaApp.current
-    val retro = LocalModoRetro.current
-    val context = LocalContext.current
-    val licencias = remember(context) {
-        listOf(R.raw.cubing_mpl2, R.raw.nunito_ofl, R.raw.jost_ofl, R.raw.barlow_ofl).map { recurso ->
-            context.resources.openRawResource(recurso).bufferedReader().use { it.readText() }
-        }
-    }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(if (tema.esTerminal || tema.esArcade) 0.dp else if (tema.esPlano) 8.dp else if (tema.esDiario) 12.dp else if (tema.esTicket) 16.dp else 28.dp),
-        containerColor = if (retro || tema.esTerminal || tema.esDiario || tema.esTicket || tema.esArcade || tema.esPlano) tema.fondo else tema.superficie,
-        contentColor = tema.texto,
-        dragHandle = {
-            if (tema.esTerminal || tema.esArcade) {
-                Box(
-                    Modifier.fillMaxWidth().background(if (tema.esArcade) tema.arcadeSuperficieProfunda else tema.superficie).padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esArcade) tema.arcadeCian else tema.linea))
-                }
-            } else if (tema.esTicket || tema.esPlano) {
-                Box(
-                    Modifier.fillMaxWidth().background(tema.fondo).padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.size(40.dp, 4.dp).background(if (tema.esPlano) tema.planoBorde else tema.ticketBorde, RoundedCornerShape(2.dp)))
-                }
-            } else if (tema.esDiario) {
-                DiarioDragHandle()
-            } else {
-                androidx.compose.material3.BottomSheetDefaults.DragHandle()
-            }
-        },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (retro) BrutalPillTag(texto = textoApp(R.string.base_7b10c717e6, "LICENCIAS DE TERCEROS")) else Text(
-                    if (tema.esArcade || tema.esTicket || tema.esPlano) textoApp(R.string.base_361116e169, "Licencias de terceros").uppercase() else textoApp(R.string.base_361116e169, "Licencias de terceros"),
-                    color = tema.texto,
-                    fontFamily = when {
-                        tema.esArcade -> FuenteArcade
-                        tema.esTicket -> FuenteTicket
-                        tema.esPlano -> FuentePlano
-                        else -> FontFamily.Default
-                    },
-                    fontSize = if (tema.esTicket || tema.esPlano) 22.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) {
-                    Text(if (retro) textoApp(R.string.base_81c3320691, "LISTO") else textoApp(R.string.base_8ddd8d8839, "Listo"), color = tema.acento, fontWeight = FontWeight.Bold)
-                }
-            }
-            licencias.forEach { licencia ->
-                Text(licencia, color = tema.texto, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-            }
-        }
-    }
-}
 
 @Preview(showBackground = true)
 @Composable

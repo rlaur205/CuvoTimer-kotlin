@@ -108,6 +108,9 @@ internal data class EstadoSalaRemoto(
     val participants: List<ParticipanteSala>,
     val category: String? = null,
     val round: RondaSala? = null,
+    val managedHost: Boolean = false,
+    val presence: Map<String, String>? = null,
+    val hostReconnecting: Boolean = false,
 )
 
 @Serializable
@@ -145,6 +148,8 @@ internal class SalaRespuestaInvalidaException : IOException("Respuesta de sala i
 
 internal interface ConexionSocketSala {
     fun cerrar()
+    fun abandonar() = cerrar()
+    fun latido() {}
 }
 
 internal interface SalasApi {
@@ -164,7 +169,14 @@ internal interface SalasSocketListener {
     fun desconectado()
 }
 
-internal class SalasHttpApi(baseUrl: String) : SalasApi {
+internal interface GestionAnfitrionSala {
+    suspend fun iniciarRondaComoJugador(codigo: String, jugador: String, categoria: String, scramble: String): RondaSala
+    suspend fun siguienteRondaComoJugador(codigo: String, jugador: String, categoria: String, scramble: String,
+        inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala
+    suspend fun cederAnfitrion(codigo: String, jugador: String, destino: String)
+}
+
+internal class SalasHttpApi(baseUrl: String) : SalasApi, GestionAnfitrionSala {
     private val base = URI.create(baseUrl.trim()).let {
         require(it.scheme.equals("https", true) && !it.host.isNullOrBlank() && it.userInfo == null &&
             it.query == null && it.fragment == null && (it.path.isNullOrEmpty() || it.path == "/"))
@@ -197,6 +209,20 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi {
         inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala =
         postRonda(codigo, "round", "X-Cuvo-Host-Token", anfitrion,
             json.encodeToString(CrearRondaSolicitud(scramble.replace('\n', ' '), categoria, inspeccion, rondaAnterior, forzar)))
+
+    override suspend fun iniciarRondaComoJugador(codigo: String, jugador: String, categoria: String, scramble: String): RondaSala =
+        postRonda(codigo, "round", "X-Cuvo-Player-Token", jugador, json.encodeToString(CrearRondaSolicitud(scramble.replace('\n', ' '), categoria)))
+
+    override suspend fun siguienteRondaComoJugador(codigo: String, jugador: String, categoria: String, scramble: String,
+        inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala =
+        postRonda(codigo, "round", "X-Cuvo-Player-Token", jugador,
+            json.encodeToString(CrearRondaSolicitud(scramble.replace('\n', ' '), categoria, inspeccion, rondaAnterior, forzar)))
+
+    override suspend fun cederAnfitrion(codigo: String, jugador: String, destino: String) {
+        val body = json.encodeToString(mapOf("playerId" to destino)).toRequestBody("application/json".toMediaType())
+        solicitar(Request.Builder().url("$base/v1/rooms/$codigo/host")
+            .header("X-Cuvo-Player-Token", jugador).post(body).build())
+    }
 
     override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String): RondaSala =
         postRonda(codigo, "round/status", "X-Cuvo-Player-Token", jugador, json.encodeToString(EstadoRondaSolicitud(rondaId, estado)))
@@ -241,7 +267,7 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi {
 
     override fun conectar(codigo: String, nombre: String, jugador: String, anfitrion: String?, listener: SalasSocketListener): ConexionSocketSala {
         val url = "$base/v1/rooms/$codigo/connect".toHttpUrl().newBuilder()
-            .addQueryParameter("name", nombre).build()
+            .addQueryParameter("name", nombre).addQueryParameter("presence", "1").build()
         val request = Request.Builder().url(url).header("X-Cuvo-Player-Token", jugador).apply {
             if (anfitrion != null) header("X-Cuvo-Host-Token", anfitrion)
         }.build()
@@ -261,7 +287,13 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi {
         })
         return object : ConexionSocketSala {
             override fun cerrar() {
-                if (!abierto.get() || !socket.close(1000, null)) socket.cancel()
+                cerrarConMotivo(null)
+            }
+            override fun abandonar() = cerrarConMotivo("leave")
+            override fun latido() { socket.send("cuvo-ping") }
+
+            private fun cerrarConMotivo(motivo: String?) {
+                if (!abierto.get() || !socket.close(if (motivo == null) 1001 else 1000, motivo)) socket.cancel()
             }
         }
     }

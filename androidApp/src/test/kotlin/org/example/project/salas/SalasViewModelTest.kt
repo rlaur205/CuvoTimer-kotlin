@@ -24,6 +24,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.TestTimeSource
+import org.example.project.cuenta.CuentaSessionStore
 import org.example.project.model.PenalizacionTiempo
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +60,60 @@ class SalasViewModelTest {
         assertEquals("3x3", vm.uiState.value.categoria)
         assertNotNull(vm.uiState.value.aviso)
         vm.salir()
+    }
+
+    @Test fun reabreLaSalaConLaMismaCredencialYAceptaElRolDelServidor() = runTest(dispatcher) {
+        val almacen = object : CuentaSessionStore {
+            var contenido: String? = null
+            override suspend fun leer() = contenido
+            override suspend fun guardar(token: String) { contenido = token }
+            override suspend fun borrar() { contenido = null }
+        }
+        val transporte = ApiFalsa()
+        val api = object : SalasApi by transporte, GestionAnfitrionSala {
+            var tokenDeInicio: String? = null
+            override suspend fun iniciarRondaComoJugador(codigo: String, jugador: String, categoria: String, scramble: String): RondaSala {
+                tokenDeInicio = jugador
+                return transporte.iniciarRonda(codigo, jugador, categoria, scramble)
+            }
+            override suspend fun siguienteRondaComoJugador(codigo: String, jugador: String, categoria: String,
+                scramble: String, inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala =
+                error("No se avanza de ronda en esta prueba")
+            override suspend fun cederAnfitrion(codigo: String, jugador: String, destino: String) =
+                error("El servidor simula la promoción")
+        }
+        val primera = SalasViewModel(api, generarScramble = { "R U" }, almacenSala = almacen)
+        primera.unirse(CODIGO, "Dani")
+        runCurrent()
+        val socketOriginal = transporte.conexiones.single()
+        socketOriginal.enviarEstado("3x3", rolPropio = "guest", gestionAnfitrion = true)
+        runCurrent()
+
+        val reabierta = SalasViewModel(api, dispatcherScramble = dispatcher, generarScramble = { "R U" }, almacenSala = almacen)
+        runCurrent()
+        assertEquals(CODIGO, reabierta.uiState.value.codigoParaVolver)
+        reabierta.volverSalaGuardada()
+        runCurrent()
+        val socketNuevo = transporte.conexiones.last()
+        assertEquals(socketOriginal.jugador, socketNuevo.jugador)
+        assertNull(socketNuevo.anfitrion)
+        socketNuevo.enviarEstado("3x3", rolPropio = "host", gestionAnfitrion = true)
+        runCurrent()
+        assertTrue(reabierta.uiState.value.esAnfitrion)
+
+        reabierta.iniciarRonda()
+        runCurrent()
+        assertEquals(socketNuevo.jugador, api.tokenDeInicio)
+        assertNotNull(reabierta.uiState.value.ronda)
+
+        reabierta.salir()
+        runCurrent()
+        assertNull(reabierta.uiState.value.codigoParaVolver)
+        reabierta.unirse(CODIGO, "Dani")
+        runCurrent()
+        assertEquals(socketOriginal.jugador, transporte.conexiones.last().jugador)
+        reabierta.salir()
+        runCurrent()
     }
 
     @Test fun permiteEntrarComoInvitadoEnServidorConCategoriaAusente() = runTest(dispatcher) {
@@ -182,6 +237,52 @@ class SalasViewModelTest {
         assertNull(vm.uiState.value.aviso)
         assertEquals("finished", vm.uiState.value.ronda?.jugadores?.single()?.estado)
         vm.salir()
+    }
+
+    @Test fun restauraElTiempoPendienteTrasReabrirYLoConfirmaUnaVez() = runTest(dispatcher) {
+        val acceso = MemoriaSala()
+        val resultados = MemoriaSala()
+        val api = ApiFalsa()
+        val reloj = TestTimeSource()
+        val primero = SalasViewModel(api, reloj = reloj, almacenSala = acceso, almacenResultados = resultados)
+        primero.unirse(CODIGO, "Dani")
+        runCurrent()
+        val socket = api.conexiones.single()
+        socket.enviarRonda()
+        runCurrent()
+        primero.iniciarCronometro(PenalizacionTiempo.NINGUNA)
+        reloj += 1234.milliseconds
+        api.errorEnvio = IOException("Sin red")
+        primero.detenerYRegistrarTiempo()
+        runCurrent()
+        assertTrue(primero.uiState.value.resultadoPendiente)
+        assertNotNull(resultados.contenido)
+        val solicitud = api.envios.single()
+
+        val reabierto = SalasViewModel(api, almacenSala = acceso, almacenResultados = resultados)
+        runCurrent()
+        reabierto.volverSalaGuardada()
+        runCurrent()
+        val nuevoSocket = api.conexiones.last()
+        assertEquals(socket.jugador, nuevoSocket.jugador)
+        api.errorEnvio = null
+        nuevoSocket.enviarRonda()
+        runCurrent()
+        assertEquals(listOf(solicitud, solicitud), api.envios)
+        assertFalse(reabierto.uiState.value.resultadoPendiente)
+        assertEquals(1.234, reabierto.uiState.value.resultadoLocal?.tiempo)
+        assertEquals("{}", resultados.contenido)
+
+        primero.salir()
+        reabierto.salir()
+        runCurrent()
+    }
+
+    private class MemoriaSala : CuentaSessionStore {
+        var contenido: String? = null
+        override suspend fun leer() = contenido
+        override suspend fun guardar(token: String) { contenido = token }
+        override suspend fun borrar() { contenido = null }
     }
 
     @Test fun laInstantaneaAtrasadaNoRevierteUnResultadoConfirmado() = runTest(dispatcher) {
@@ -883,8 +984,9 @@ class SalasViewModelTest {
         private val id = MessageDigest.getInstance("SHA-256").digest(jugador.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-        fun enviarEstado(categoria: String?, rolPropio: String) {
-            listener.estado(EstadoSalaRemoto(1, "room_state", listOf(ParticipanteSala(id, nombre, rolPropio)), categoria))
+        fun enviarEstado(categoria: String?, rolPropio: String, gestionAnfitrion: Boolean = false) {
+            listener.estado(EstadoSalaRemoto(1, "room_state", listOf(ParticipanteSala(id, nombre, rolPropio)),
+                categoria, managedHost = gestionAnfitrion))
         }
 
         fun ronda(estado: String = "ready"): RondaSala = RondaSala(
