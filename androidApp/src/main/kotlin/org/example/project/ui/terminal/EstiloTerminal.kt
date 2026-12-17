@@ -304,9 +304,14 @@ internal fun colorearScrambleOneDark(
     scramble: String,
     tema: TemaVisual,
 ): AnnotatedString = buildAnnotatedString {
-    val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    tokens.forEachIndexed { idx, token ->
-        if (idx > 0) append(' ')
+    var finAnterior = 0
+    Regex("\\S+").findAll(scramble).forEachIndexed { idx, coincidencia ->
+        if (idx > 0) {
+            val separador = scramble.substring(finAnterior, coincidencia.range.first)
+            append(if ('\n' in separador) '\n' else ' ')
+        }
+        finAnterior = coincidencia.range.last + 1
+        val token = coincidencia.value
         val color = when {
             token.contains('2') -> tema.terminalOro
             token.contains('\'') || token.contains('′') -> tema.terminalPurpura

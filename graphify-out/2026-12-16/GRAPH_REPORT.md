@@ -1,18 +1,18 @@
 # Graph Report - CuvoTimer-kotlin  (2026-12-16)
 
 ## Corpus Check
-- 133 files · ~320,248 words
+- 147 files · ~330,236 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 46 file(s) not represented in the graph (top: .xml 25, .ttf 13, .properties 3)
-- WARNING: 46 of 202 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 51 file(s) not represented in the graph (top: .xml 25, .ttf 13, .bin 5)
+- WARNING: 51 of 222 files seen (23%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 5115 nodes · 16712 edges · 202 communities (160 shown, 42 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 1053 edges (avg confidence: 0.84)
+- 5459 nodes · 17411 edges · 203 communities (161 shown, 42 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 1073 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `808d51ea`
+- Built from commit: `1c2fa763`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,37 +20,36 @@
 - Scramble Viewer Bundle
 - Scramble Search Worker
 - Scramble Engine Bundle
-- CrearSesionSheet.kt
-- ListaTiemposScreen.kt
+- TicketCronometro.kt
+- TiempoDetalleSheet.kt
 - Twisty Viewer Options
 - Bundled Functions GA
-- Timer State and Scrambles
+- CuentaGoogle.kt
 - Bundled Functions GA and RE
 - Bundled Functions aA
 - Time Import and Export
-- EstadisticasScreen.kt
-- SalasScreen.kt
+- KeyValueStorage
+- App.kt
 - Algorithm Tree Traversal
-- toJSON
-- CuentaGoogle.kt
+- _onChangeCallback
+- Sesion
 - Bundled Functions P
 - PlatformBridge.android.kt
 - Rooms API and Rounds
 - Viewer Canvas and Input
 - Sticker Geometry and SVG
-- Simulated Competition Rounds
+- CompetenciaSimulada
 - Bundled Functions g and bg
 - Bundled Functions A and wl
-- Domain and Persistence Tests
-- Tiempo
-- Account HTTP API
-- Timer and Rooms Integration
-- Algorithm Traversal Helpers
+- PenalizacionTiempo
+- CuentaApi.kt
+- RubikViewModel.kt
+- TimerState
 - Bundled Functions A and Il
-- WebView
+- Forma
 - Render Target Allocation
-- Room Round Timing
-- Competition Settings Storage
+- SalasViewModel
+- rs
 - Sticker Creation and Caching
 - CompetenciaViewModel
 - Timer and Theme Tests
@@ -59,58 +58,58 @@
 - Bundled Functions Hg
 - Geometry Bounds and Intersections
 - Scene Graph Updates
-- Scramble State Diagrams
-- Native Puzzle Scramblers
-- AjustesSalaScreen.kt
-- AjustesScreen.kt
+- ScrambleDiagramaCanvas.kt
+- Generador3x3
+- ScrambleDiagramaCanvas.kt
+- marcoPlumon
 - Room View Model Tests
 - Puzzle Orbit Definitions
 - Vector Matrix Transformations
 - .medir
-- Timer Fonts and Cards
-- Newspaper Theme Components
+- FuenteTimerAjuste
+- ImportarTiemposSheet.kt
 - Algorithm Transform Operations
 - Bundled Functions Jy
-- Ticket Theme Components
-- EstadisticasCronometroNormal
-- Encrypted Account Session Storage
-- Bundled Functions uA and E2
+- TiempoDetalleSheet.kt
+- tiempoCompactoCronometro
+- EstiloTicket.kt
+- g
 - Bundled Functions i3
-- Scramble Font Settings
+- CuentaViewModel
 - App Theme Catalog
 - Puzzle Sticker Geometry
 - Puzzle Orbit Headers
-- Solve History and Averages
+- EstiloDiario.kt
 - Bundled Functions de
 - Puzzle Geometry and Rotation
-- Bundled Functions Ji
-- Account View Model Tests
-- ExportadorTiempos.kt
-- EstadisticasScreen
-- P
+- Ji
+- CuentaSessionStore.kt
+- AjustesScreen.kt
+- Generadores6x6y7x7
+- CuentaViewModel
 - Bundled Functions MM
-- Settings Theme Transitions
+- Generador4x4
 - Algorithm Move Parsing
 - ta
 - Puzzle Orbit Format Export
 - Derived Reactive Values
-- ScrambleWebEngine
-- CuentaAjustes.kt
+- CancelacionJNI
+- pg
 - Plumón Share Cards
 - CuvoTimer Project Guide
-- IconoPuzzle
+- NativeScramblers
 - Bundled Functions Ut
 - Algorithm Parser Helpers
-- Horizonte Share Cards
+- .caja
 - VisorScramble.kt
 - CuvoTimer Technical Report
-- set
-- Sesion
-- textoApp
+- TarjetaDiario
+- Ji
+- MezclasCiegasCore.cpp
 - Classic Share Cards
 - Algorithm Move Grammar
-- avg
-- ParidadAndroidTest.kt
+- TimeCuberDomainTest.kt
+- Ki
 - IdiomaAjuste
 - Puzzle Icon Drawing
 - Bundled Functions _n
@@ -119,76 +118,75 @@
 - Algorithm Identity and Moves
 - Retro Share Cards
 - Arcade Share Cards
-- TimerArea
-- TiempoDetalleContent
+- textoApp
+- grafica
 - Bundled Functions D2 and a
 - Bundled Functions f3
-- DiarioEstadisticasScreen
-- mejorTiempo
-- Scramble Generator Tests
-- MainActivity.kt
-- ArcadeEstadisticasScreen
-- Account State and Actions
+- constructor
+- applyTransformation
+- set
+- FuenteScrambleAjuste
+- ScrambleWebEngine.kt
+- R0
 - LienzoTarjeta
-- GuardarTextoExportable.android.kt
-- TarjetaDiario
-- TerminalEstadisticasScreen
-- Bundled Functions D2 and gt
+- ArcadeEstadisticasScreen
+- SquareOneCore.cpp
+- na
+- NativeScramblersTest
 - Graphics Loading and Color
-- PenalizacionTiempo
+- TamanoScramble
 - Bundled Functions u3
-- TicketCronometro
-- ColorListoAjuste
-- Puzzle Sticker Masks
+- AppTab
+- Generadores5x5Megaminx
+- CuentaDesafio
 - Bundled Functions Uy
-- RubikViewModel
+- TemaRetro
 - TemaApp.kt
 - Theme Preview Types
-- ImportarTiemposContent
-- DiarioCronometro
-- HorizonteCronometro
-- MetricaItem
+- Reductor
+- Qy
+- EstadisticasScreen
 - Bundled Functions Hy
 - Bundled Functions ky
 - Theme Picker and Previews
-- Ki
+- SalasViewModel.kt
 - Puzzle Move Simulation
-- oI
+- GeneradorSquareOne.kt
 - Camera Projection Settings
 - Bundled Functions ry
 - formatoPromedio
 - Mozilla Public License
 - Competition Persistence Design
-- Bundled Functions Gy
+- TicketCronometro
 - Algorithm Playback Controls
 - Bundled Functions N2
-- Bundled Functions Py
-- Bundled Functions R0
-- Bundled Functions ty
+- Ruta
+- DiarioEstadisticasScreen
+- TimeCuberDomainTest
 - CommonComponents.kt
-- PlumonCronometro
+- CompetenciaBackHandler.android.kt
 - Graphify Repository Instructions
 - Scramble Viewer HTML
 - Bundled Functions G2
 - Move Animation Timeline
-- Bundled Functions Q2
-- Bundled Rendering Functions
-- Room Connection States
+- PlanoEstadisticasScreen
+- ScrambleWebEngine
+- oI
 - Barlow Font License
 - Google Sans Font License
 - Jost Font License
 - Nunito Font License
 - Silkscreen Font License
-- CuentaDesafio
+- Modelo
 - Engine Bundle License
 - Search Worker License
 - Scene Ray Intersections
 - Bundled Functions Cu
-- AppTab
+- GeneradorCiegas
 - Launcher Icon Density Variants
 - Scramble Engine Smoke Test
 - Puzzle Repetition Order
-- AjustesModelo.kt
+- A2
 - Session Statistics Design
 - Bundled Functions FM
 - Bundled Functions nE
@@ -204,10 +202,10 @@
 - XXXHDPI Circular Launcher Icon
 - XXXHDPI Square Launcher Icon
 - TemaSala
-- isIdentical
-- .cargarRecientes
+- Gy
+- Q2
 - xu
-- CompetenciaBackHandler.android.kt
+- WebChromeClient
 
 ## God Nodes (most connected - your core abstractions)
 1. `textoApp()` - 191 edges
@@ -219,100 +217,100 @@
 7. `TemaVisual` - 63 edges
 8. `TemaApp` - 61 edges
 9. `FuenteTimerAjuste` - 58 edges
-10. `CompetenciaScreen()` - 48 edges
+10. `App()` - 48 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Scramble preview diagram` --conceptually_related_to--> `Scramble viewer host HTML`  [INFERRED]
   informe.md → androidApp/src/main/assets/scramble-viewer/index.html
-- `rememberTextFilePicker()` --calls--> `ArchivoTextoSeleccionado`  [INFERRED]
-  androidApp/src/main/kotlin/org/example/project/platform/PlatformBridge.android.kt → androidApp/src/main/kotlin/org/example/project/platform/PlatformBridge.kt
+- `setFromXRController()` --indirect_call--> `x0()`  [INFERRED]
+  androidApp/src/main/assets/scramble-viewer/viewer.js → androidApp/src/main/assets/scramble-engine/engine.js
+- `desviacion()` --calls--> `formatoDosDecimales()`  [INFERRED]
+  androidApp/src/main/kotlin/org/example/project/domain/EstadisticasCalculator.kt → androidApp/src/main/kotlin/org/example/project/domain/FormatoTiempos.kt
 - `Practice competition simulator` --semantically_similar_to--> `Competition rounds and target times`  [INFERRED] [semantically similar]
   README.md → informe.md
-- `ArcadeCronometro()` --calls--> `TimerArea()`  [INFERRED]
-  androidApp/src/main/kotlin/org/example/project/ui/cronometro/ArcadeCronometro.kt → androidApp/src/main/kotlin/org/example/project/ui/cronometro/TimerArea.kt
-- `CronometroScreen()` --calls--> `TimerArea()`  [INFERRED]
-  androidApp/src/main/kotlin/org/example/project/ui/cronometro/CronometroScreen.kt → androidApp/src/main/kotlin/org/example/project/ui/cronometro/TimerArea.kt
+- `Java_org_example_project_domain_GeneradorCiegas_ajusteNativo()` --calls--> `cuvo_bld_ajuste3()`  [INFERRED]
+  androidApp/src/main/cpp/MezclasCiegasJNI.cpp → androidApp/src/main/cpp/MezclasCiegasCore.cpp
 
 ## Import Cycles
 - None detected.
 
-## Communities (202 total, 42 thin omitted)
+## Communities (203 total, 42 thin omitted)
 
 ### Community 0 - "Scramble Viewer Bundle"
 Cohesion: 0.01
-Nodes (104): addFoundation(), addMultiListener(), addMultiListener3(), aE(), all(), and(), animFrame(), attributeChangedCallback() (+96 more)
+Nodes (101): addFoundation(), addMultiListener(), addMultiListener3(), aE(), all(), and(), animFrame(), attributeChangedCallback() (+93 more)
 
 ### Community 1 - "Scramble Search Worker"
 Cohesion: 0.02
-Nodes (87): vs(), Al(), all(), and(), cancelAny(), cancelQuantum(), childAlgNodes(), convert() (+79 more)
+Nodes (89): all(), and(), bo(), cancelAny(), cancelQuantum(), childAlgNodes(), convert(), convertString() (+81 more)
 
 ### Community 2 - "Scramble Engine Bundle"
-Cohesion: 0.01
-Nodes (106): all(), and(), apply(), applyAlg(), applyMove(), applyTransformation(), bQ(), Bw() (+98 more)
+Cohesion: 0.02
+Nodes (92): a2(), all(), and(), At(), b0(), c2(), cancelAny(), cancelQuantum() (+84 more)
 
-### Community 3 - "CrearSesionSheet.kt"
-Cohesion: 0.11
-Nodes (8): tiempoCompactoCronometro(), PuzzleCatalog, MotionSpecs, AppIcons, EstadoScramble, ERROR, LISTO, PREPARANDO
-
-### Community 4 - "ListaTiemposScreen.kt"
+### Community 3 - "TicketCronometro.kt"
 Cohesion: 0.07
-Nodes (8): arcadeTextoContraste(), BotonCompetencia(), BotonIconoCompetencia(), IntentosCompetencia(), PreviewSampleData, fondoHorizonte(), fondoPlano(), ticketTextoContraste()
+Nodes (15): grafica(), PuntoGrafica, formatoUnDecimal(), MotionSpecs, staggeredEntrance(), tactilePressScale(), GraficoProgresoCanvas(), GraficoProgresoPreview() (+7 more)
+
+### Community 4 - "TiempoDetalleSheet.kt"
+Cohesion: 0.07
+Nodes (11): arcadeTextoContraste(), fondoArcade(), flechaOrden(), MenuOrden(), DiarioEtiquetaImpresa(), fondoPapelDiario(), recortePrensaDiario(), fondoHorizonte() (+3 more)
 
 ### Community 5 - "Twisty Viewer Options"
-Cohesion: 0.02
-Nodes (87): En(), addElement(), addHint(), B(), clone(), constructor(), Dt(), FS() (+79 more)
+Cohesion: 0.03
+Nodes (86): En(), addElement(), addHint(), B(), clone(), constructor(), Dt(), FS() (+78 more)
 
 ### Community 6 - "Bundled Functions GA"
-Cohesion: 0.06
-Nodes (76): An(), B(), Bn(), Br(), cC(), ce(), cg(), Cn() (+68 more)
+Cohesion: 0.05
+Nodes (86): AE(), An(), B(), Be(), Bn(), Br(), cC(), ce() (+78 more)
 
-### Community 7 - "Timer State and Scrambles"
-Cohesion: 0.15
-Nodes (5): ScrambleService, Cola, TimerState, currentEpochMillis(), RubikScrambleFlowTest
+### Community 7 - "CuentaGoogle.kt"
+Cohesion: 0.13
+Nodes (4): CuentaGoogleException, diagnosticarCuenta(), limpiarCredencialGoogle(), obtenerTokenGoogle()
 
 ### Community 8 - "Bundled Functions GA and RE"
-Cohesion: 0.06
-Nodes (82): aE(), D(), E(), w(), aI(), aw(), br(), catch() (+74 more)
+Cohesion: 0.07
+Nodes (62): aE(), D(), E(), w(), aI(), aw(), ce(), cg() (+54 more)
 
 ### Community 9 - "Bundled Functions aA"
 Cohesion: 0.05
-Nodes (63): aA(), AQ(), B0(), BC(), BQ(), C0(), CD(), d() (+55 more)
+Nodes (76): wB(), _0(), aA(), AQ(), B0(), BC(), BD(), C0() (+68 more)
 
 ### Community 10 - "Time Import and Export"
 Cohesion: 0.08
 Nodes (14): FuenteImportacion, CS_TIMER, CUBE_TIMER, TWISTY_TIMER, generarUuidDeterminista(), ImportacionException, ImportacionTiempos, RegistroImportado (+6 more)
 
-### Community 11 - "EstadisticasScreen.kt"
-Cohesion: 0.07
-Nodes (13): grafica(), PuntoGrafica, formatoUnDecimal(), BotonTextoSuperior(), EncabezadoClasico(), clickableNoRipple(), rememberAnimatedTemaVisual(), staggeredEntrance() (+5 more)
-
-### Community 12 - "SalasScreen.kt"
+### Community 11 - "KeyValueStorage"
 Cohesion: 0.06
-Nodes (55): TemaVisual, CuentaScreen(), ArcadeBotonPixelCircular(), ArcadeBotonTextoPixel(), ArcadeEncabezadoPellet(), ArcadeEtiquetaPixel(), arcadeParAcento(), ArcadeTopHeader() (+47 more)
+Nodes (4): AndroidKeyValueStorage, KeyValueStorage, KeyValueStorage, KeyValueStorage
+
+### Community 12 - "App.kt"
+Cohesion: 0.08
+Nodes (11): PreviewSampleData, NavegacionSala(), PestanaSala, AJUSTES, CRONOMETRO, ESTADISTICAS, AccionSala(), CompetirScreen() (+3 more)
 
 ### Community 13 - "Algorithm Tree Traversal"
+Cohesion: 0.06
+Nodes (51): br(), Rn(), yi(), AM(), catch(), D6(), domult(), dosearch() (+43 more)
+
+### Community 14 - "_onChangeCallback"
 Cohesion: 0.04
-Nodes (63): Aa(), Ac(), algToTransformation(), AM(), apply(), applyAlg(), applyMove(), applyTransformation() (+55 more)
+Nodes (45): angleTo(), clampLength(), divideScalar(), dot(), ed(), fromArray(), fromBufferAttribute(), fs() (+37 more)
 
-### Community 14 - "toJSON"
-Cohesion: 0.10
-Nodes (18): fl(), getHex(), getHexString(), getHSL(), gf(), Hd(), lerpHSL(), Nt() (+10 more)
-
-### Community 15 - "CuentaGoogle.kt"
-Cohesion: 0.13
-Nodes (4): CuentaGoogleException, diagnosticarCuenta(), limpiarCredencialGoogle(), obtenerTokenGoogle()
+### Community 15 - "Sesion"
+Cohesion: 0.06
+Nodes (25): ExportacionException, ExportadorTiempos, FormatoExportacion, CS_TIMER, CSV, TWISTY_TIMER, formatoDosDecimales(), sesionesOrdenadas() (+17 more)
 
 ### Community 16 - "Bundled Functions P"
 Cohesion: 0.06
-Nodes (62): _0(), aA(), AD(), Ba(), bB(), BD(), BL(), Bs() (+54 more)
+Nodes (65): _0(), aA(), AD(), Ba(), bB(), BD(), BL(), Bs() (+57 more)
 
 ### Community 17 - "PlatformBridge.android.kt"
-Cohesion: 0.11
-Nodes (11): AndroidPlatformContext, appVersionString(), findActivity(), KeepScreenOnEffect(), leerTextoConLimite(), OcultarBarraEstado(), platformStorage(), rememberTextFilePicker() (+3 more)
+Cohesion: 0.10
+Nodes (12): AndroidPlatformContext, appVersionString(), findActivity(), KeepScreenOnEffect(), leerTextoConLimite(), OcultarBarraEstado(), platformStorage(), rememberTextFilePicker() (+4 more)
 
 ### Community 18 - "Rooms API and Rounds"
 Cohesion: 0.09
-Nodes (25): codigoSalaValido(), CrearRondaSolicitud, CrearSalaSolicitud, ErrorSalaRespuesta, EstadoRondaSolicitud, EstadoSalaRemoto, esUltimoGanador(), jugadoresPorMedia() (+17 more)
+Nodes (23): codigoSalaValido(), CrearRondaSolicitud, CrearSalaSolicitud, ErrorSalaRespuesta, EstadoRondaSolicitud, EstadoSalaRemoto, esUltimoGanador(), jugadoresPorMedia() (+15 more)
 
 ### Community 19 - "Viewer Canvas and Input"
 Cohesion: 0.05
@@ -320,62 +318,66 @@ Nodes (48): addCSS(), addListener(), addVantage(), algString(), bc(), camera(), 
 
 ### Community 20 - "Sticker Geometry and SVG"
 Cohesion: 0.05
-Nodes (46): notationToExternal(), allstickers(), _B(), bt(), bw(), CB(), concat(), constructor() (+38 more)
+Nodes (48): notationToExternal(), allstickers(), _B(), bt(), bw(), CB(), concat(), constructor() (+40 more)
 
-### Community 21 - "Simulated Competition Rounds"
-Cohesion: 0.09
-Nodes (34): CompetenciaSimulada, ConfiguracionCompetencia, FormatoCompetencia, AO5, MO3, marcaCompetencia(), MetaUltimoIntento, Asegurada (+26 more)
+### Community 21 - "CompetenciaSimulada"
+Cohesion: 0.08
+Nodes (36): CompetenciaSimulada, ConfiguracionCompetencia, FormatoCompetencia, AO5, MO3, marcaCompetencia(), MetaUltimoIntento, Asegurada (+28 more)
 
 ### Community 22 - "Bundled Functions g and bg"
-Cohesion: 0.07
-Nodes (39): G2(), k2(), ao(), ar(), bg(), #C(), ct(), C() (+31 more)
+Cohesion: 0.05
+Nodes (57): G2(), k2(), vs(), ao(), ar(), bg(), #C(), catch() (+49 more)
 
 ### Community 23 - "Bundled Functions A and wl"
 Cohesion: 0.07
-Nodes (47): A(), a2(), AE(), CL(), E(), e0(), EL(), f() (+39 more)
+Nodes (42): A(), Bw(), CL(), E(), e0(), EL(), experimentalConstructIdentity(), f() (+34 more)
 
-### Community 25 - "Tiempo"
-Cohesion: 0.17
-Nodes (7): exportarTextoPromedio(), extremosParaCompartir(), formatoTiempo(), Tiempo, fuenteTimer(), estadoDiagrama(), ExportadorTextoPromedioTest
+### Community 25 - "PenalizacionTiempo"
+Cohesion: 0.09
+Nodes (9): ExtremosPromedio, exportarTextoPromedio(), extremosParaCompartir(), PenalizacionTiempo, DNF, MAS_DOS, NINGUNA, fuenteTimer() (+1 more)
 
-### Community 26 - "Account HTTP API"
+### Community 26 - "CuentaApi.kt"
 Cohesion: 0.12
 Nodes (9): CuentaApi, CuentaHttpApi, CuentaRespuestaInvalidaException, CuentaSesion, CuentaUsuario, RespuestaError, RespuestaUsuario, SolicitudGoogle (+1 more)
 
-### Community 27 - "Timer and Rooms Integration"
+### Community 27 - "RubikViewModel.kt"
 Cohesion: 0.06
-Nodes (3): CuentaUiState, CompetenciaUiState, RelojCronometro
+Nodes (6): CuentaUiState, GuardadoTextoViewModel, rememberGuardarTextoExportable(), GuardarTextoExportable, TextoExportable, RelojCronometro
 
-### Community 28 - "Algorithm Traversal Helpers"
-Cohesion: 0.05
-Nodes (58): aC(), Al(), algToTransformation(), aM(), Aw(), basePG(), By(), #C() (+50 more)
+### Community 28 - "TimerState"
+Cohesion: 0.10
+Nodes (6): ScrambleService, Cola, TimerState, currentEpochMillis(), RubikViewModel, RubikScrambleFlowTest
 
 ### Community 29 - "Bundled Functions A and Il"
-Cohesion: 0.07
-Nodes (50): eC(), A(), Ba(), Bl(), CC(), dg(), Dt(), E() (+42 more)
+Cohesion: 0.08
+Nodes (44): eC(), A(), Ba(), Bl(), CC(), dg(), Dt(), _E() (+36 more)
+
+### Community 30 - "Forma"
+Cohesion: 0.08
+Nodes (23): Forma, cima, corte, distancia, fondo, giros, paridad, Giro (+15 more)
 
 ### Community 31 - "Render Target Allocation"
-Cohesion: 0.07
-Nodes (38): dr(), Fr(), Pi(), _allocateTargets(), _applyPMREM(), at(), _blur(), Bn() (+30 more)
+Cohesion: 0.08
+Nodes (35): dr(), Fr(), Pi(), _allocateTargets(), _applyPMREM(), at(), _blur(), Bn() (+27 more)
 
-### Community 32 - "Room Round Timing"
+### Community 32 - "SalasViewModel"
 Cohesion: 0.12
 Nodes (6): App(), SalasViewModel, AvancePreparado, SalasSocketListener, Conexion, ResultadoPendiente
 
-### Community 33 - "Competition Settings Storage"
-Cohesion: 0.08
-Nodes (5): AndroidKeyValueStorage, ArchivoTextoSeleccionado, KeyValueStorage, KeyValueStorage, KeyValueStorage
+### Community 33 - "rs"
+Cohesion: 0.07
+Nodes (31): Aa(), Ac(), algToTransformation(), apply(), applyAlg(), applyMove(), applyTransformation(), compose() (+23 more)
 
 ### Community 34 - "Sticker Creation and Caching"
 Cohesion: 0.09
 Nodes (19): addTargetListener(), b3(), B_(), by(), ch(), createSticker(), Dy(), E6() (+11 more)
 
 ### Community 35 - "CompetenciaViewModel"
-Cohesion: 0.18
-Nodes (3): ArchivoCompetencias, CompetenciaViewModel, CompetenciaPersistenciaTest
+Cohesion: 0.13
+Nodes (4): ArchivoCompetencias, CompetenciaUiState, CompetenciaViewModel, CompetenciaPersistenciaTest
 
 ### Community 36 - "Timer and Theme Tests"
-Cohesion: 0.14
+Cohesion: 0.16
 Nodes (6): InMemoryStorage, AjustesTemporizadorTest, ImportacionArchivosSinteticosTest, PaletasTemaTest, rubikDePrueba(), KeyValueStorage
 
 ### Community 37 - "Bundled Functions BM"
@@ -383,219 +385,215 @@ Cohesion: 0.09
 Nodes (36): AB(), BM(), CM(), cs(), EM(), fs(), gM(), hM() (+28 more)
 
 ### Community 38 - "RubikUiState"
-Cohesion: 0.15
-Nodes (14): AppNormalNochePreview(), AppRetroClaroPreview(), AppRetroOscuroPreview(), AjustesConfig, CronometroNormalSinScramblePreview(), CronometroScreen(), EstadoMezcla(), DiagramaAnclado() (+6 more)
+Cohesion: 0.09
+Nodes (19): CronometroNormalSinScramblePreview(), CronometroScreen(), EstadoMezcla(), DiarioCeldaResumen(), DiarioCronometro(), DiarioOrnamentoPrensa(), RecientesDiarioCinta(), DiagramaAnclado() (+11 more)
 
 ### Community 39 - "Bundled Functions Hg"
-Cohesion: 0.06
-Nodes (38): _2(), b2(), Be(), dg(), Di(), Dt(), eQ(), et() (+30 more)
+Cohesion: 0.07
+Nodes (34): _2(), b2(), dg(), Di(), Dt(), eQ(), et(), I() (+26 more)
 
 ### Community 40 - "Geometry Bounds and Intersections"
 Cohesion: 0.06
-Nodes (41): rr(), addGroup(), af(), Br(), C0(), clampPoint(), computeTangents(), computeVertexNormals() (+33 more)
+Nodes (46): rr(), addGroup(), af(), Br(), C0(), clampPoint(), computeTangents(), computeVertexNormals() (+38 more)
 
 ### Community 41 - "Scene Graph Updates"
 Cohesion: 0.05
-Nodes (42): so(), add(), attach(), clear(), connect(), createCubie(), createCubieFoundation(), dispatchEvent() (+34 more)
+Nodes (45): so(), add(), attach(), clear(), connect(), createCubie(), createCubieFoundation(), dispatchEvent() (+37 more)
 
-### Community 42 - "Scramble State Diagrams"
+### Community 42 - "ScrambleDiagramaCanvas.kt"
+Cohesion: 0.19
+Nodes (31): Tiempo, fechaHistorial(), DetalleTiemposPromedioContent(), ScrambleDiagramaCanvas(), InsigniaPenalizacionHistorial(), ListaTiemposNormalPreview(), ListaTiemposScreen(), TiempoGridArcadeCell() (+23 more)
+
+### Community 43 - "Generador3x3"
+Cohesion: 0.15
+Nodes (8): Generador3x3, Bloque, Busqueda, Estado, Fase, Lector, Modelo, Rotacion
+
+### Community 44 - "ScrambleDiagramaCanvas.kt"
 Cohesion: 0.12
 Nodes (14): FtoState, drawEstadoDiagrama(), drawFtoNet(), drawMegaminxNet(), drawNxNNet(), drawPentagonFace(), drawPyraFace(), drawPyraminxNet() (+6 more)
 
-### Community 43 - "Native Puzzle Scramblers"
-Cohesion: 0.15
-Nodes (6): NativeScramblers, EstadoEsquinas, MapaEsquinas, Modelo, Vec3, NativeScramblersTest
-
-### Community 44 - "AjustesSalaScreen.kt"
-Cohesion: 0.07
-Nodes (6): NavegacionSala(), PestanaSala, AJUSTES, CRONOMETRO, ESTADISTICAS, TituloAjusteSala()
-
-### Community 45 - "AjustesScreen.kt"
-Cohesion: 0.11
+### Community 45 - "marcoPlumon"
+Cohesion: 0.23
 Nodes (5): circuloPlumon(), contornoTinta(), divisorPlumon(), marcoPlumon(), trazoPlumon()
 
 ### Community 46 - "Room View Model Tests"
-Cohesion: 0.21
-Nodes (3): ResultadoRecienteSala, SalasViewModelTest, ApiFalsa
+Cohesion: 0.25
+Nodes (3): ResultadoHistorialSala, SalasViewModelTest, ApiFalsa
 
 ### Community 47 - "Puzzle Orbit Definitions"
 Cohesion: 0.12
 Nodes (21): describeSet(), diffmvsets(), getKPuzzleDefinition(), getMovesAsPerms(), getmovesets(), getOrbitsDef(), getScramble(), header() (+13 more)
 
 ### Community 48 - "Vector Matrix Transformations"
-Cohesion: 0.04
-Nodes (61): angleTo(), applyAxisAngle(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion(), center() (+53 more)
+Cohesion: 0.08
+Nodes (31): applyAxisAngle(), applyEuler(), applyMatrix3(), applyMatrix4(), applyNormalMatrix(), applyQuaternion(), center(), computeBoundingBox() (+23 more)
 
-### Community 50 - "Timer Fonts and Cards"
-Cohesion: 0.10
+### Community 50 - "FuenteTimerAjuste"
+Cohesion: 0.11
 Nodes (23): FuenteTimerAjuste, AVENIR_CONDENSED, AVENIR_NEXT, AVENIR_NEXT_MEDIA, DIN_ALTERNATE, DIN_CONDENSED, FUTURA, HELVETICA_FINA (+15 more)
 
-### Community 51 - "Newspaper Theme Components"
-Cohesion: 0.18
-Nodes (15): BarraPrensaRegistroDiario(), bordeRasgadoInferior(), DiarioBandaHalftone(), DiarioEncabezadoSeccion(), DiarioEtiquetaImpresa(), diarioParAcento(), DiarioPatternCache, DiarioSelloPrensa() (+7 more)
+### Community 51 - "ImportarTiemposSheet.kt"
+Cohesion: 0.12
+Nodes (15): FuenteSelectorContent(), FuenteSelectorPreview(), FuenteSelectorSheet(), IdiomaPreview(), IdiomaSelectorContent(), IdiomaSelectorSheet(), LicenciasSheet(), FilaFuenteRetro() (+7 more)
 
 ### Community 52 - "Algorithm Transform Operations"
-Cohesion: 0.07
-Nodes (30): isIdentical(), isIdentityTransformation(), algToTransformation(), apply(), applyAlg(), applyMove(), applyTransformation(), compose() (+22 more)
+Cohesion: 0.08
+Nodes (27): algToTransformation(), apply(), applyAlg(), applyMove(), applyTransformation(), compose(), expand(), experimentalExpand() (+19 more)
 
 ### Community 53 - "Bundled Functions Jy"
 Cohesion: 0.10
 Nodes (11): te(), Jy(), $e(), fe(), Je(), n(), ne(), ot() (+3 more)
 
-### Community 54 - "Ticket Theme Components"
-Cohesion: 0.25
-Nodes (21): crearPathBoletoCine(), crearPathBoletoDentado(), crearPathBoletoDentadoDoble(), crearPathBoletoPerforadoHorizontal(), crearPathBoletoPerforadoVertical(), crearPathTiraRifaHorizontal(), fondoTicket(), reciboDentadoDoble() (+13 more)
+### Community 54 - "TiempoDetalleSheet.kt"
+Cohesion: 0.28
+Nodes (12): CotaSeccionPlano(), crearPathChaflan(), marcoCrucePlano(), placaChaflanPlano(), PlanoBotonAccion(), PlanoBotonHerramienta(), planoCapaColor(), planoCapaFondo() (+4 more)
 
-### Community 55 - "EstadisticasCronometroNormal"
-Cohesion: 0.23
-Nodes (15): BurbujaRecientesClasico(), cronometroEnDosColumnas(), escalaMetricasCronometro(), EstadisticasCronometro(), EstadisticasCronometroNormal(), EstadisticasCronometroNormalPreview(), EstadisticasCronometroRetro(), FilaMetricasNormal() (+7 more)
+### Community 55 - "tiempoCompactoCronometro"
+Cohesion: 0.12
+Nodes (24): tiempoCompactoCronometro(), BurbujaRecientesClasico(), cronometroEnDosColumnas(), escalaMetricasCronometro(), EstadisticasCronometro(), EstadisticasCronometroNormal(), EstadisticasCronometroNormalPreview(), EstadisticasCronometroRetro() (+16 more)
 
-### Community 56 - "Encrypted Account Session Storage"
-Cohesion: 0.11
-Nodes (3): CuentaKeystoreSessionStore, CuentaSesionIlegibleException, CuentaSessionStoreException
+### Community 56 - "EstiloTicket.kt"
+Cohesion: 0.21
+Nodes (21): crearPathBoletoCine(), crearPathBoletoDentado(), crearPathBoletoDentadoDoble(), crearPathBoletoPerforadoHorizontal(), crearPathBoletoPerforadoVertical(), crearPathTiraRifaHorizontal(), reciboDentadoDoble(), tarjetaBoletoCine() (+13 more)
 
-### Community 57 - "Bundled Functions uA and E2"
-Cohesion: 0.09
-Nodes (28): ar(), as(), b0(), E2(), fA(), H0(), ha(), HD() (+20 more)
+### Community 57 - "g"
+Cohesion: 0.07
+Nodes (44): Al(), aM(), ar(), as(), Aw(), basePG(), #C(), catch() (+36 more)
 
 ### Community 58 - "Bundled Functions i3"
 Cohesion: 0.20
 Nodes (27): i3(), A(), Ae(), Be(), C(), ce(), E(), fe() (+19 more)
-
-### Community 59 - "Scramble Font Settings"
-Cohesion: 0.12
-Nodes (16): FuenteScrambleAjuste, AVENIR_COMPACTA, AVENIR_NEXT, COURIER_NEW, COURIER_NEW_NEGRITA, HELVETICA_NEUE, MENLO, MENLO_NEGRITA (+8 more)
 
 ### Community 60 - "App Theme Catalog"
 Cohesion: 0.07
 Nodes (28): TemaApp, ARENA, ATARDECER, AURORA, AZUL_NOCHE, BOSQUE, CARBON, CEREZA (+20 more)
 
 ### Community 61 - "Puzzle Sticker Geometry"
-Cohesion: 0.09
-Nodes (25): Ai(), allstickers(), Ci(), findface(), fo(), generate2dmapping(), generatesvg(), generateUserFriendly2D() (+17 more)
+Cohesion: 0.10
+Nodes (24): Ai(), allstickers(), Ci(), findface(), generate2dmapping(), generatesvg(), generateUserFriendly2D(), genperms() (+16 more)
 
 ### Community 62 - "Puzzle Orbit Headers"
 Cohesion: 0.11
 Nodes (22): Bv(), describeSet(), diffmvsets(), getKPuzzleDefinition(), getMovesAsPerms(), getmovesets(), getOrbitsDef(), getScramble() (+14 more)
 
-### Community 63 - "Solve History and Averages"
-Cohesion: 0.28
-Nodes (19): fechaHistorial(), InsigniaPenalizacionHistorial(), ListaTiemposNormalPreview(), ListaTiemposScreen(), TiempoGridArcadeCell(), TiempoGridDiarioCell(), TiempoGridNormalCard(), TiempoGridPlanoCell() (+11 more)
+### Community 63 - "EstiloDiario.kt"
+Cohesion: 0.09
+Nodes (20): ArcadeBotonPixelCircular(), ArcadeBotonTextoPixel(), ArcadeDivisorPellets(), ArcadeEncabezadoPellet(), ArcadeEtiquetaPixel(), arcadeParAcento(), botonCirculoPixelFondo(), crearPathCirculoPixel() (+12 more)
 
 ### Community 64 - "Bundled Functions de"
-Cohesion: 0.09
-Nodes (15): A2(), d(), g(), m(), y(), ay(), de(), se() (+7 more)
+Cohesion: 0.08
+Nodes (11): ay(), de(), se(), cy(), a(), s(), I2(), n3() (+3 more)
 
 ### Community 65 - "Puzzle Geometry and Rotation"
 Cohesion: 0.10
 Nodes (24): allstickers(), cE(), Da(), findface(), generate2dmapping(), generatesvg(), generateUserFriendly2D(), genperms() (+16 more)
 
-### Community 66 - "Bundled Functions Ji"
-Cohesion: 0.08
-Nodes (27): AC(), B(), bi(), bn(), bo(), _E(), IC(), Ji() (+19 more)
+### Community 66 - "Ji"
+Cohesion: 0.09
+Nodes (23): AC(), B(), bi(), bn(), IC(), Ji(), Jo(), kn() (+15 more)
 
-### Community 67 - "Account View Model Tests"
+### Community 67 - "CuentaSessionStore.kt"
+Cohesion: 0.11
+Nodes (3): CuentaKeystoreSessionStore, CuentaSesionIlegibleException, CuentaSessionStoreException
+
+### Community 68 - "AjustesScreen.kt"
+Cohesion: 0.06
+Nodes (46): TemaVisual, adaptiveSliderColors(), AjustesNormalPreview(), AjustesScreen(), BrutalOptionChip(), DisenoPreviewCard(), DivisorAdaptive(), EncabezadoAjustes() (+38 more)
+
+### Community 69 - "Generadores6x6y7x7"
+Cohesion: 0.24
+Nodes (5): Generadores6x6y7x7, Cubo, SEIS, SIETE, Modelo
+
+### Community 70 - "CuentaViewModel"
 Cohesion: 0.22
 Nodes (4): CuentaApiException, CuentaViewModelTest, CuentaApiFalsa, SesionFalsa
-
-### Community 68 - "ExportadorTiempos.kt"
-Cohesion: 0.16
-Nodes (6): ExportacionException, ExportadorTiempos, FormatoExportacion, CS_TIMER, CSV, TWISTY_TIMER
-
-### Community 69 - "EstadisticasScreen"
-Cohesion: 0.18
-Nodes (13): AutoFitRetroMetricValue(), DetallePromedioState, DetalleTiemposPromedioContent(), EncabezadoHorizonteEstadistico(), EstadisticasBodyNormal(), EstadisticasBodyRetro(), EstadisticasNormalPreview(), EstadisticasScreen() (+5 more)
-
-### Community 70 - "P"
-Cohesion: 0.07
-Nodes (40): wB(), _0(), AD(), basePG(), BD(), BM(), Ca(), Cl() (+32 more)
 
 ### Community 71 - "Bundled Functions MM"
 Cohesion: 0.13
 Nodes (24): aM(), as(), CM(), dM(), FM(), gM(), hM(), IM() (+16 more)
 
-### Community 72 - "Settings Theme Transitions"
-Cohesion: 0.19
-Nodes (13): adaptiveSliderColors(), AjustesNormalPreview(), AjustesScreen(), BrutalOptionChip(), DisenoPreviewCard(), EncabezadoAjustes(), FilaToggleAdaptive(), FilaValorAdaptive() (+5 more)
+### Community 72 - "Generador4x4"
+Cohesion: 0.09
+Nodes (22): Azar, Cancelacion, contexto, Cubo4, Estado4, Generador4x4, cierres, distancias (+14 more)
 
 ### Community 73 - "Algorithm Move Parsing"
-Cohesion: 0.14
-Nodes (23): Nt(), St(), mustBeAtEndOfInput(), mustConsumeNext(), parseAlg(), parseAlgWithStopping(), parseAmount(), parseAmountAndTrackEmptyAbsAmount() (+15 more)
+Cohesion: 0.15
+Nodes (22): Nt(), mustBeAtEndOfInput(), mustConsumeNext(), parseAlg(), parseAlgWithStopping(), parseAmount(), parseAmountAndTrackEmptyAbsAmount(), parseMove() (+14 more)
 
 ### Community 74 - "ta"
-Cohesion: 0.09
-Nodes (29): B2(), C2(), Ds(), FD(), hD(), I2(), J2(), ja() (+21 more)
+Cohesion: 0.07
+Nodes (32): Al(), B2(), C2(), Ds(), FD(), hD(), I2(), J2() (+24 more)
 
 ### Community 75 - "Puzzle Orbit Format Export"
-Cohesion: 0.09
-Nodes (29): appendDefinition(), Bi(), describeSet(), diffmvsets(), EI(), getKPuzzleDefinition(), getMoveFromBits(), getMovesAsPerms() (+21 more)
+Cohesion: 0.12
+Nodes (21): Bi(), describeSet(), diffmvsets(), getKPuzzleDefinition(), getMovesAsPerms(), getmovesets(), getOrbitsDef(), getScramble() (+13 more)
 
 ### Community 76 - "Derived Reactive Values"
-Cohesion: 0.11
-Nodes (19): as(), basePG(), Bw(), cs(), derive(), deriveFromPromiseOrValue(), EE(), jc() (+11 more)
-
-### Community 77 - "ScrambleWebEngine"
-Cohesion: 0.35
-Nodes (3): ScrambleWebEngine, Bridge, Peticion
-
-### Community 78 - "CuentaAjustes.kt"
 Cohesion: 0.10
-Nodes (15): DivisorAdaptive(), BotonGoogle(), FuenteSelectorContent(), FuenteSelectorPreview(), FuenteSelectorSheet(), IdiomaPreview(), IdiomaSelectorContent(), IdiomaSelectorSheet() (+7 more)
+Nodes (21): as(), basePG(), Bw(), cs(), derive(), deriveFromPromiseOrValue(), EE(), jc() (+13 more)
+
+### Community 77 - "CancelacionJNI"
+Cohesion: 0.09
+Nodes (16): cuvo_444_generar(), cuvo_bld_formatear(), ConsultaCancelacion, consulta, env, metodo, Java_org_example_project_domain_Generador4x4_generarNativo(), Java_org_example_project_domain_GeneradorCiegas_ajusteNativo() (+8 more)
+
+### Community 78 - "pg"
+Cohesion: 0.08
+Nodes (29): appendDefinition(), EI(), expand(), experimentalExpand(), experimentalLeafMoves(), getMoveFromBits(), go(), identity() (+21 more)
 
 ### Community 80 - "CuvoTimer Project Guide"
 Cohesion: 0.12
 Nodes (22): Accounts service base URL, Android application module, Android Gradle debug build and unit tests, Android OAuth client registration, Android SDK 37.1 and minimum API 24, Clásico and Retro themes, csTimer, CubeTime and Twisty Timer imports, Cuvo public profile name (+14 more)
 
-### Community 81 - "IconoPuzzle"
-Cohesion: 0.24
-Nodes (15): contarCaracteresNombreSesion(), PuzzleOption, AdaptiveActionButton(), rememberBrutalPressOffset(), IconoPuzzle(), CrearSesionArcade(), CrearSesionContent(), CrearSesionDiario() (+7 more)
+### Community 81 - "NativeScramblers"
+Cohesion: 0.19
+Nodes (5): NativeScramblers, EstadoEsquinas, MapaEsquinas, Modelo, Vec3
 
 ### Community 82 - "Bundled Functions Ut"
 Cohesion: 0.19
 Nodes (21): gy(), a4(), b4(), c4(), eo(), f4(), g4(), h4() (+13 more)
 
 ### Community 83 - "Algorithm Parser Helpers"
-Cohesion: 0.10
-Nodes (31): expand(), experimentalExpand(), experimentalLeafMoves(), invert(), modified(), mt(), mustBeAtEndOfInput(), mustConsumeNext() (+23 more)
+Cohesion: 0.18
+Nodes (19): mustBeAtEndOfInput(), mustConsumeNext(), parseAlg(), parseAlgWithStopping(), parseAmount(), parseAmountAndTrackEmptyAbsAmount(), parseMove(), parseMoveImpl() (+11 more)
+
+### Community 84 - ".caja"
+Cohesion: 0.15
+Nodes (3): rgb(), TarjetaHorizonte, TarjetaTerminal
 
 ### Community 85 - "VisorScramble.kt"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (4): VisorScramble(), object@L52, WebView, WebViewClient
 
 ### Community 86 - "CuvoTimer Technical Report"
 Cohesion: 0.14
 Nodes (21): Android document picker, Backup format compatibility, Champion, finalist and eliminated outcomes, Competition rounds and target times, Deterministic imported session identifiers, Former androidApp activity module, Former Compose Multiplatform architecture, Former shared module and platform adapters (+13 more)
 
-### Community 87 - "set"
-Cohesion: 0.12
-Nodes (20): addFreshListener(), addRawListener(), canReuse(), canReuseValue(), experimentalDownloadScreenshot(), get(), K6(), markStale() (+12 more)
+### Community 88 - "Ji"
+Cohesion: 0.09
+Nodes (26): AD(), basePG(), BM(), Ca(), Cl(), Dn(), Dr(), ei() (+18 more)
 
-### Community 88 - "Sesion"
-Cohesion: 0.24
-Nodes (11): Sesion, ExportarTiemposSheet(), SesionesNormalPreview(), SesionesScreen(), SesionRowArcadeCard(), SesionRowDiarioCard(), SesionRowNormalCard(), SesionRowPlanoCard() (+3 more)
-
-### Community 89 - "textoApp"
-Cohesion: 0.15
-Nodes (13): TamanoScramble, GRANDE, MEDIANO, PEQUENO, EventoOption, textoApp(), SelectorVarianteTema(), nombreFuente() (+5 more)
+### Community 89 - "MezclasCiegasCore.cpp"
+Cohesion: 0.08
+Nodes (17): cuvo_bld_ajuste3(), Pegatina, normal, punto, prepararAjustes(), rotar(), Vector, HashEstado (+9 more)
 
 ### Community 91 - "Algorithm Move Grammar"
 Cohesion: 0.18
 Nodes (19): Bt(), mustBeAtEndOfInput(), mustConsumeNext(), parseAlg(), parseAlgWithStopping(), parseAmount(), parseAmountAndTrackEmptyAbsAmount(), parseMove() (+11 more)
 
-### Community 92 - "avg"
-Cohesion: 0.30
-Nodes (15): avg(), calcularAvg(), calcularMo3(), mediaTotal(), mejorVentanaPB(), mo3(), pbAvg(), pbMo3() (+7 more)
+### Community 92 - "TimeCuberDomainTest.kt"
+Cohesion: 0.15
+Nodes (24): avg(), calcularAvg(), calcularMo3(), desviacion(), extremosDePromedio(), mediaTotal(), mejorTiempo(), mejorVentanaPB() (+16 more)
 
-### Community 93 - "ParidadAndroidTest.kt"
-Cohesion: 0.09
-Nodes (15): desviacion(), formatoDosDecimales(), sesionesOrdenadas(), tiemposOrdenados(), CriterioSesiones, CANTIDAD, CATEGORIA, FECHA (+7 more)
+### Community 93 - "Ki"
+Cohesion: 0.10
+Nodes (18): By(), deserialize(), dn(), Ey(), Fn(), IC(), iy(), Ji() (+10 more)
 
 ### Community 94 - "IdiomaAjuste"
-Cohesion: 0.15
-Nodes (10): IdiomaAjuste, CHINO_SIMPLIFICADO, CHINO_TRADICIONAL, ENGLISH, ESPANOL, FRANCES, PORTUGUES, SISTEMA (+2 more)
+Cohesion: 0.06
+Nodes (20): AppNormalNochePreview(), AppRetroClaroPreview(), AppRetroOscuroPreview(), AppAndroidPreview(), MainActivity, AjustesConfig, IdiomaAjuste, CHINO_SIMPLIFICADO (+12 more)
 
 ### Community 95 - "Puzzle Icon Drawing"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (10): buildCuadriculaPath(), buildFtoPath(), buildManoPath(), buildMegaminxPath(), buildOjoTachadoPath(), buildPyraminxPath(), buildSkewbPath(), buildSquare1Path() (+2 more)
 
 ### Community 96 - "Bundled Functions _n"
@@ -614,13 +612,13 @@ Nodes (13): dependencies, cubing@0.66.1, devDependencies, esbuild@0.25.12, name,
 Cohesion: 0.16
 Nodes (16): appendDefinition(), av(), Cc(), experimentalAddAlgLeaf(), experimentalAddMove(), getMoveFromBits(), identity(), isIdentity() (+8 more)
 
-### Community 102 - "TimerArea"
-Cohesion: 0.12
-Nodes (10): PrecisionAjuste, CENTESIMAS, MILESIMAS, PlanoCronometro(), ReglaRecientesPlano(), SlotCotaCronometroPlano(), EtiquetaRecordCronometro(), TimerArea() (+2 more)
+### Community 102 - "textoApp"
+Cohesion: 0.18
+Nodes (23): contarCaracteresNombreSesion(), textoApp(), nombreEvento(), IconoPuzzle(), CrearSesionArcade(), CrearSesionContent(), CrearSesionDiario(), CrearSesionNormalPreview() (+15 more)
 
-### Community 103 - "TiempoDetalleContent"
-Cohesion: 0.35
-Nodes (10): ScrambleDiagramaCanvas(), TiempoDetalleArcade(), TiempoDetalleContent(), TiempoDetalleDiario(), TiempoDetalleIlustrado(), TiempoDetalleNormalPreview(), TiempoDetallePlano(), TiempoDetalleSheet() (+2 more)
+### Community 103 - "grafica"
+Cohesion: 0.42
+Nodes (7): AutoFitTerminalValue(), GraficoProgresoTerminal(), TerminalEstadisticasScreen(), TerminalHeroCell(), TerminalMatrixGrid(), TerminalMiniCell(), TerminalPaneHeader()
 
 ### Community 104 - "Bundled Functions D2 and a"
 Cohesion: 0.30
@@ -630,89 +628,89 @@ Nodes (15): D2(), a(), c(), d(), E(), f(), g(), h() (+7 more)
 Cohesion: 0.30
 Nodes (14): f3(), a(), c(), d(), f(), h(), i(), l() (+6 more)
 
-### Community 106 - "DiarioEstadisticasScreen"
-Cohesion: 0.27
-Nodes (7): AutoFitDiarioValue(), DiarioChipLeyenda(), DiarioEstadisticasScreen(), DiarioGridTarjetas(), DiarioTarjetaMetrica(), DiarioTarjetaResumenBand(), GraficoProgresoDiario()
+### Community 106 - "constructor"
+Cohesion: 0.12
+Nodes (21): concat(), constructor(), a(), ct(), Dy(), _g(), Gw(), Hw() (+13 more)
 
-### Community 107 - "mejorTiempo"
-Cohesion: 0.26
-Nodes (8): extremosDePromedio(), ExtremosPromedio, mejorTiempo(), peorTiempo(), ArcadeCronometro(), DivisorVerticalArcade(), RecientesArcadeCinta(), SlotMarcadorArcade()
+### Community 107 - "applyTransformation"
+Cohesion: 0.10
+Nodes (20): aC(), algToTransformation(), apply(), applyAlg(), applyMove(), applyTransformation(), bQ(), compose() (+12 more)
 
-### Community 109 - "MainActivity.kt"
-Cohesion: 0.15
-Nodes (3): AppAndroidPreview(), MainActivity, contextoConIdioma()
+### Community 108 - "set"
+Cohesion: 0.09
+Nodes (27): addFreshListener(), addRawListener(), canReuse(), canReuseValue(), experimentalDownloadScreenshot(), fl(), get(), getHSL() (+19 more)
 
-### Community 110 - "ArcadeEstadisticasScreen"
+### Community 109 - "FuenteScrambleAjuste"
+Cohesion: 0.11
+Nodes (17): FuenteAjuste, FuenteScrambleAjuste, AVENIR_COMPACTA, AVENIR_NEXT, COURIER_NEW, COURIER_NEW_NEGRITA, HELVETICA_NEUE, MENLO (+9 more)
+
+### Community 111 - "R0"
+Cohesion: 0.47
+Nodes (4): R0(), i(), o(), r()
+
+### Community 112 - "LienzoTarjeta"
+Cohesion: 0.09
+Nodes (3): formatoTiempo(), LienzoTarjeta, TarjetaTicket
+
+### Community 113 - "ArcadeEstadisticasScreen"
 Cohesion: 0.29
 Nodes (7): ArcadeEstadisticasScreen(), ArcadeHudConsoleOverview(), ArcadeHudSlot(), ArcadeLeaderboardCell(), ArcadeLeaderboardTable(), AutoFitArcadeValue(), GraficoProgresoArcade()
 
-### Community 113 - "GuardarTextoExportable.android.kt"
-Cohesion: 0.23
-Nodes (4): GuardadoTextoViewModel, rememberGuardarTextoExportable(), GuardarTextoExportable, TextoExportable
+### Community 114 - "SquareOneCore.cpp"
+Cohesion: 0.09
+Nodes (35): acortar(), agregar(), aplicar(), Atajo, fin, inicio, reemplazo, Azar (+27 more)
 
-### Community 115 - "TerminalEstadisticasScreen"
-Cohesion: 0.42
-Nodes (7): AutoFitTerminalValue(), GraficoProgresoTerminal(), TerminalEstadisticasScreen(), TerminalHeroCell(), TerminalMatrixGrid(), TerminalMiniCell(), TerminalPaneHeader()
+### Community 115 - "na"
+Cohesion: 0.47
+Nodes (6): BQ(), la(), mA(), na(), sl(), TC()
 
-### Community 116 - "Bundled Functions D2 and gt"
-Cohesion: 0.25
-Nodes (9): At(), c2(), D2(), gt(), L2(), M2(), t2(), w2() (+1 more)
+### Community 116 - "NativeScramblersTest"
+Cohesion: 0.19
+Nodes (3): GeneradorPyraminx, NativeScramblersTest, Random
 
 ### Community 117 - "Graphics Loading and Color"
 Cohesion: 0.20
 Nodes (12): convertSRGBToLinear(), copySRGBToLinear(), fn(), getDataURL(), d(), Jd(), load(), c() (+4 more)
 
-### Community 118 - "PenalizacionTiempo"
-Cohesion: 0.24
-Nodes (6): PenalizacionTiempo, DNF, MAS_DOS, NINGUNA, nombrePenalizacion(), FormatoCronometroTest
+### Community 118 - "TamanoScramble"
+Cohesion: 0.29
+Nodes (6): TamanoScramble, GRANDE, MEDIANO, PEQUENO, nombreFuente(), nombreTamano()
 
 ### Community 119 - "Bundled Functions u3"
 Cohesion: 0.33
 Nodes (9): u3(), c(), d(), f(), g(), h(), p(), u() (+1 more)
 
-### Community 120 - "TicketCronometro"
+### Community 120 - "AppTab"
 Cohesion: 0.33
-Nodes (6): CuponAccionHeader(), DivisorPunteadoCupon(), DivisorVerticalBoleto(), SlotBoletoCronometro(), TicketCronometro(), TiraRifaRecientesTicket()
-
-### Community 121 - "ColorListoAjuste"
-Cohesion: 0.20
-Nodes (6): ColorListoAjuste, AMARILLO, AZUL, MORADO, NARANJA, VERDE
-
-### Community 122 - "Puzzle Sticker Masks"
-Cohesion: 0.22
-Nodes (6): ed(), fs(), hx(), stickeringMask(), vE(), y()
+Nodes (6): AppTab, AJUSTES, CRONOMETRO, ESTADISTICAS, SESIONES, TIEMPOS
 
 ### Community 123 - "Bundled Functions Uy"
 Cohesion: 0.24
 Nodes (6): Uy(), a(), l(), o(), zy(), e()
 
-### Community 124 - "RubikViewModel"
-Cohesion: 0.08
-Nodes (5): TemaRetro, CLARO, OSCURO, SISTEMA, RubikViewModel
+### Community 124 - "TemaRetro"
+Cohesion: 0.11
+Nodes (10): ColorListoAjuste, AMARILLO, AZUL, MORADO, NARANJA, VERDE, TemaRetro, CLARO (+2 more)
 
 ### Community 125 - "TemaApp.kt"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (8): BloqueTema, PROGRESO, PROMEDIOS, RECORDS, RESUMEN, contrasteWcag(), EstiloBloqueTema, estiloCronometro()
 
 ### Community 126 - "Theme Preview Types"
 Cohesion: 0.20
 Nodes (10): TipoDisenoPreview, ARCADE, CLASICO, DIARIO, HORIZONTE, PLANO, PLUMON, RETRO (+2 more)
 
-### Community 127 - "ImportarTiemposContent"
-Cohesion: 0.29
-Nodes (6): FilaFuenteRetro(), FilaResumenImportacion(), formatoEntero(), ImportarTiemposContent(), ImportarTiemposNormalPreview(), ImportarTiemposSheet()
+### Community 127 - "Reductor"
+Cohesion: 0.13
+Nodes (14): Camino, Atajo, ajuste, camino, cierre, fin, inicio, Reductor (+6 more)
 
-### Community 128 - "DiarioCronometro"
-Cohesion: 0.33
-Nodes (5): DiarioCeldaResumen(), DiarioCronometro(), DiarioOrnamentoPrensa(), FolioMetricasDiario(), RecientesDiarioCinta()
+### Community 128 - "Qy"
+Cohesion: 0.60
+Nodes (4): Qy(), E(), I(), M()
 
-### Community 129 - "HorizonteCronometro"
-Cohesion: 0.33
-Nodes (5): BotonHorizonte(), FilaMetricasHorizonte(), HorizonteCronometro(), RecientesHorizonte(), SeparadorVerticalHorizonte()
-
-### Community 130 - "MetricaItem"
-Cohesion: 0.19
-Nodes (15): MetricaItem, CuadranteMetricaPlano(), GraficoProgresoPlano(), PlanoEstadisticasScreen(), PlanoGridRecords(), PlanoResumenCuadrantes(), PlanoTablaPromedios(), GraficoProgresoTicket() (+7 more)
+### Community 130 - "EstadisticasScreen"
+Cohesion: 0.13
+Nodes (21): AutoFitRetroMetricValue(), DetallePromedioState, EncabezadoHorizonteEstadistico(), EstadisticasBodyNormal(), EstadisticasBodyRetro(), EstadisticasNormalPreview(), EstadisticasScreen(), ExtremoPromedioBadge() (+13 more)
 
 ### Community 131 - "Bundled Functions Hy"
 Cohesion: 0.22
@@ -726,17 +724,17 @@ Nodes (5): ky(), g(), I(), m(), y()
 Cohesion: 0.39
 Nodes (5): MiniaturaTema(), TarjetaTema(), TemaSelectorContent(), TemaSelectorNormalEnglishPreview(), TemaSelectorSheet()
 
-### Community 134 - "Ki"
-Cohesion: 0.17
-Nodes (11): deserialize(), dn(), Fn(), IC(), Ji(), Jo(), Ki(), serialize() (+3 more)
+### Community 134 - "SalasViewModel.kt"
+Cohesion: 0.15
+Nodes (11): ResultadoRecienteSala, ConexionSala, CONECTADA, CONECTANDO, DESCONECTADA, RECONECTANDO, DetalleJugadorSala, FirmaRecientesSala (+3 more)
 
 ### Community 135 - "Puzzle Move Simulation"
 Cohesion: 0.32
 Nodes (5): applyScramble(), applyToken(), CubeColorIndex, rotateFaceCCW(), rotateFaceCW()
 
-### Community 136 - "oI"
-Cohesion: 0.33
-Nodes (10): appendDefinition(), getMoveFromBits(), identity(), isIdentity(), multiplyByScalar(), oI(), sI(), toKPatternOrbitData() (+2 more)
+### Community 136 - "GeneradorSquareOne.kt"
+Cohesion: 0.18
+Nodes (3): Generador4x4, GeneradorSquareOne, ScrambleGenerator
 
 ### Community 137 - "Camera Projection Settings"
 Cohesion: 0.29
@@ -746,6 +744,10 @@ Nodes (7): clearViewOffset(), getFilmHeight(), getFilmWidth(), getFocalLength(),
 Cohesion: 0.33
 Nodes (3): ry(), c(), h()
 
+### Community 139 - "formatoPromedio"
+Cohesion: 0.23
+Nodes (7): formatoPromedio(), calcularPromediosSala(), DatoSala(), DetalleSala(), formatoSala(), TarjetaJugadorSala(), PromediosSalaTest
+
 ### Community 140 - "Mozilla Public License"
 Cohesion: 0.29
 Nodes (7): Mozilla Foundation license stewardship, Mozilla Public License 2.0, MPL-covered software and modifications, MPL executable-form distribution, MPL larger work distribution, MPL notice preservation, MPL source-form distribution
@@ -754,9 +756,9 @@ Nodes (7): Mozilla Foundation license stewardship, Mozilla Public License 2.0, M
 Cohesion: 0.29
 Nodes (7): Independent competition persistence, Internal JSON storage and migration, Private SharedPreferences for small settings, Competition inspection warnings at 8 and 12 seconds, Independent competition history, Local app data, Practice competition simulator
 
-### Community 142 - "Bundled Functions Gy"
-Cohesion: 0.33
-Nodes (5): Gy(), a(), h_(), p_(), u_()
+### Community 142 - "TicketCronometro"
+Cohesion: 0.16
+Nodes (9): CuponAccionHeader(), DivisorPunteadoCupon(), DivisorVerticalBoleto(), SlotBoletoCronometro(), TicketCronometro(), TiraRifaRecientesTicket(), EtiquetaRecordCronometro(), TimerArea() (+1 more)
 
 ### Community 143 - "Algorithm Playback Controls"
 Cohesion: 0.40
@@ -766,21 +768,17 @@ Nodes (6): jumpToEnd(), jumpToStart(), onPlayingProp(), pause(), play(), playPau
 Cohesion: 0.40
 Nodes (3): N2(), l(), o()
 
-### Community 146 - "Bundled Functions R0"
-Cohesion: 0.47
-Nodes (4): R0(), i(), o(), r()
+### Community 145 - "Ruta"
+Cohesion: 0.14
+Nodes (12): Giro, Giro4, ancho, capa, codigo, eje, firma, Ruta (+4 more)
 
-### Community 147 - "Bundled Functions ty"
-Cohesion: 0.47
-Nodes (5): ty(), a(), c(), f(), o()
+### Community 146 - "DiarioEstadisticasScreen"
+Cohesion: 0.27
+Nodes (7): AutoFitDiarioValue(), DiarioChipLeyenda(), DiarioEstadisticasScreen(), DiarioGridTarjetas(), DiarioTarjetaMetrica(), DiarioTarjetaResumenBand(), GraficoProgresoDiario()
 
 ### Community 148 - "CommonComponents.kt"
-Cohesion: 0.12
-Nodes (18): HistorialCompetenciasScreen(), AdaptiveBottomBar(), AdaptiveCard(), AdaptiveEmptyState(), AdaptiveIconButton(), AdaptiveSectionHeader(), BloqueEstadisticoCard(), BrutalBox() (+10 more)
-
-### Community 149 - "PlumonCronometro"
-Cohesion: 0.33
-Nodes (4): BotonPlumon(), FilaMetricasPlumon(), PlumonCronometro(), RecientesPlumon()
+Cohesion: 0.08
+Nodes (27): BloqueConfiguracion(), HistorialCompetenciasScreen(), AdaptiveActionButton(), AdaptiveBottomBar(), AdaptiveCard(), AdaptiveEmptyState(), AdaptiveIconButton(), AdaptiveSectionHeader() (+19 more)
 
 ### Community 150 - "Graphify Repository Instructions"
 Cohesion: 0.40
@@ -798,17 +796,17 @@ Nodes (4): G2(), i(), n(), r()
 Cohesion: 0.40
 Nodes (5): getAnimationTimelineLeaf(), getAnimLeaf(), moveDuration(), numAnimatedLeaves(), timestampToIndex()
 
-### Community 154 - "Bundled Functions Q2"
-Cohesion: 0.60
-Nodes (4): Q2(), n(), r(), s()
+### Community 154 - "PlanoEstadisticasScreen"
+Cohesion: 0.38
+Nodes (6): CuadranteMetricaPlano(), GraficoProgresoPlano(), PlanoEstadisticasScreen(), PlanoGridRecords(), PlanoResumenCuadrantes(), PlanoTablaPromedios()
 
-### Community 155 - "Bundled Rendering Functions"
-Cohesion: 0.60
-Nodes (4): Qy(), E(), I(), M()
+### Community 155 - "ScrambleWebEngine"
+Cohesion: 0.35
+Nodes (3): ScrambleWebEngine, Bridge, Peticion
 
-### Community 156 - "Room Connection States"
-Cohesion: 0.40
-Nodes (5): ConexionSala, CONECTADA, CONECTANDO, DESCONECTADA, RECONECTANDO
+### Community 156 - "oI"
+Cohesion: 0.33
+Nodes (10): appendDefinition(), getMoveFromBits(), identity(), isIdentity(), multiplyByScalar(), oI(), sI(), toKPatternOrbitData() (+2 more)
 
 ### Community 157 - "Barlow Font License"
 Cohesion: 0.40
@@ -830,6 +828,10 @@ Nodes (3): Nunito, Nunito font license, SIL Open Font License 1.1
 Cohesion: 0.40
 Nodes (3): SIL Open Font License 1.1, Silkscreen, Silkscreen font license
 
+### Community 162 - "Modelo"
+Cohesion: 0.18
+Nodes (10): cubo(), formatear(), Modelo, cantidad, Hash, identidad, mapas, nombres (+2 more)
+
 ### Community 163 - "Engine Bundle License"
 Cohesion: 0.50
 Nodes (4): @cubing/comlink-everywhere, Apache License 2.0, Google LLC copyright notice, Scramble engine bundled license notice
@@ -846,10 +848,6 @@ Nodes (4): _0(), intersectObject(), intersectObjects(), kf()
 Cohesion: 0.67
 Nodes (4): bu(), Cu(), Gc(), uE()
 
-### Community 167 - "AppTab"
-Cohesion: 0.33
-Nodes (6): AppTab, AJUSTES, CRONOMETRO, ESTADISTICAS, SESIONES, TIEMPOS
-
 ### Community 168 - "Launcher Icon Density Variants"
 Cohesion: 0.50
 Nodes (4): HDPI rounded-square Android launcher icon, HDPI circular Android launcher icon, MDPI rounded-square Android launcher icon, MDPI circular Android launcher icon
@@ -857,6 +855,10 @@ Nodes (4): HDPI rounded-square Android launcher icon, HDPI circular Android laun
 ### Community 172 - "Puzzle Repetition Order"
 Cohesion: 0.67
 Nodes (3): Ev(), repetitionOrder(), Tc()
+
+### Community 173 - "A2"
+Cohesion: 0.70
+Nodes (5): A2(), d(), g(), m(), y()
 
 ### Community 174 - "Session Statistics Design"
 Cohesion: 0.67
@@ -866,37 +868,37 @@ Nodes (3): Sessions and progress statistics, Category-based practice sessions, S
 Cohesion: 0.33
 Nodes (6): TemaSala, CLARO, CRONOMETRO, OSCURO, PERSONALIZADO, SISTEMA
 
-### Community 196 - "isIdentical"
+### Community 199 - "Gy"
 Cohesion: 0.33
-Nodes (6): gv(), isIdentical(), isIdentityTransformation(), mv(), pv(), yv()
+Nodes (5): Gy(), a(), h_(), p_(), u_()
 
-### Community 197 - ".cargarRecientes"
-Cohesion: 0.40
-Nodes (4): FirmaRecientesSala, firmaRecientesSala(), RecientesRecuperadosSala, validarPaginaHistorial()
+### Community 200 - "Q2"
+Cohesion: 0.60
+Nodes (4): Q2(), n(), r(), s()
 
-### Community 198 - "xu"
+### Community 201 - "xu"
 Cohesion: 0.70
 Nodes (5): xu(), c(), f(), h(), u()
 
 ## Knowledge Gaps
-- **191 isolated node(s):** `Asegurada`, `Inalcanzable`, `Dnf`, `Marca`, `Pendiente` (+186 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1044 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **273 isolated node(s):** `punto`, `normal`, `cantidad`, `identidad`, `nombres` (+268 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1158 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `constructor()` connect `Twisty Viewer Options` to `Scramble Viewer Bundle`, `Bundled Functions de`, `Puzzle Geometry and Rotation`, `Bundled Functions GA and RE`, `Scene Graph Updates`, `Geometry Bounds and Intersections`, `Camera Projection Settings`, `Derived Reactive Values`, `Algorithm Tree Traversal`, `Viewer Canvas and Input`, `Bundled Functions Jy`, `Graphics Loading and Color`, `Bundled Functions A and wl`, `Puzzle Sticker Masks`, `Algorithm Traversal Helpers`, `Bundled Functions A and Il`, `Puzzle Orbit Headers`, `Render Target Allocation`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `textoApp()` connect `textoApp` to `EstadisticasScreen`, `TicketCronometro.kt`, `TiempoDetalleSheet.kt`, `Theme Picker and Previews`, `SalasViewModel.kt`, `CuentaGoogle.kt`, `Time Import and Export`, `formatoPromedio`, `App.kt`, `TicketCronometro`, `Sesion`, `PlatformBridge.android.kt`, `Rooms API and Rounds`, `DiarioEstadisticasScreen`, `CommonComponents.kt`, `CompetenciaSimulada`, `PlanoEstadisticasScreen`, `RubikViewModel.kt`, `SalasViewModel`, `CompetenciaViewModel`, `RubikUiState`, `ScrambleDiagramaCanvas.kt`, `ScrambleDiagramaCanvas.kt`, `Room View Model Tests`, `ImportarTiemposSheet.kt`, `tiempoCompactoCronometro`, `CuentaViewModel`, `AjustesScreen.kt`, `TimeCuberDomainTest.kt`, `IdiomaAjuste`, `grafica`, `ArcadeEstadisticasScreen`, `TamanoScramble`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Are the 19 inferred relationships involving `constructor()` (e.g. with `js()` and `Ys()`) actually correct?**
   _`constructor()` has 19 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Asegurada`, `Inalcanzable`, `Dnf` to the rest of the system?**
-  _191 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `punto`, `normal`, `cantidad` to the rest of the system?**
+  _273 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Scramble Viewer Bundle` be split into smaller, more focused modules?**
-  _Cohesion score 0.005251502689022461 - nodes in this community are weakly interconnected._
-- **Why does `textoApp()` connect `textoApp` to `DiarioCronometro`, `HorizonteCronometro`, `MetricaItem`, `CrearSesionSheet.kt`, `ListaTiemposScreen.kt`, `Theme Picker and Previews`, `Time Import and Export`, `EstadisticasScreen.kt`, `SalasScreen.kt`, `CuentaGoogle.kt`, `PlatformBridge.android.kt`, `CommonComponents.kt`, `Simulated Competition Rounds`, `PlumonCronometro`, `Timer and Rooms Integration`, `Room Round Timing`, `CompetenciaViewModel`, `RubikUiState`, `Scramble State Diagrams`, `AjustesSalaScreen.kt`, `AjustesScreen.kt`, `Room View Model Tests`, `EstadisticasCronometroNormal`, `Solve History and Averages`, `ExportadorTiempos.kt`, `.cargarRecientes`, `EstadisticasScreen`, `Settings Theme Transitions`, `CuentaAjustes.kt`, `IconoPuzzle`, `Sesion`, `IdiomaAjuste`, `TimerArea`, `TiempoDetalleContent`, `DiarioEstadisticasScreen`, `mejorTiempo`, `MainActivity.kt`, `ArcadeEstadisticasScreen`, `Account State and Actions`, `TerminalEstadisticasScreen`, `PenalizacionTiempo`, `TicketCronometro`, `ImportarTiemposContent`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+  _Cohesion score 0.005260456761611496 - nodes in this community are weakly interconnected._
+- **Why does `Tiempo` connect `ScrambleDiagramaCanvas.kt` to `EstadisticasScreen`, `TicketCronometro.kt`, `TiempoDetalleSheet.kt`, `SalasViewModel.kt`, `formatoPromedio`, `App.kt`, `TicketCronometro`, `Sesion`, `DiarioEstadisticasScreen`, `TimeCuberDomainTest`, `CommonComponents.kt`, `CompetenciaSimulada`, `Domain and Persistence Tests`, `PenalizacionTiempo`, `PlanoEstadisticasScreen`, `RubikViewModel.kt`, `TimerState`, `SalasViewModel`, `CompetenciaViewModel`, `Timer and Theme Tests`, `RubikUiState`, `.medir`, `FuenteTimerAjuste`, `tiempoCompactoCronometro`, `AjustesScreen.kt`, `Plumón Share Cards`, `.caja`, `TarjetaDiario`, `Classic Share Cards`, `TimeCuberDomainTest.kt`, `Retro Share Cards`, `Arcade Share Cards`, `grafica`, `LienzoTarjeta`, `ArcadeEstadisticasScreen`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Are the 28 inferred relationships involving `SalasViewModel` (e.g. with `.abrirEstadisticasDuranteElSolveNoReiniciaLaMedicion()` and `.anfitrionConfiguraInspeccionDeLaSiguienteRondaSinCambiarLaActual()`) actually correct?**
   _`SalasViewModel` has 28 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Scramble Search Worker` be split into smaller, more focused modules?**
-  _Cohesion score 0.01568627450980392 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.015526280414034144 - nodes in this community are weakly interconnected._

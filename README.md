@@ -48,9 +48,29 @@ Capturas de CuvoTimer para Android con datos ficticios.
 
 La aplicación usa Kotlin, Jetpack Compose, Material 3, corrutinas y serialización JSON. El módulo `androidApp/` contiene la interfaz, la lógica, la persistencia, los recursos y las pruebas.
 
+El generador nativo de 3×3 y 3×3 OH usa las mismas tablas de búsqueda
+`CUVO333` v1 que CuvoTimer para iOS. Si se regeneran desde el prototipo Python
+de CuvoTimer con `ScrambleEngineBuild/build-3x3-tables.py` en el repositorio iOS,
+copia el mismo `tablas-3x3.bin` a `androidApp/src/main/assets/native-scrambles/`.
+5×5 y Megaminx también usan tablas de pegatinas compartidas con iOS.
+El equivalente `build-5x5-megaminx-tables.py` genera `tablas-5x5-megaminx.bin`,
+que se copia al mismo directorio de recursos. Para 6×6 y 7×7, usa el
+`build-6x6-7x7-tables.py` de iOS y copia `tablas-6x6-7x7.bin` a ese directorio.
+Para Pyraminx v1, `build-pyraminx-tables.py` genera `tablas-pyraminx.bin`
+en iOS. Copia ese mismo recurso a `androidApp/src/main/assets/native-scrambles/`.
+Square-1 v3 comparte `tablas-square1.bin` y `SquareOneCore.{cpp,h}` con iOS.
+El script `ScrambleEngineBuild/build-square1-tables.py` del repositorio iOS
+genera el recurso. El puente JNI y las fuentes C++ están en `androidApp/src/main/cpp/`.
+3×3 BLD y 5×5 BLD reutilizan las tablas de sus eventos base y comparten
+`MezclasCiegasCore.{cpp,h}` con iOS para la orientación y la reducción de giros.
+4×4 v3 y 4×4 BLD v2 usan ese mismo núcleo y calculan sus tablas de giros al
+inicializar el modelo compartido.
+El visor de diagramas se carga por separado.
+
 ## Compilación y pruebas
 
 Se requiere Android SDK con plataforma 37.1 (API 37, nivel menor 1) y JDK 21 para Gradle. El wrapper configura la versión de Gradle y el proyecto compila a JVM 11. Configura el SDK en Android Studio o mediante `ANDROID_HOME`. La aplicación admite Android 7.0 (API 24) y posteriores.
+Para el motor nativo de Square-1, Gradle usa Android NDK 28.2.13676358 y CMake 3.22.1.
 
 Ejecuta estos comandos desde la raíz del repositorio.
 

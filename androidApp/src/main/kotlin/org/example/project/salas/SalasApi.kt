@@ -191,12 +191,12 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi {
     }
 
     override suspend fun iniciarRonda(codigo: String, anfitrion: String, categoria: String, scramble: String): RondaSala =
-        postRonda(codigo, "round", "X-Cuvo-Host-Token", anfitrion, json.encodeToString(CrearRondaSolicitud(scramble, categoria)))
+        postRonda(codigo, "round", "X-Cuvo-Host-Token", anfitrion, json.encodeToString(CrearRondaSolicitud(scramble.replace('\n', ' '), categoria)))
 
     override suspend fun siguienteRonda(codigo: String, anfitrion: String, categoria: String, scramble: String,
         inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala =
         postRonda(codigo, "round", "X-Cuvo-Host-Token", anfitrion,
-            json.encodeToString(CrearRondaSolicitud(scramble, categoria, inspeccion, rondaAnterior, forzar)))
+            json.encodeToString(CrearRondaSolicitud(scramble.replace('\n', ' '), categoria, inspeccion, rondaAnterior, forzar)))
 
     override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String): RondaSala =
         postRonda(codigo, "round/status", "X-Cuvo-Player-Token", jugador, json.encodeToString(EstadoRondaSolicitud(rondaId, estado)))

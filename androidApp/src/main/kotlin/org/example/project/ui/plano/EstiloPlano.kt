@@ -446,10 +446,15 @@ internal fun PlanoBotonHerramienta(
 }
 
 internal fun colorearScramblePlano(scramble: String, tema: TemaVisual): AnnotatedString {
-    val tokens = scramble.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return buildAnnotatedString {
-        tokens.forEachIndexed { idx, token ->
-            if (idx > 0) append(" ")
+        var finAnterior = 0
+        Regex("\\S+").findAll(scramble).forEachIndexed { idx, coincidencia ->
+            if (idx > 0) {
+                val separador = scramble.substring(finAnterior, coincidencia.range.first)
+                append(if ('\n' in separador) '\n' else ' ')
+            }
+            finAnterior = coincidencia.range.last + 1
+            val token = coincidencia.value
             val c = when (token.firstOrNull()?.uppercaseChar()) {
                 'U', 'D' -> tema.planoAmarillo
                 'R', 'L' -> tema.planoCian

@@ -1,0 +1,1034 @@
+{
+  ".codex/hooks.json": {
+    "mtime": 1797312916.1076937,
+    "seen": 1797313135.958156,
+    "ast_hash": "005ac71c84af2cae38e255e2b9de2411",
+    "semantic_hash": "005ac71c84af2cae38e255e2b9de2411"
+  },
+  "androidApp/build.gradle.kts": {
+    "mtime": 1797462138.3868284,
+    "seen": 1797462270.136599,
+    "ast_hash": "cff9925b915dc938e710f8d7d2bdb2bb",
+    "semantic_hash": ""
+  },
+  "androidApp/scramble-engine/index.js": {
+    "mtime": 1797288021.5944355,
+    "seen": 1797313135.9581609,
+    "ast_hash": "c8529039cc5a2f34b283aca59bc95514",
+    "semantic_hash": "c8529039cc5a2f34b283aca59bc95514"
+  },
+  "androidApp/scramble-engine/package.json": {
+    "mtime": 1797288021.5949428,
+    "seen": 1797313135.9581618,
+    "ast_hash": "72e9be086139fb5c0c0c90246eb0bf74",
+    "semantic_hash": "72e9be086139fb5c0c0c90246eb0bf74"
+  },
+  "androidApp/scramble-engine/smoke.cjs": {
+    "mtime": 1797288021.5958295,
+    "seen": 1797313135.958163,
+    "ast_hash": "ad5b377f48da93b7bbcd6b205afe0923",
+    "semantic_hash": "ad5b377f48da93b7bbcd6b205afe0923"
+  },
+  "androidApp/scramble-engine/viewer.js": {
+    "mtime": 1797072170.4137115,
+    "seen": 1797313135.958163,
+    "ast_hash": "0df494b80a493eb7abf66cd117d8d841",
+    "semantic_hash": "0df494b80a493eb7abf66cd117d8d841"
+  },
+  "androidApp/src/main/assets/scramble-engine/engine.js": {
+    "mtime": 1797288021.5978405,
+    "seen": 1797313135.958164,
+    "ast_hash": "e09c829309a8fba548e98d0e2e851898",
+    "semantic_hash": "e09c829309a8fba548e98d0e2e851898"
+  },
+  "androidApp/src/main/assets/scramble-engine/search-worker-entry.js": {
+    "mtime": 1797288021.598993,
+    "seen": 1797313135.958165,
+    "ast_hash": "2b71e2615de9dad92510d39a8202ccd0",
+    "semantic_hash": "2b71e2615de9dad92510d39a8202ccd0"
+  },
+  "androidApp/src/main/assets/scramble-viewer/viewer.js": {
+    "mtime": 1797072170.819729,
+    "seen": 1797313135.958165,
+    "ast_hash": "67da4445223b1bcc89473dee1950c053",
+    "semantic_hash": "67da4445223b1bcc89473dee1950c053"
+  },
+  "androidApp/src/main/kotlin/org/example/project/App.kt": {
+    "mtime": 1797428848.6476307,
+    "seen": 1797428868.179776,
+    "ast_hash": "6c9fa0d503590598c254a4516b1e2408",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/MainActivity.kt": {
+    "mtime": 1796966621.4951837,
+    "seen": 1797313135.9581661,
+    "ast_hash": "ed1cdc4487902598b5201737c2a9579d",
+    "semantic_hash": "ed1cdc4487902598b5201737c2a9579d"
+  },
+  "androidApp/src/main/kotlin/org/example/project/cuenta/CuentaApi.kt": {
+    "mtime": 1796856386.862203,
+    "seen": 1797313135.958167,
+    "ast_hash": "781e8cc06f8bf8c6395e3ade5c1d233b",
+    "semantic_hash": "781e8cc06f8bf8c6395e3ade5c1d233b"
+  },
+  "androidApp/src/main/kotlin/org/example/project/cuenta/CuentaGoogle.kt": {
+    "mtime": 1796967065.548206,
+    "seen": 1797313135.958168,
+    "ast_hash": "33715617aca5495a3f76baa24145b281",
+    "semantic_hash": "33715617aca5495a3f76baa24145b281"
+  },
+  "androidApp/src/main/kotlin/org/example/project/cuenta/CuentaSessionStore.kt": {
+    "mtime": 1796856386.8624184,
+    "seen": 1797313135.958168,
+    "ast_hash": "2e0784f1e99583c36ad2129113937da1",
+    "semantic_hash": "2e0784f1e99583c36ad2129113937da1"
+  },
+  "androidApp/src/main/kotlin/org/example/project/cuenta/CuentaViewModel.kt": {
+    "mtime": 1796966716.93961,
+    "seen": 1797313135.958169,
+    "ast_hash": "5fb349f4c76b7a27499793b699a0bbd7",
+    "semantic_hash": "5fb349f4c76b7a27499793b699a0bbd7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/EstadisticasCalculator.kt": {
+    "mtime": 1796962041.5114655,
+    "seen": 1797313135.958169,
+    "ast_hash": "03265160d273f3b22359b762a65a4cc1",
+    "semantic_hash": "03265160d273f3b22359b762a65a4cc1"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/FormatoTiempos.kt": {
+    "mtime": 1797429411.4934661,
+    "seen": 1797429429.0584042,
+    "ast_hash": "5ef1eae616d613d4d3bbf07832903948",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/FtoState.kt": {
+    "mtime": 1797033979.5441685,
+    "seen": 1797313135.9581702,
+    "ast_hash": "42d70a4e82123fa970cfdddc8dce3597",
+    "semantic_hash": "42d70a4e82123fa970cfdddc8dce3597"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/NativeScramblers.kt": {
+    "mtime": 1797288021.6031835,
+    "seen": 1797313135.958171,
+    "ast_hash": "5b519c76ff214b1cfe117771d34049b9",
+    "semantic_hash": "5b519c76ff214b1cfe117771d34049b9"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/PuzzleSimulator.kt": {
+    "mtime": 1797034207.3928459,
+    "seen": 1797313135.958171,
+    "ast_hash": "0dcbf1ec0c14ac542661c3773b48956e",
+    "semantic_hash": "0dcbf1ec0c14ac542661c3773b48956e"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/ScrambleGenerator.kt": {
+    "mtime": 1797467830.061954,
+    "seen": 1797467927.8488529,
+    "ast_hash": "cdd3ca214795e12f22166912b33abca4",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/ScrambleService.kt": {
+    "mtime": 1797288021.6037169,
+    "seen": 1797313135.9581718,
+    "ast_hash": "1a212755a072d3153e7ec873c8c4c82e",
+    "semantic_hash": "1a212755a072d3153e7ec873c8c4c82e"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/ScrambleWebEngine.kt": {
+    "mtime": 1797288021.6083224,
+    "seen": 1797313135.958173,
+    "ast_hash": "97637cd66fa2258e6b2414228e9849b8",
+    "semantic_hash": "97637cd66fa2258e6b2414228e9849b8"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/exportacion/ExportadorTextoPromedio.kt": {
+    "mtime": 1796962454.3301692,
+    "seen": 1797313135.958174,
+    "ast_hash": "9e353cb5e9a97da05d400701fb145129",
+    "semantic_hash": "9e353cb5e9a97da05d400701fb145129"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/exportacion/ExportadorTiempos.kt": {
+    "mtime": 1796966780.4841921,
+    "seen": 1797313135.958174,
+    "ast_hash": "0d73547bba72919ebc4026c873f853c7",
+    "semantic_hash": "0d73547bba72919ebc4026c873f853c7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/importacion/ImportacionTiempos.kt": {
+    "mtime": 1796856386.863641,
+    "seen": 1797313135.958175,
+    "ast_hash": "7839650ec0c04ccce779f9e5c69709ee",
+    "semantic_hash": "7839650ec0c04ccce779f9e5c69709ee"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/importacion/ImportadorCSTimer.kt": {
+    "mtime": 1796966911.5185401,
+    "seen": 1797313135.958175,
+    "ast_hash": "984fc6b0568f1097ab78be37bf66b735",
+    "semantic_hash": "984fc6b0568f1097ab78be37bf66b735"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/importacion/ImportadorTwistyTimer.kt": {
+    "mtime": 1797288021.609161,
+    "seen": 1797313135.958176,
+    "ast_hash": "ab0caa38d53f59ab7df73ccb653e4173",
+    "semantic_hash": "ab0caa38d53f59ab7df73ccb653e4173"
+  },
+  "androidApp/src/main/kotlin/org/example/project/model/AjustesModelo.kt": {
+    "mtime": 1797310089.7910974,
+    "seen": 1797313135.958176,
+    "ast_hash": "e70d668e67d11deb0a58db6cc0e5efa3",
+    "semantic_hash": "e70d668e67d11deb0a58db6cc0e5efa3"
+  },
+  "androidApp/src/main/kotlin/org/example/project/model/ModeloCompetencia.kt": {
+    "mtime": 1796856386.8642378,
+    "seen": 1797313135.958177,
+    "ast_hash": "74a5906c26abf55f2fe427cf9aa40ca9",
+    "semantic_hash": "74a5906c26abf55f2fe427cf9aa40ca9"
+  },
+  "androidApp/src/main/kotlin/org/example/project/model/ModeloTiempos.kt": {
+    "mtime": 1797034271.3496046,
+    "seen": 1797313135.958177,
+    "ast_hash": "628fa91e8d1a17cf1e83dcf3ce2628ca",
+    "semantic_hash": "628fa91e8d1a17cf1e83dcf3ce2628ca"
+  },
+  "androidApp/src/main/kotlin/org/example/project/platform/GuardarTextoExportable.android.kt": {
+    "mtime": 1796856386.8645499,
+    "seen": 1797313135.958178,
+    "ast_hash": "897b5555a445cae6a17411f17214ef13",
+    "semantic_hash": "897b5555a445cae6a17411f17214ef13"
+  },
+  "androidApp/src/main/kotlin/org/example/project/platform/IdiomaApp.kt": {
+    "mtime": 1797066667.9921467,
+    "seen": 1797313135.958178,
+    "ast_hash": "6db7db106e8dfb23e8a75d4ff5d6cc54",
+    "semantic_hash": "6db7db106e8dfb23e8a75d4ff5d6cc54"
+  },
+  "androidApp/src/main/kotlin/org/example/project/platform/PlatformBridge.android.kt": {
+    "mtime": 1797398938.5327148,
+    "seen": 1797398958.41204,
+    "ast_hash": "50dc5d718716a6406891b2025a1691cc",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/platform/PlatformBridge.kt": {
+    "mtime": 1797288021.6104422,
+    "seen": 1797313135.958179,
+    "ast_hash": "6120035670945d1896621ca647c2430b",
+    "semantic_hash": "6120035670945d1896621ca647c2430b"
+  },
+  "androidApp/src/main/kotlin/org/example/project/platform/TextoExportable.kt": {
+    "mtime": 1796856386.864876,
+    "seen": 1797313135.9581802,
+    "ast_hash": "bc8e958e9316cf79bc8b6ac8ff9da554",
+    "semantic_hash": "bc8e958e9316cf79bc8b6ac8ff9da554"
+  },
+  "androidApp/src/main/kotlin/org/example/project/salas/PromediosSala.kt": {
+    "mtime": 1796856386.8650439,
+    "seen": 1797313135.9581802,
+    "ast_hash": "f821d0c62c09002bb95091900f8efece",
+    "semantic_hash": "f821d0c62c09002bb95091900f8efece"
+  },
+  "androidApp/src/main/kotlin/org/example/project/salas/SalasApi.kt": {
+    "mtime": 1797443964.4982605,
+    "seen": 1797444103.747253,
+    "ast_hash": "0617905de22102931cb9252a07183a6f",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/salas/SalasViewModel.kt": {
+    "mtime": 1797443964.5003655,
+    "seen": 1797444103.747253,
+    "ast_hash": "c2b1b1bf24b66fe12224b1a064f67949",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/theme/TemaApp.kt": {
+    "mtime": 1797310089.7915351,
+    "seen": 1797313135.9581819,
+    "ast_hash": "24b230247a48362da9361f69fcfd9047",
+    "semantic_hash": "24b230247a48362da9361f69fcfd9047"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/AjustesScreen.kt": {
+    "mtime": 1797428848.6469853,
+    "seen": 1797428868.179803,
+    "ast_hash": "5781e1f74224d00555be4c4bce92d32c",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/CuentaAjustes.kt": {
+    "mtime": 1797310089.7919497,
+    "seen": 1797313135.9581828,
+    "ast_hash": "2d6a49614e16df484c233fceb39e42f6",
+    "semantic_hash": "2d6a49614e16df484c233fceb39e42f6"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/ExportarTiemposSheet.kt": {
+    "mtime": 1797310089.7925034,
+    "seen": 1797313135.958184,
+    "ast_hash": "0ee64974fa408b93ae6b5804ca747c38",
+    "semantic_hash": "0ee64974fa408b93ae6b5804ca747c38"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/FuenteSelectorDialog.kt": {
+    "mtime": 1797310089.792802,
+    "seen": 1797313135.958184,
+    "ast_hash": "c916d1f7670fd8d2202995ba3ac09688",
+    "semantic_hash": "c916d1f7670fd8d2202995ba3ac09688"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/IdiomaLicenciasScreens.kt": {
+    "mtime": 1797310089.7929308,
+    "seen": 1797313135.958185,
+    "ast_hash": "fd9d63e16a81fba9268afd42773c322c",
+    "semantic_hash": "fd9d63e16a81fba9268afd42773c322c"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/ImportarTiemposSheet.kt": {
+    "mtime": 1797310089.793075,
+    "seen": 1797313135.958185,
+    "ast_hash": "1fb249211c49bcbeb328626b3595e3ef",
+    "semantic_hash": "1fb249211c49bcbeb328626b3595e3ef"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/NombresTema.kt": {
+    "mtime": 1796982256.3119373,
+    "seen": 1797313135.958186,
+    "ast_hash": "d83d35a25411575f271eaf532041e075",
+    "semantic_hash": "d83d35a25411575f271eaf532041e075"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ajustes/TemaSelectorSheet.kt": {
+    "mtime": 1797310089.7931938,
+    "seen": 1797313135.958186,
+    "ast_hash": "dc24e13443ccc1640839122f77f9e3b3",
+    "semantic_hash": "dc24e13443ccc1640839122f77f9e3b3"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/arcade/EstiloArcade.kt": {
+    "mtime": 1797288021.6157355,
+    "seen": 1797313135.958187,
+    "ast_hash": "7892d668133a7d1665db89f6a87894e7",
+    "semantic_hash": "7892d668133a7d1665db89f6a87894e7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/CompartirResultados.kt": {
+    "mtime": 1797310089.7958663,
+    "seen": 1797313135.958187,
+    "ast_hash": "16d8fb6200e88589bdc4d6ed6c014b63",
+    "semantic_hash": "16d8fb6200e88589bdc4d6ed6c014b63"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/LienzoTarjeta.kt": {
+    "mtime": 1797059948.8946042,
+    "seen": 1797313135.958188,
+    "ast_hash": "7d6cf814138e8d7e4a29890120d4d8e7",
+    "semantic_hash": "7d6cf814138e8d7e4a29890120d4d8e7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaArcade.kt": {
+    "mtime": 1797288021.6161659,
+    "seen": 1797313135.958189,
+    "ast_hash": "85ae0616157213427afe21d5e20c4ef4",
+    "semantic_hash": "85ae0616157213427afe21d5e20c4ef4"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaClasica.kt": {
+    "mtime": 1797062458.1197808,
+    "seen": 1797313135.958189,
+    "ast_hash": "7b5fa291b3fdac8a5fb79737071dfd53",
+    "semantic_hash": "7b5fa291b3fdac8a5fb79737071dfd53"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaDiario.kt": {
+    "mtime": 1797288021.6162906,
+    "seen": 1797313135.95819,
+    "ast_hash": "dca5664a4a8f28a7eb3efe6acd0e0537",
+    "semantic_hash": "dca5664a4a8f28a7eb3efe6acd0e0537"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaHorizonte.kt": {
+    "mtime": 1797059948.89556,
+    "seen": 1797313135.95819,
+    "ast_hash": "24cfe6490748ee3278fb77490dfdd92d",
+    "semantic_hash": "24cfe6490748ee3278fb77490dfdd92d"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaPlano.kt": {
+    "mtime": 1797310089.7959616,
+    "seen": 1797313135.9581912,
+    "ast_hash": "a3afd43a6f9afae3174a0b713cea9b38",
+    "semantic_hash": "a3afd43a6f9afae3174a0b713cea9b38"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaPlumon.kt": {
+    "mtime": 1797059186.9786313,
+    "seen": 1797313135.9581912,
+    "ast_hash": "7590c79638a5579d6fc6971783060b07",
+    "semantic_hash": "7590c79638a5579d6fc6971783060b07"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaRetro.kt": {
+    "mtime": 1797062458.120885,
+    "seen": 1797313135.958192,
+    "ast_hash": "3f465069ea2bedce9ad8e2ba3dde5515",
+    "semantic_hash": "3f465069ea2bedce9ad8e2ba3dde5515"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaTerminal.kt": {
+    "mtime": 1797288021.6163542,
+    "seen": 1797313135.958192,
+    "ast_hash": "c80b327018a8d6a1d3226df0a053a82d",
+    "semantic_hash": "c80b327018a8d6a1d3226df0a053a82d"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/compartir/TarjetaTicket.kt": {
+    "mtime": 1797310089.7960413,
+    "seen": 1797313135.9581928,
+    "ast_hash": "db760c1f4e12ef61bdb8f4fd687d1942",
+    "semantic_hash": "db760c1f4e12ef61bdb8f4fd687d1942"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/CompetenciaBackHandler.android.kt": {
+    "mtime": 1796966836.407067,
+    "seen": 1797313135.9581928,
+    "ast_hash": "38049e78b6513c1d04a958e9725cc58f",
+    "semantic_hash": "38049e78b6513c1d04a958e9725cc58f"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/CompetenciaScreen.kt": {
+    "mtime": 1797429411.5015423,
+    "seen": 1797429429.058435,
+    "ast_hash": "976fcf791f752c152f50ecfe48c359d9",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/ConfiguracionCompetenciaScreen.kt": {
+    "mtime": 1797310089.798655,
+    "seen": 1797313135.958194,
+    "ast_hash": "7597a524deb6fe1e246f1025e918e119",
+    "semantic_hash": "7597a524deb6fe1e246f1025e918e119"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/DialogosCompetencia.kt": {
+    "mtime": 1797310089.7987785,
+    "seen": 1797313135.958195,
+    "ast_hash": "eaefda3a64f2bf71b7ea5e1856affa8c",
+    "semantic_hash": "eaefda3a64f2bf71b7ea5e1856affa8c"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/HistorialCompetenciasScreen.kt": {
+    "mtime": 1797310089.7992373,
+    "seen": 1797313135.958195,
+    "ast_hash": "1dc993111e269c2de0f9cccac09b9a03",
+    "semantic_hash": "1dc993111e269c2de0f9cccac09b9a03"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/competencia/TextoCompetencia.kt": {
+    "mtime": 1796966836.408845,
+    "seen": 1797313135.958196,
+    "ast_hash": "f7b5be936360c1c8c9c0433825ebb0a9",
+    "semantic_hash": "f7b5be936360c1c8c9c0433825ebb0a9"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/components/CommonComponents.kt": {
+    "mtime": 1797431422.5607114,
+    "seen": 1797431433.595341,
+    "ast_hash": "699221937a909d57644d84ff857d020b",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/components/EncabezadoClasico.kt": {
+    "mtime": 1797119166.0820646,
+    "seen": 1797313135.9581969,
+    "ast_hash": "c76b6b46a06380e6c1df4d06b60dcfe7",
+    "semantic_hash": "c76b6b46a06380e6c1df4d06b60dcfe7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/components/EtiquetasPractica.kt": {
+    "mtime": 1796966823.9487417,
+    "seen": 1797313135.9581969,
+    "ast_hash": "210b7104c421b014c2c28494240e84f3",
+    "semantic_hash": "210b7104c421b014c2c28494240e84f3"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/components/MenuOrden.kt": {
+    "mtime": 1797310089.802083,
+    "seen": 1797313135.958198,
+    "ast_hash": "69337462631497f1db06d29d78a339d7",
+    "semantic_hash": "69337462631497f1db06d29d78a339d7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/components/MotionComponents.kt": {
+    "mtime": 1797310089.8027623,
+    "seen": 1797313135.958198,
+    "ast_hash": "9c6e4d680202d5ee094973ccd1e4d652",
+    "semantic_hash": "9c6e4d680202d5ee094973ccd1e4d652"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/ArcadeCronometro.kt": {
+    "mtime": 1797436124.2651246,
+    "seen": 1797436135.120888,
+    "ast_hash": "bedd7813ab220b114d6c96eb1224f065",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/CronometroScreen.kt": {
+    "mtime": 1797436124.270187,
+    "seen": 1797436135.1208892,
+    "ast_hash": "34e589b1ce85ea20be98db9373c6a3be",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/DiarioCronometro.kt": {
+    "mtime": 1797436124.2679005,
+    "seen": 1797436135.1208901,
+    "ast_hash": "a31e0496fef2cb3ab2bc207872aeb19e",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/EstadisticasCronometro.kt": {
+    "mtime": 1797119166.0831742,
+    "seen": 1797313135.9582012,
+    "ast_hash": "6a80e1f3d3d3fa2a677a11c40abd0d6b",
+    "semantic_hash": "6a80e1f3d3d3fa2a677a11c40abd0d6b"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/HorizonteCronometro.kt": {
+    "mtime": 1797432501.4748797,
+    "seen": 1797432513.724283,
+    "ast_hash": "9fbf0c3164190d8e3917f09543ba9565",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/MezclaDiseno.kt": {
+    "mtime": 1797436124.2629766,
+    "seen": 1797436135.1208918,
+    "ast_hash": "526b6b0d17d17a884d4f88db209dfc9e",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/PlanoCronometro.kt": {
+    "mtime": 1797436124.2663212,
+    "seen": 1797436135.120893,
+    "ast_hash": "60c21ec6b02a1f06cd9e007e8fc36b66",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/PlumonCronometro.kt": {
+    "mtime": 1797430800.1194403,
+    "seen": 1797430808.387433,
+    "ast_hash": "23f6e130eb173908c0d9db149827152f",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/TerminalCronometro.kt": {
+    "mtime": 1797436124.2689455,
+    "seen": 1797436135.120894,
+    "ast_hash": "b3200891730889c9a012fa933a89fa11",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/TicketCronometro.kt": {
+    "mtime": 1797436124.2671719,
+    "seen": 1797436135.120895,
+    "ast_hash": "ee87315b9831191d48bf32e1964a506d",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/cronometro/TimerArea.kt": {
+    "mtime": 1797432532.7930586,
+    "seen": 1797432542.63294,
+    "ast_hash": "fa34bb14dcd9b2de1c03e91d19c795d4",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/diario/EstiloDiario.kt": {
+    "mtime": 1797288021.6267936,
+    "seen": 1797313135.958205,
+    "ast_hash": "bdcfa2c44a1635d0d458086572803a1a",
+    "semantic_hash": "bdcfa2c44a1635d0d458086572803a1a"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/ArcadeEstadisticas.kt": {
+    "mtime": 1797288021.6271043,
+    "seen": 1797313135.958205,
+    "ast_hash": "ab5853d5d640714fd2a96ca779c23b7a",
+    "semantic_hash": "ab5853d5d640714fd2a96ca779c23b7a"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/DiarioEstadisticas.kt": {
+    "mtime": 1797288021.6273403,
+    "seen": 1797313135.958206,
+    "ast_hash": "7f1331883e3a572c2a5242cd35e237bb",
+    "semantic_hash": "7f1331883e3a572c2a5242cd35e237bb"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/EstadisticasScreen.kt": {
+    "mtime": 1797310089.803886,
+    "seen": 1797313135.958207,
+    "ast_hash": "5c509c1286904c9b6142bda836b73707",
+    "semantic_hash": "5c509c1286904c9b6142bda836b73707"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/GraficoProgresoCanvas.kt": {
+    "mtime": 1797066419.369468,
+    "seen": 1797313135.958207,
+    "ast_hash": "92efcd8e1c1d7cbdd77dbe0d307f789b",
+    "semantic_hash": "92efcd8e1c1d7cbdd77dbe0d307f789b"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/GraficoProgresoPlumon.kt": {
+    "mtime": 1797066950.6258564,
+    "seen": 1797313135.958208,
+    "ast_hash": "9121df68b17339f74341e5565a00df6e",
+    "semantic_hash": "9121df68b17339f74341e5565a00df6e"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/PlanoEstadisticas.kt": {
+    "mtime": 1797310089.8040276,
+    "seen": 1797313135.958208,
+    "ast_hash": "52d58cff2b60de25b0ad25c558872841",
+    "semantic_hash": "52d58cff2b60de25b0ad25c558872841"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/TerminalEstadisticas.kt": {
+    "mtime": 1797288021.627659,
+    "seen": 1797313135.958209,
+    "ast_hash": "30ad10bf6376bf56a3db193e3ad2fb0b",
+    "semantic_hash": "30ad10bf6376bf56a3db193e3ad2fb0b"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/estadisticas/TicketEstadisticas.kt": {
+    "mtime": 1797310089.8040876,
+    "seen": 1797313135.958209,
+    "ast_hash": "d916a74041e9ead3361b9cfcab77752c",
+    "semantic_hash": "d916a74041e9ead3361b9cfcab77752c"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/horizonte/FondoHorizonte.kt": {
+    "mtime": 1797027377.0024254,
+    "seen": 1797313135.95821,
+    "ast_hash": "c52b59c39e7d69af9b404c8433dbdfb7",
+    "semantic_hash": "c52b59c39e7d69af9b404c8433dbdfb7"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/icons/AppIcons.kt": {
+    "mtime": 1797091261.3839185,
+    "seen": 1797313135.95821,
+    "ast_hash": "36349467d031f4418c2d4494c8381280",
+    "semantic_hash": "36349467d031f4418c2d4494c8381280"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/icons/IconoPuzzle.kt": {
+    "mtime": 1797056312.4756293,
+    "seen": 1797313135.9582112,
+    "ast_hash": "16804d3de9638f6533bb930e888111fe",
+    "semantic_hash": "16804d3de9638f6533bb930e888111fe"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/icons/ScrambleDiagramaCanvas.kt": {
+    "mtime": 1797072074.3425236,
+    "seen": 1797313135.9582121,
+    "ast_hash": "0b3929ec1cd3f4e7caccbe66c38205a9",
+    "semantic_hash": "0b3929ec1cd3f4e7caccbe66c38205a9"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/icons/VisorScramble.kt": {
+    "mtime": 1797072170.414359,
+    "seen": 1797313135.9582121,
+    "ast_hash": "370c25083a3a27189d10f80656025a2d",
+    "semantic_hash": "370c25083a3a27189d10f80656025a2d"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/plano/EstiloPlano.kt": {
+    "mtime": 1797443964.5053449,
+    "seen": 1797444103.7476091,
+    "ast_hash": "4172e6e08dbfd71902763eef710a88a6",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/plumon/MarcoPlumon.kt": {
+    "mtime": 1797066350.833534,
+    "seen": 1797313135.958213,
+    "ast_hash": "b2dac0b7f360870264b807167f03ff2d",
+    "semantic_hash": "b2dac0b7f360870264b807167f03ff2d"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/salas/AjustesSalaScreen.kt": {
+    "mtime": 1797310089.8043365,
+    "seen": 1797313135.9582138,
+    "ast_hash": "ae51ad6c5c205392b70deecff407c14a",
+    "semantic_hash": "ae51ad6c5c205392b70deecff407c14a"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/salas/EstadisticasSalaScreen.kt": {
+    "mtime": 1797310089.8044815,
+    "seen": 1797313135.9582138,
+    "ast_hash": "fb594342199755d3857a95743d23d26a",
+    "semantic_hash": "fb594342199755d3857a95743d23d26a"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/salas/RondaSalaScreen.kt": {
+    "mtime": 1797429411.4999125,
+    "seen": 1797429429.058462,
+    "ast_hash": "9232ec9a6f6cc6bd7607481cd53294f8",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/salas/SalasScreen.kt": {
+    "mtime": 1797310089.8070161,
+    "seen": 1797313135.958215,
+    "ast_hash": "386e6f0213987e9a11a7da211e464478",
+    "semantic_hash": "386e6f0213987e9a11a7da211e464478"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/sesiones/CrearSesionSheet.kt": {
+    "mtime": 1797310089.8072374,
+    "seen": 1797313135.958216,
+    "ast_hash": "659fc54388b484f0be4324295df9c0a6",
+    "semantic_hash": "659fc54388b484f0be4324295df9c0a6"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/sesiones/SesionesScreen.kt": {
+    "mtime": 1797310089.8073554,
+    "seen": 1797313135.958216,
+    "ast_hash": "7ad013b8efacb7cb89b8f9cc17522da8",
+    "semantic_hash": "7ad013b8efacb7cb89b8f9cc17522da8"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/terminal/EstiloTerminal.kt": {
+    "mtime": 1797443964.5031824,
+    "seen": 1797444103.747616,
+    "ast_hash": "939a45518c3ee6632c10b76d08456df0",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/ticket/EstiloTicket.kt": {
+    "mtime": 1797310089.8074841,
+    "seen": 1797313135.958217,
+    "ast_hash": "aa2ff51228c4392b2c6f21613c0dbd67",
+    "semantic_hash": "aa2ff51228c4392b2c6f21613c0dbd67"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/tiempos/ListaTiemposScreen.kt": {
+    "mtime": 1797310089.8097727,
+    "seen": 1797313135.958218,
+    "ast_hash": "c4b6d6cee3f9e68c8be41a3140fa3951",
+    "semantic_hash": "c4b6d6cee3f9e68c8be41a3140fa3951"
+  },
+  "androidApp/src/main/kotlin/org/example/project/ui/tiempos/TiempoDetalleSheet.kt": {
+    "mtime": 1797310089.8098974,
+    "seen": 1797313135.958218,
+    "ast_hash": "d1c914644a361868a4c4fff374a5af94",
+    "semantic_hash": "d1c914644a361868a4c4fff374a5af94"
+  },
+  "androidApp/src/main/kotlin/org/example/project/viewmodel/CompetenciaViewModel.kt": {
+    "mtime": 1797288021.6363385,
+    "seen": 1797313135.958219,
+    "ast_hash": "2d4a66abfb7c677a843b7afd796a2877",
+    "semantic_hash": "2d4a66abfb7c677a843b7afd796a2877"
+  },
+  "androidApp/src/main/kotlin/org/example/project/viewmodel/RubikViewModel.kt": {
+    "mtime": 1797310089.8100266,
+    "seen": 1797313135.958219,
+    "ast_hash": "be18a16b94d00dea2edfd2d49d8f2d05",
+    "semantic_hash": "be18a16b94d00dea2edfd2d49d8f2d05"
+  },
+  "androidApp/src/test/kotlin/org/example/project/AjustesTemporizadorTest.kt": {
+    "mtime": 1797288021.6462564,
+    "seen": 1797313135.95822,
+    "ast_hash": "bbff82e649205c45d09508ef389243ae",
+    "semantic_hash": "bbff82e649205c45d09508ef389243ae"
+  },
+  "androidApp/src/test/kotlin/org/example/project/CompetenciaPersistenciaTest.kt": {
+    "mtime": 1797288021.646893,
+    "seen": 1797313135.95822,
+    "ast_hash": "8bee85d357c8ffee337ae6c8cca7bde3",
+    "semantic_hash": "8bee85d357c8ffee337ae6c8cca7bde3"
+  },
+  "androidApp/src/test/kotlin/org/example/project/ExportadorTextoPromedioTest.kt": {
+    "mtime": 1796962527.3142135,
+    "seen": 1797313135.958221,
+    "ast_hash": "eea832c9f5440f9313c6313529f7252d",
+    "semantic_hash": "eea832c9f5440f9313c6313529f7252d"
+  },
+  "androidApp/src/test/kotlin/org/example/project/FormatoCronometroTest.kt": {
+    "mtime": 1797429411.5035849,
+    "seen": 1797429429.0584698,
+    "ast_hash": "6129f4b097074523c22bc85a31a61006",
+    "semantic_hash": ""
+  },
+  "androidApp/src/test/kotlin/org/example/project/FtoStateTest.kt": {
+    "mtime": 1797034207.394704,
+    "seen": 1797313135.9582222,
+    "ast_hash": "a6838bca40bd8f873028bdef7fd46f72",
+    "semantic_hash": "a6838bca40bd8f873028bdef7fd46f72"
+  },
+  "androidApp/src/test/kotlin/org/example/project/IdiomaPreferenciaTest.kt": {
+    "mtime": 1796967085.0854623,
+    "seen": 1797313135.958223,
+    "ast_hash": "b5692ee388ba2f644fdc5a5e487ac0f7",
+    "semantic_hash": "b5692ee388ba2f644fdc5a5e487ac0f7"
+  },
+  "androidApp/src/test/kotlin/org/example/project/ImportacionArchivosSinteticosTest.kt": {
+    "mtime": 1796940556.8757126,
+    "seen": 1797313135.958223,
+    "ast_hash": "81bc4c9731cc18958848d08627771352",
+    "semantic_hash": "81bc4c9731cc18958848d08627771352"
+  },
+  "androidApp/src/test/kotlin/org/example/project/ModeloCompetenciaTest.kt": {
+    "mtime": 1796856386.877816,
+    "seen": 1797313135.9582238,
+    "ast_hash": "58e9393350f23ce0f05c32edb7c50b43",
+    "semantic_hash": "58e9393350f23ce0f05c32edb7c50b43"
+  },
+  "androidApp/src/test/kotlin/org/example/project/NativeScramblersTest.kt": {
+    "mtime": 1797461095.383723,
+    "seen": 1797461135.6385028,
+    "ast_hash": "4899eb74ebc0f076d3fe38f16751f1b1",
+    "semantic_hash": ""
+  },
+  "androidApp/src/test/kotlin/org/example/project/PaletasTemaTest.kt": {
+    "mtime": 1797310089.8125348,
+    "seen": 1797313135.958225,
+    "ast_hash": "7f87cff4ea547fe31b86626df1a35e7f",
+    "semantic_hash": "7f87cff4ea547fe31b86626df1a35e7f"
+  },
+  "androidApp/src/test/kotlin/org/example/project/ParidadAndroidTest.kt": {
+    "mtime": 1797288021.647399,
+    "seen": 1797313135.958225,
+    "ast_hash": "6f1d07bc599c196ae3848f79bfe69e41",
+    "semantic_hash": "6f1d07bc599c196ae3848f79bfe69e41"
+  },
+  "androidApp/src/test/kotlin/org/example/project/RubikScrambleFlowTest.kt": {
+    "mtime": 1797288021.648082,
+    "seen": 1797313135.958226,
+    "ast_hash": "4f74df7c385194653e451cb1653c18f2",
+    "semantic_hash": "4f74df7c385194653e451cb1653c18f2"
+  },
+  "androidApp/src/test/kotlin/org/example/project/RubikTestFactory.kt": {
+    "mtime": 1796940556.8620856,
+    "seen": 1797313135.958226,
+    "ast_hash": "4795bb03c659e26c33f6a5a8ee17a60f",
+    "semantic_hash": "4795bb03c659e26c33f6a5a8ee17a60f"
+  },
+  "androidApp/src/test/kotlin/org/example/project/TimeCuberDomainTest.kt": {
+    "mtime": 1797288021.6482148,
+    "seen": 1797313135.958227,
+    "ast_hash": "951c818a94088aaf1ea9afb1ba7e5684",
+    "semantic_hash": "951c818a94088aaf1ea9afb1ba7e5684"
+  },
+  "androidApp/src/test/kotlin/org/example/project/cuenta/CuentaViewModelTest.kt": {
+    "mtime": 1796856386.8782039,
+    "seen": 1797313135.958227,
+    "ast_hash": "fc758bd660186ed264f4cac85d6b8b07",
+    "semantic_hash": "fc758bd660186ed264f4cac85d6b8b07"
+  },
+  "androidApp/src/test/kotlin/org/example/project/salas/PromediosSalaTest.kt": {
+    "mtime": 1796856386.8783379,
+    "seen": 1797313135.9582279,
+    "ast_hash": "b95e468701385abf1f905f905ef8bec4",
+    "semantic_hash": "b95e468701385abf1f905f905ef8bec4"
+  },
+  "androidApp/src/test/kotlin/org/example/project/salas/SalasViewModelTest.kt": {
+    "mtime": 1797398938.5349982,
+    "seen": 1797398958.412141,
+    "ast_hash": "f3d6ecd050264ea05477d58cf5963fe4",
+    "semantic_hash": ""
+  },
+  "build.gradle.kts": {
+    "mtime": 1796856386.8785253,
+    "seen": 1797313135.958229,
+    "ast_hash": "fc9e01433a4abae23af8fa697ce3b4b8",
+    "semantic_hash": "fc9e01433a4abae23af8fa697ce3b4b8"
+  },
+  "gradlew": {
+    "mtime": 1796856386.8833382,
+    "seen": 1797313135.958229,
+    "ast_hash": "a43be8432bac3ffd05b3769aa42fe996",
+    "semantic_hash": "a43be8432bac3ffd05b3769aa42fe996"
+  },
+  "settings.gradle.kts": {
+    "mtime": 1796856386.8836305,
+    "seen": 1797313135.95823,
+    "ast_hash": "ba0742c398de10cdbc2649ed0f838f60",
+    "semantic_hash": "ba0742c398de10cdbc2649ed0f838f60"
+  },
+  "AGENTS.md": {
+    "mtime": 1797312916.1074145,
+    "seen": 1797313135.95823,
+    "ast_hash": "985c2e1d3d6b1b9d10b6521b4361a295",
+    "semantic_hash": "985c2e1d3d6b1b9d10b6521b4361a295"
+  },
+  "README.md": {
+    "mtime": 1797467923.722735,
+    "seen": 1797467927.8489301,
+    "ast_hash": "cee03b862ae0e767ad69e9a56ab84c7a",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/assets/scramble-engine/engine.js.LEGAL.txt": {
+    "mtime": 1797288021.597989,
+    "seen": 1797313135.958231,
+    "ast_hash": "31bd9c3e0a5f6f981d7940e6c1611b02",
+    "semantic_hash": "31bd9c3e0a5f6f981d7940e6c1611b02"
+  },
+  "androidApp/src/main/assets/scramble-engine/index.html": {
+    "mtime": 1797288021.5980916,
+    "seen": 1797313135.9582322,
+    "ast_hash": "a62993457ad67dc55fbcc9849f524f1e",
+    "semantic_hash": "a62993457ad67dc55fbcc9849f524f1e"
+  },
+  "androidApp/src/main/assets/scramble-engine/search-worker-entry.js.LEGAL.txt": {
+    "mtime": 1797288021.5990827,
+    "seen": 1797313135.958233,
+    "ast_hash": "31bd9c3e0a5f6f981d7940e6c1611b02",
+    "semantic_hash": "31bd9c3e0a5f6f981d7940e6c1611b02"
+  },
+  "androidApp/src/main/assets/scramble-viewer/index.html": {
+    "mtime": 1797072074.3418388,
+    "seen": 1797313135.958233,
+    "ast_hash": "cde02587cf3b5c3228c3d6a2cf8f848e",
+    "semantic_hash": "cde02587cf3b5c3228c3d6a2cf8f848e"
+  },
+  "androidApp/src/main/res/raw/barlow_ofl.txt": {
+    "mtime": 1797035841.2723532,
+    "seen": 1797313135.958234,
+    "ast_hash": "46cbde1f44ff31807ec209f1b72acad2",
+    "semantic_hash": "46cbde1f44ff31807ec209f1b72acad2"
+  },
+  "androidApp/src/main/res/raw/cubing_mpl2.txt": {
+    "mtime": 1797288021.6373506,
+    "seen": 1797313135.958234,
+    "ast_hash": "796171bc0aafde9f704ac874976f9361",
+    "semantic_hash": "796171bc0aafde9f704ac874976f9361"
+  },
+  "androidApp/src/main/res/raw/google_sans_ofl.txt": {
+    "mtime": 1796856386.8772275,
+    "seen": 1797313135.9582348,
+    "ast_hash": "e22088344baa13c7bb0340df36d49e2c",
+    "semantic_hash": "e22088344baa13c7bb0340df36d49e2c"
+  },
+  "androidApp/src/main/res/raw/jost_ofl.txt": {
+    "mtime": 1797035841.2728567,
+    "seen": 1797313135.9582348,
+    "ast_hash": "f35c7b79fb15a049b5e024ec8dd02c14",
+    "semantic_hash": "f35c7b79fb15a049b5e024ec8dd02c14"
+  },
+  "androidApp/src/main/res/raw/nunito_ofl.txt": {
+    "mtime": 1797027142.8568554,
+    "seen": 1797313135.958236,
+    "ast_hash": "1be2e7edc99bc4a3d9d56d68c48b5f39",
+    "semantic_hash": "1be2e7edc99bc4a3d9d56d68c48b5f39"
+  },
+  "androidApp/src/main/res/raw/silkscreen_ofl.txt": {
+    "mtime": 1797288021.637833,
+    "seen": 1797313135.958236,
+    "ast_hash": "7cbbc700e264e05ac8cc38b2d7e851f1",
+    "semantic_hash": "7cbbc700e264e05ac8cc38b2d7e851f1"
+  },
+  "informe.md": {
+    "mtime": 1796856386.8835478,
+    "seen": 1797313135.958237,
+    "ast_hash": "3bfbec62e3b10384c8b3ba626376ea75",
+    "semantic_hash": "3bfbec62e3b10384c8b3ba626376ea75"
+  },
+  "androidApp/src/main/res/drawable-nodpi/apple_sign_in_logo.png": {
+    "mtime": 1796856386.8716297,
+    "seen": 1797313135.958237,
+    "ast_hash": "5d2e03281d02fb5b3ffc51b66d84b818",
+    "semantic_hash": "5d2e03281d02fb5b3ffc51b66d84b818"
+  },
+  "androidApp/src/main/res/drawable-nodpi/google_g.png": {
+    "mtime": 1796856386.8718,
+    "seen": 1797313135.958238,
+    "ast_hash": "2bbfebc5c3db0d7a97b8cf8fe25cc8c8",
+    "semantic_hash": "2bbfebc5c3db0d7a97b8cf8fe25cc8c8"
+  },
+  "androidApp/src/main/res/drawable-nodpi/horizonte_textura_pincel.png": {
+    "mtime": 1797000786.747777,
+    "seen": 1797313135.958238,
+    "ast_hash": "f45ad78302ecb05997d5ab5025f20ad8",
+    "semantic_hash": "f45ad78302ecb05997d5ab5025f20ad8"
+  },
+  "androidApp/src/main/res/mipmap-hdpi/ic_launcher.png": {
+    "mtime": 1796856386.8758216,
+    "seen": 1797313135.958239,
+    "ast_hash": "adcaf5b958ee155708e77f23ac6b3cdb",
+    "semantic_hash": "adcaf5b958ee155708e77f23ac6b3cdb"
+  },
+  "androidApp/src/main/res/mipmap-hdpi/ic_launcher_round.png": {
+    "mtime": 1796856386.8759193,
+    "seen": 1797313135.958239,
+    "ast_hash": "698fe3c4ded44129534ed811a4024bbc",
+    "semantic_hash": "698fe3c4ded44129534ed811a4024bbc"
+  },
+  "androidApp/src/main/res/mipmap-mdpi/ic_launcher.png": {
+    "mtime": 1796856386.8761172,
+    "seen": 1797313135.95824,
+    "ast_hash": "472c3ecb86996bed8516b338935a51d0",
+    "semantic_hash": "472c3ecb86996bed8516b338935a51d0"
+  },
+  "androidApp/src/main/res/mipmap-mdpi/ic_launcher_round.png": {
+    "mtime": 1796856386.8762374,
+    "seen": 1797313135.95824,
+    "ast_hash": "f3aac23c5162c50c0a41cdd205a004a8",
+    "semantic_hash": "f3aac23c5162c50c0a41cdd205a004a8"
+  },
+  "androidApp/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+    "mtime": 1796856386.876412,
+    "seen": 1797313135.958241,
+    "ast_hash": "7f108fe7b46884cf7953694e5245d021",
+    "semantic_hash": "7f108fe7b46884cf7953694e5245d021"
+  },
+  "androidApp/src/main/res/mipmap-xhdpi/ic_launcher_round.png": {
+    "mtime": 1796856386.8765113,
+    "seen": 1797313135.958242,
+    "ast_hash": "c6db0296101bf462a82b88ba6d256842",
+    "semantic_hash": "c6db0296101bf462a82b88ba6d256842"
+  },
+  "androidApp/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+    "mtime": 1796856386.8766809,
+    "seen": 1797313135.958242,
+    "ast_hash": "e8e005a4a7425340fd2ff7dab98d99b5",
+    "semantic_hash": "e8e005a4a7425340fd2ff7dab98d99b5"
+  },
+  "androidApp/src/main/res/mipmap-xxhdpi/ic_launcher_round.png": {
+    "mtime": 1796856386.8767824,
+    "seen": 1797313135.9582431,
+    "ast_hash": "9e3000786992bbd78c3f075df7d2d4b3",
+    "semantic_hash": "9e3000786992bbd78c3f075df7d2d4b3"
+  },
+  "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+    "mtime": 1796856386.876934,
+    "seen": 1797313135.9582431,
+    "ast_hash": "1e49d495a78909ab8754ec436bc39147",
+    "semantic_hash": "1e49d495a78909ab8754ec436bc39147"
+  },
+  "androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png": {
+    "mtime": 1796856386.8770733,
+    "seen": 1797313135.958244,
+    "ast_hash": "5800e2a5dbde6ab1c96157767f29ef04",
+    "semantic_hash": "5800e2a5dbde6ab1c96157767f29ef04"
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/Generador3x3.kt": {
+    "mtime": 1797466693.1768346,
+    "seen": 1797466894.29081,
+    "ast_hash": "2fd1907ffc501b78bf15793e058eccca",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/Generadores5x5Megaminx.kt": {
+    "mtime": 1797466693.1782331,
+    "seen": 1797466894.290818,
+    "ast_hash": "9c13c6b7e0406a4a5e598b988e2a93b4",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/EstadoPegatinasScramble.kt": {
+    "mtime": 1797459286.635292,
+    "seen": 1797459366.549897,
+    "ast_hash": "b488965fafb7bbce07d6cdb004230f38",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/Generadores6x6y7x7.kt": {
+    "mtime": 1797459286.653893,
+    "seen": 1797459366.5499032,
+    "ast_hash": "88d30f0a15db8c08553127b31c16ffe8",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/GeneradorPyraminx.kt": {
+    "mtime": 1797461095.382748,
+    "seen": 1797461135.638324,
+    "ast_hash": "aeedd1c9416962eac4ef43f69bb57d98",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/SquareOneCore.cpp": {
+    "mtime": 1797462242.7031221,
+    "seen": 1797462270.136607,
+    "ast_hash": "0c127a60073f6f98b70ee073040e98cd",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/SquareOneCore.h": {
+    "mtime": 1797462109.5884643,
+    "seen": 1797462270.136608,
+    "ast_hash": "b62bf46df7ba64ce0d48d798744cca8d",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/SquareOneJNI.cpp": {
+    "mtime": 1797462138.3871012,
+    "seen": 1797462270.136609,
+    "ast_hash": "7b4a4067bb7d145b9a71a923fb51cc39",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/GeneradorSquareOne.kt": {
+    "mtime": 1797462138.3876112,
+    "seen": 1797462270.136619,
+    "ast_hash": "4b98d64f59d3b00163dcd1d2411ed6c4",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/CMakeLists.txt": {
+    "mtime": 1797466693.1748106,
+    "seen": 1797466894.291049,
+    "ast_hash": "430630ba44df64a59388fff242768fdf",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/MezclasCiegasCore.cpp": {
+    "mtime": 1797467977.1081479,
+    "seen": 1797467981.113222,
+    "ast_hash": "45778496a15250ae1b9b9aa19b0606fc",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/MezclasCiegasCore.h": {
+    "mtime": 1797467830.054872,
+    "seen": 1797467927.848834,
+    "ast_hash": "354e8497de8c333b16c53c5925d6ba9a",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/cpp/MezclasCiegasJNI.cpp": {
+    "mtime": 1797467830.0624676,
+    "seen": 1797467927.848835,
+    "ast_hash": "0716394b87cd35b5ed7ab72394fc44f1",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/GeneradorCiegas.kt": {
+    "mtime": 1797466693.1761825,
+    "seen": 1797466894.290812,
+    "ast_hash": "da92bd0ec0642be868dc355609f7bcd0",
+    "semantic_hash": ""
+  },
+  "androidApp/src/main/kotlin/org/example/project/domain/Generador4x4.kt": {
+    "mtime": 1797467830.061408,
+    "seen": 1797467927.8488462,
+    "ast_hash": "9691b52552989de4c70ef933ef321c84",
+    "semantic_hash": ""
+  },
+  "androidApp/scramble-engine/package-lock.json": {
+    "mtime": 1797288021.5945752,
+    "seen": 1797398958.4121642,
+    "ast_hash": "0428eb7be9834e0bf0d4975d08ef8769",
+    "semantic_hash": ""
+  }
+}

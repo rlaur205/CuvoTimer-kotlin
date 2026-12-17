@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.nextUp
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import org.example.project.domain.Generadores5x5Megaminx
 import org.example.project.domain.ScrambleGenerator
 import org.example.project.model.PenalizacionTiempo
 import org.example.project.model.Tiempo
@@ -630,7 +631,9 @@ internal class SalasViewModel(
 
     private fun aplicarRonda(datos: Conexion, nueva: RondaSala?) {
         if (conexion !== datos || nueva == null) return
-        val normalizada = nueva.copy(jugadores = nueva.jugadores.map { jugador ->
+        val mezcla = if (nueva.categoria == "Megaminx") Generadores5x5Megaminx.filasMegaminx(nueva.scramble)
+            else nueva.scramble
+        val normalizada = nueva.copy(scramble = mezcla, jugadores = nueva.jugadores.map { jugador ->
             if (jugador.estado == "finished" && jugador.solveCount == 0) {
                 jugador.copy(solveCount = 1, averageMilliseconds = jugador.milisegundos,
                     lastMilliseconds = jugador.milisegundos, lastIsDnf = jugador.milisegundos == null)
