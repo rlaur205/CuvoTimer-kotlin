@@ -131,7 +131,7 @@
     <string name="competir_9c4c45092a">No se pudo crear la sala. Inténtalo de nuevo.</string>
     <string name="competir_0b5f4ba414">No se encontró la sala.</string>
     <string name="competir_53af8a9d1b">No se pudo abrir la sala. Inténtalo de nuevo.</string>
-    <string name="competir_1d4d2cc117">Esta versión del servidor todavía no confirma la categoría de la sala.</string>
+    <string name="salas_categoria_provisional">%1$s (por confirmar)</string>
     <string name="competir_7c88bc7a0c">Se perdió la conexión. Puedes volver a intentarlo.</string>
     <string name="competir_d3f9c69218">No se pudo iniciar la ronda. Inténtalo de nuevo.</string>
     <string name="competir_17c93d25c9">El servidor no confirmó la siguiente ronda. Inténtalo de nuevo.</string>
@@ -179,4 +179,13 @@
     <string name="competir_descripcion_salas">Crear o unirse a una sala</string>
     <string name="competir_descripcion_torneo">Competencia individual</string>
     <string name="competir_unirse_a_sala">Unirse a sala</string>
+    <string name="salas_cerrar_un_intento">Cerrar ronda con 1 intento pendiente</string>
+    <string name="salas_cerrar_varios_intentos">Cerrar ronda con %1$d intentos pendientes</string>
+    <string name="salas_cierre_dnf">Los intentos pendientes se registrarán como DNF.</string>
+    <string name="salas_esperar_cierre">Esperar</string>
+    <string name="salas_cerrar_ronda">Cerrar ronda</string>
+    <string name="salas_dnf_inspeccion">Se agotó la inspección</string>
+    <string name="salas_dnf_cierre">Ronda cerrada por el anfitrión</string>
+    <string name="salas_ultimo_ganador">Último ganador</string>
+    <string name="salas_esperando_conexion_inicio">Esperando conexión para empezar</string>
 </resources>

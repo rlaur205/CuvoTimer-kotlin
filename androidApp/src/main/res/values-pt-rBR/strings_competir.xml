@@ -131,7 +131,7 @@
     <string name="competir_9c4c45092a">Não foi possível criar a sala. Tente novamente.</string>
     <string name="competir_0b5f4ba414">O quarto não foi encontrado.</string>
     <string name="competir_53af8a9d1b">A sala não pôde ser aberta. Tente novamente.</string>
-    <string name="competir_1d4d2cc117">Esta versão do servidor ainda não confirma a categoria da sala.</string>
+    <string name="salas_categoria_provisional">%1$s (a confirmar)</string>
     <string name="competir_7c88bc7a0c">A conexão foi perdida. Você pode tentar novamente.</string>
     <string name="competir_d3f9c69218">Não foi possível iniciar a rodada. Tente novamente.</string>
     <string name="competir_17c93d25c9">O servidor não confirmou a próxima rodada. Tente novamente.</string>
@@ -179,4 +179,23 @@
     <string name="competir_descripcion_salas">Criar ou entrar em uma sala</string>
     <string name="competir_descripcion_torneo">Competição individual</string>
     <string name="competir_unirse_a_sala">Entrar em uma sala</string>
+    <string name="salas_espectador">Espectador</string>
+    <string name="salas_espectador_siguiente">Esta rodada já começou. Você jogará na próxima.</string>
+    <string name="salas_espectador_reconectar">Reconecte-se para jogar na próxima rodada.</string>
+    <string name="salas_ronda_disponible">Você já pode resolver</string>
+    <string name="salas_esperando_relevo">Aguardando o anfitrião ou seu substituto</string>
+    <string name="salas_intento_interrumpido">Tentativa interrompida</string>
+    <string name="salas_error_guardar_intento">Não foi possível salvar a tentativa. Toque novamente para tentar de novo.</string>
+    <string name="salas_caducada">Sala expirada. Crie uma sala ou digite outro código.</string>
+    <string name="salas_en_pausa">Sala em pausa. Apenas um participante anterior pode reabri-la.</string>
+    <string name="salas_en_pausa_hasta">Sala em pausa. Um participante anterior pode reabri-la até %1$s</string>
+    <string name="salas_cerrar_un_intento">Encerrar rodada com 1 tentativa pendente</string>
+    <string name="salas_cerrar_varios_intentos">Encerrar rodada com %1$d tentativas pendentes</string>
+    <string name="salas_cierre_dnf">As tentativas pendentes serão registradas como DNF.</string>
+    <string name="salas_esperar_cierre">Aguardar</string>
+    <string name="salas_cerrar_ronda">Encerrar rodada</string>
+    <string name="salas_dnf_inspeccion">Tempo de inspeção esgotado</string>
+    <string name="salas_dnf_cierre">Rodada encerrada pelo anfitrião</string>
+    <string name="salas_ultimo_ganador">Último vencedor</string>
+    <string name="salas_esperando_conexion_inicio">Aguardando conexão para começar</string>
 </resources>

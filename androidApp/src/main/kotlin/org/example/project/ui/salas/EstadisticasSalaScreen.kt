@@ -122,7 +122,10 @@ internal fun EstadisticasSalaScreen(
     val detalle = state.detalle
     var porPuntos by rememberSaveable { mutableStateOf(true) }
     val listaEstado = rememberLazyListState()
-    val jugadores = state.ronda?.let { if (porPuntos) it.jugadoresPorPuntos() else it.jugadoresPorMedia() }.orEmpty()
+    val jugadores = state.ronda?.let {
+        if (porPuntos) it.jugadoresPorPuntos(incluirNoConvocados = true)
+        else it.jugadoresPorMedia(incluirNoConvocados = true)
+    }.orEmpty()
 
     DisposableEffect(Unit) {
         onDispose { onDetenerCargaRecientes() }
@@ -315,30 +318,46 @@ internal fun EstadisticasSalaScreen(
                         if (state.conexion == ConexionSala.CONECTADA) onCargarRecientes(jugador.id)
                     }
                     val recuperados = state.recientesRecuperados[jugador.id]?.takeIf { it.firma == firma }?.resultados
-                    TarjetaJugadorSala(jugador, indice + 1, state.jugadorLocalId == jugador.id, firma.categoria,
-                        recuperados, onClick = { onAbrirDetalle(jugador.id) })
+                    TarjetaJugadorSala(jugador, state.nombreVisible(jugador.nombre, jugador.id),
+                        indice + 1, state.jugadorLocalId == jugador.id, firma.categoria,
+                        estadoJugador = state.estadoClasificacion(jugador.id), recuperados, onClick = { onAbrirDetalle(jugador.id) })
                 }
             }
         } else {
             DetalleSala(
                 detalle,
-                puedeReintentar = state.ronda != null && state.participantes.any { it.id == detalle.jugador.id },
+                nombreVisible = state.nombreVisible(detalle.jugador.nombre, detalle.jugador.id),
+                estadoJugador = state.estadoClasificacion(detalle.jugador.id),
+                puedeReintentar = state.conexion == ConexionSala.CONECTADA &&
+                    state.ronda?.clasificacion?.any { it.id == detalle.jugador.id } == true,
                 onReintentar = onReintentarHistorial,
             )
         }
     }
 }
 
+private fun SalasUiState.estadoClasificacion(id: String): String? {
+    val actual = ronda ?: return null
+    if (id in presencia) return textoApp(R.string.competir_c12b463d7e, "Desconectado")
+    if (actual.jugadores.none { it.id == id }) {
+        return if (participantes.any { it.id == id }) textoApp(R.string.salas_espectador, "Espectador")
+        else textoApp(R.string.competir_c12b463d7e, "Desconectado")
+    }
+    return null
+}
+
 @Composable
-private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: Boolean, categoria: String,
-    recuperados: List<org.example.project.salas.ResultadoRecienteSala>?, onClick: () -> Unit) {
+private fun TarjetaJugadorSala(jugador: JugadorRondaSala, nombreVisible: String, puesto: Int, esLocal: Boolean, categoria: String,
+    estadoJugador: String?, recuperados: List<org.example.project.salas.ResultadoRecienteSala>?, onClick: () -> Unit) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     val recientes = (recuperados ?: jugador.recentResults).filter { (it.category ?: "3x3") == categoria }.take(5).reversed()
     val fichas = if (recientes.isNotEmpty()) {
-        recientes.map { it.milliseconds?.let(::formatoSala) ?: "DNF" }
+        recientes.map { resultado ->
+            (resultado.milliseconds?.let(::formatoSala) ?: "DNF") to (resultado.inspectionPlusTwo && resultado.milliseconds != null)
+        }
     } else if (jugador.recentResults.isEmpty() && (jugador.lastIsDnf || jugador.lastMilliseconds != null)) {
-        listOf(if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds))
+        listOf((if (jugador.lastIsDnf) "DNF" else formatoSala(jugador.lastMilliseconds)) to false)
     } else emptyList()
     AdaptiveCard(radius = if (tema.esDiario) 8.dp else if (tema.esArcade) 0.dp else if (tema.esPlano) 6.dp else if (tema.esTicket) 12.dp else 16.dp, onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -385,13 +404,14 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        jugador.nombre + if (esLocal) textoApp(R.string.competir_tu, " · Tú") else "",
+                        nombreVisible + if (esLocal) textoApp(R.string.competir_tu, " · Tú") else "",
                         color = tema.texto,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null,
                     )
                     Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario, fontSize = 12.sp)
+                    estadoJugador?.let { Text(it, color = tema.textoSecundario, fontSize = 12.sp) }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(textoApp(R.string.competir_3b563524fd, "Media"), color = tema.textoSecundario, fontSize = 12.sp)
@@ -402,7 +422,7 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
             Text(textoApp(R.string.competir_c98ee4c436, "Últimos tiempos"), color = tema.textoSecundario, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             if (fichas.isEmpty()) Text("—", color = tema.textoSecundario)
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                fichas.forEachIndexed { indice, resultado ->
+                fichas.forEachIndexed { indice, (resultado, masDos) ->
                     val destacado = indice == fichas.lastIndex
                     val colorFondo = when {
                         retro -> if (destacado) tema.retroLima else tema.superficie
@@ -425,7 +445,12 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
                             .padding(horizontal = 2.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(resultado, color = if (retro && destacado) tema.textoSobre(tema.retroLima) else tema.texto, fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        val color = if (retro && destacado) tema.textoSobre(tema.retroLima) else tema.texto
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(resultado, color = color, fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            if (masDos) Text("+2", color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -434,7 +459,8 @@ private fun TarjetaJugadorSala(jugador: JugadorRondaSala, puesto: Int, esLocal: 
 }
 
 @Composable
-private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, onReintentar: () -> Unit) {
+private fun DetalleSala(detalle: DetalleJugadorSala, nombreVisible: String, estadoJugador: String?,
+    puedeReintentar: Boolean, onReintentar: () -> Unit) {
     val tema = LocalTemaApp.current
     val retro = LocalModoRetro.current
     val jugador = detalle.jugador
@@ -474,8 +500,9 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
                         Icon(AppIcons.User, contentDescription = null, tint = if (tema.esDiario) tema.diarioTextoSobreTinta else if (tema.esTicket) tema.ticketIndigo else if (tema.esPlano) tema.planoCian else if (tema.esArcade) tema.arcadeCian else if (retro) tema.textoSobre(fondoIcono) else tema.acento)
                     }
                     Column {
-                        Text(jugador.nombre, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null)
+                        Text(nombreVisible, color = tema.texto, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (tema.esDiario) FontFamily.Serif else if (tema.esArcade) FuenteArcade else if (tema.esTicket) FuenteTicket else if (tema.esPlano) FuentePlano else null)
                         Text(textoApp(R.string.competir_solves_puntos, "%1\$d solves · %2\$d puntos", jugador.solveCount, jugador.points), color = tema.textoSecundario)
+                        estadoJugador?.let { Text(it, color = tema.textoSecundario, fontSize = 12.sp) }
                     }
                 }
             }
@@ -514,13 +541,27 @@ private fun DetalleSala(detalle: DetalleJugadorSala, puedeReintentar: Boolean, o
             }
         }
         itemsIndexed(detalle.resultados, key = { _, resultado -> resultado.numeroRonda }) { _, resultado ->
+            val total = resultado.milisegundos
+            val base = total?.takeIf { resultado.penalizacionInspeccionMasDos && it >= 2_010 }?.minus(2_000L)
             AdaptiveCard(radius = if (tema.esDiario || tema.esPlano) 6.dp else 12.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(textoApp(R.string.competir_solve_num, "Solve %1\$d", resultado.numeroRonda), color = tema.texto, fontWeight = FontWeight.SemiBold)
                         Text(resultado.categoria ?: "3x3", color = tema.textoSecundario, fontSize = 12.sp)
+                        if (resultado.milisegundos == null) {
+                            val motivo = when (resultado.motivoDnf) {
+                                "inspection_timeout" -> textoApp(R.string.salas_dnf_inspeccion, "Se agotó la inspección")
+                                "interrupted" -> textoApp(R.string.salas_intento_interrumpido, "Intento interrumpido")
+                                "host_closed" -> textoApp(R.string.salas_dnf_cierre, "Ronda cerrada por el anfitrión")
+                                else -> null
+                            }
+                            motivo?.let { Text(it, color = tema.textoSecundario, fontSize = 12.sp) }
+                        } else if (base != null) {
+                            Text("${formatoSala(base)} + 2", color = tema.textoSecundario, fontSize = 12.sp)
+                        }
                     }
-                    Text(resultado.milisegundos?.let { formatoSala(it) } ?: "DNF", color = tema.texto, fontWeight = FontWeight.Bold)
+                    val valor = total?.let(::formatoSala) ?: "DNF"
+                    Text(if (base != null) "$valor +2" else valor, color = tema.texto, fontWeight = FontWeight.Bold)
                 }
             }
         }

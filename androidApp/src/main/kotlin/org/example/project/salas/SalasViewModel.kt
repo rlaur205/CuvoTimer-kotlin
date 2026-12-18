@@ -1,5 +1,9 @@
 package org.example.project.salas
 
+import android.content.SharedPreferences
+import java.text.DateFormat
+import java.util.Date
+
 import org.example.project.R
 import org.example.project.platform.textoApp
 import androidx.lifecycle.ViewModel
@@ -7,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
@@ -92,17 +97,21 @@ internal data class SalasUiState(
     val cediendoAnfitrion: Boolean = false,
     val codigoParaVolver: String? = null,
     val ronda: RondaSala? = null,
+    val rondaListaTrasEspectar: String? = null,
     val aviso: String? = null,
     val jugadorLocalId: String? = null,
     val timerState: TimerState = TimerState(),
     val marcaInspeccion: TimeMark? = null,
     val marcaResolucion: TimeMark? = null,
+    val intentoInterrumpido: Boolean = false,
+    val intentoRechazado: Boolean = false,
     val resultadoLocal: Tiempo? = null,
     val iniciandoRonda: Boolean = false,
     val resultadoPendiente: Boolean = false,
     val rondaResultadoPendiente: String? = null,
     val avisoResultado: String? = null,
     val presencia: Map<String, String> = emptyMap(),
+    val aliasTags: Map<String, Int> = emptyMap(),
     val relevoPendiente: Boolean = false,
     val enviandoResultado: Boolean = false,
     val tocandoCronometro: Boolean = false,
@@ -115,15 +124,28 @@ internal data class SalasUiState(
         get() = if (gestionAnfitrion && esAnfitrion && conexion == ConexionSala.CONECTADA)
             participantes.filter { it.id != jugadorLocalId } else emptyList()
 
+    fun nombreVisible(nombre: String, id: String): String = aliasTags[id]?.let { "#$it $nombre" } ?: nombre
+
+    val esEspectador: Boolean
+        get() = jugadorLocalId != null && ronda?.jugadores?.none { it.id == jugadorLocalId } == true
+
     val vistaCronometroActiva: Boolean get() = tocandoCronometro || timerState.enCurso
+
+    val categoriaProvisional: String?
+        get() = categoriaSolicitada.takeIf { esAnfitrion && categoria == null }
 
     val puedeIniciarRonda: Boolean
         get() = conexion == ConexionSala.CONECTADA && esAnfitrion && ronda == null &&
-            !iniciandoRonda && (categoria != null || categoriaSolicitada != null)
+            !iniciandoRonda && (categoria != null || categoriaProvisional != null)
+    private val tieneIntentoDisponible: Boolean
+        get() = !iniciandoRonda && !intentoRechazado && !resultadoPendiente && resultadoLocal == null && ronda?.jugadores?.any {
+            it.id == jugadorLocalId && (it.estado == "ready" || timerState.enCurso && it.estado != "finished")
+        } == true
     val puedeResolver: Boolean
-        get() = !iniciandoRonda && !resultadoPendiente && resultadoLocal == null && ronda?.jugadores?.any {
-            it.id == jugadorLocalId && it.estado != "finished"
-        } == true && (conexion == ConexionSala.CONECTADA || timerState.enCurso)
+        get() = tieneIntentoDisponible && (conexion == ConexionSala.CONECTADA || timerState.enCurso)
+    val esperaConexionParaIniciar: Boolean
+        get() = tieneIntentoDisponible && conexion != ConexionSala.CONECTADA && !timerState.enCurso
+
     val puedeIniciarSiguienteRonda: Boolean
         get() = conexion == ConexionSala.CONECTADA && esAnfitrion && ronda?.jugadores?.isNotEmpty() == true &&
             !vistaCronometroActiva && !iniciandoRonda && !resultadoPendiente && !enviandoResultado
@@ -136,6 +158,7 @@ internal class SalasViewModel(
     private val generarScramble: suspend (String) -> String = ScrambleGenerator::generar,
     private val almacenSala: CuentaSessionStore? = null,
     private val almacenResultados: CuentaSessionStore? = null,
+    private val intentos: SharedPreferences? = null,
 ) : ViewModel() {
     @Serializable
     private data class Conexion(
@@ -155,13 +178,21 @@ internal class SalasViewModel(
     private var tareaRonda: Job? = null
     private var tareaResultado: Job? = null
     private var tareaInspeccion: Job? = null
+    private var fueraDePrimerPlanoDesde: TimeMark? = null
     private var tareaHistorial: Job? = null
     private val tareasRecientes = mutableMapOf<String, Pair<FirmaRecientesSala, Job>>()
     private var revisionHistorial = 0L
     private var cursorHistorial: Int? = null
     private var historialRondaId: String? = null
     @Serializable
-    private data class ResultadoPendiente(val rondaId: String, val milisegundos: Long?)
+    private data class ResultadoPendiente(
+        val rondaId: String,
+        val milisegundos: Long?,
+        val motivoDnf: String? = null,
+        val intentoId: String? = null,
+        val penalizacionInspeccionMasDos: Boolean = false,
+    )
+    private var intentoId: String? = null
     private companion object {
         val bloqueoResultados = Mutex()
     }
@@ -212,9 +243,16 @@ internal class SalasViewModel(
     private var revision = 0L
     private var yaConectado = false
     private var reintentos = 0
+    private var reintentoConexion: Job? = null
+    private var enPrimerPlano = true
+    private var reenviarTrasEnvio = false
 
     @Serializable
-    private data class SalaGuardada(val datos: Conexion, val ofrecerVolver: Boolean)
+    private data class SalaGuardada(
+        val datos: Conexion,
+        val ofrecerVolver: Boolean,
+        val membresias: Map<String, Conexion> = emptyMap(),
+    )
 
     private val bloqueoSalaGuardada = Mutex()
     private var guardada: SalaGuardada? = null
@@ -240,7 +278,10 @@ internal class SalasViewModel(
     }
 
     private suspend fun guardarSala(datos: Conexion, ofrecerVolver: Boolean) = bloqueoSalaGuardada.withLock {
-        val registro = SalaGuardada(datos, ofrecerVolver)
+        val anteriores = guardada?.membresias.orEmpty()
+        val anterior = guardada?.datos?.takeUnless { it.codigo == datos.codigo }
+        val membresias = if (anterior == null) anteriores else anteriores + (anterior.codigo to anterior)
+        val registro = SalaGuardada(datos, ofrecerVolver, membresias - datos.codigo)
         almacenSala?.guardar(Json.encodeToString(registro))
         guardada = registro
         leida = true
@@ -303,7 +344,9 @@ internal class SalasViewModel(
         val servicio = api ?: return
         if (_uiState.value.ocupada || conexion != null) return
         val limpio = validarNombre(nombre) ?: return
-        val codigoLimpio = codigo.trim().uppercase(Locale.ROOT)
+        val codigoLimpio = codigo.trim().let {
+            if (it.length == 36) it.lowercase(Locale.ROOT) else it.uppercase(Locale.ROOT)
+        }
         if (!codigoSalaValido(codigoLimpio)) {
             avisar(textoApp(R.string.competir_71e272fd6c, "Introduce un código de sala válido."))
             return
@@ -312,10 +355,12 @@ internal class SalasViewModel(
         _uiState.update { it.copy(ocupada = true, aviso = null) }
         tarea = viewModelScope.launch {
             try {
-                val codigoConfirmado = servicio.comprobar(codigoLimpio)
+                val registros = cargarSalaGuardada()
+                val previa = registros?.datos?.takeIf { it.codigo.equals(codigoLimpio, ignoreCase = true) }
+                    ?: registros?.membresias?.get(codigoLimpio)
+                    ?: buscarResultado(codigoLimpio)?.conexion
                 if (actual != revision) return@launch
-                val previa = cargarSalaGuardada()?.datos?.takeIf { it.codigo == codigoConfirmado }
-                    ?: buscarResultado(codigoConfirmado)?.conexion
+                val codigoConfirmado = servicio.comprobar(codigoLimpio, previa?.jugador, previa?.anfitrion)
                 if (actual != revision) return@launch
                 val datos = previa?.copy(nombre = limpio) ?: Conexion(codigoConfirmado, limpio, tokenAleatorio(), null, null)
                 guardarSala(datos, true)
@@ -325,18 +370,52 @@ internal class SalasViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: SalasApiException) {
-                if (actual == revision) _uiState.update { it.copy(ocupada = false, aviso = if (error.status == 404) textoApp(R.string.competir_0b5f4ba414, "No se encontró la sala.") else textoApp(R.string.competir_53af8a9d1b, "No se pudo abrir la sala. Inténtalo de nuevo.")) }
+                if (actual != revision) return@launch
+                if (error.status == 410) {
+                    val caducada = guardada?.datos?.takeIf { it.codigo.equals(codigoLimpio, ignoreCase = true) }
+                    if (caducada != null) {
+                        try {
+                            guardarSala(caducada, false)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            guardada = guardada?.copy(ofrecerVolver = false)
+                        }
+                    }
+                }
+                if (actual == revision) _uiState.update { estado ->
+                    estado.copy(ocupada = false, aviso = avisoAcceso(error), codigoParaVolver = estado.codigoParaVolver
+                        ?.takeUnless { error.status == 410 && it.equals(codigoLimpio, ignoreCase = true) })
+                }
             } catch (_: Exception) {
                 if (actual == revision) _uiState.update { it.copy(ocupada = false, aviso = textoApp(R.string.competir_53af8a9d1b, "No se pudo abrir la sala. Inténtalo de nuevo.")) }
             }
         }
     }
 
+    private fun avisoAcceso(error: SalasApiException): String = when (error.status) {
+        410 -> textoApp(R.string.salas_caducada, "Sala caducada. Crea una sala o introduce otro código.")
+        423 -> {
+            val limite = error.expiresAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
+            if (limite == null) textoApp(R.string.salas_en_pausa, "Sala en pausa. Solo puede reabrirla un participante anterior.")
+            else textoApp(R.string.salas_en_pausa_hasta, "Sala en pausa. Un participante anterior puede reabrirla hasta el %1\$s", limite)
+        }
+        404 -> textoApp(R.string.competir_0b5f4ba414, "No se encontró la sala.")
+        else -> textoApp(R.string.competir_53af8a9d1b, "No se pudo abrir la sala. Inténtalo de nuevo.")
+    }
+
     fun reintentar() {
-        if (conexion == null || _uiState.value.ocupada) return
-        tarea?.cancel()
-        reintentos = 0
-        conectar(++revision, false)
+        val estado = _uiState.value
+        if (conexion == null || estado.ocupada || estado.conexion == ConexionSala.CONECTADA) return
+        reintentoConexion?.cancel()
+        reintentoConexion = null
+        conectar(++revision, yaConectado)
+    }
+
+    fun conexionRecuperada() {
+        viewModelScope.launch {
+            if (enPrimerPlano && yaConectado) reintentar()
+        }
     }
 
     fun salir() {
@@ -344,6 +423,9 @@ internal class SalasViewModel(
         revision++
         tarea?.cancel()
         tarea = null
+        reintentoConexion?.cancel()
+        reintentoConexion = null
+        reenviarTrasEnvio = false
         tareaRonda?.cancel()
         tareaRonda = null
         tareaResultado?.cancel()
@@ -357,6 +439,7 @@ internal class SalasViewModel(
         cursorHistorial = null
         historialRondaId = null
         pendiente = null
+        intentoId = null
         avancePreparado = null
         esperaInstantanea?.cancel()
         esperaInstantanea = null
@@ -434,24 +517,24 @@ internal class SalasViewModel(
                     }
                     yaConectado = true
                     reintentos = 0
-                    val categoria = estado.category ?: estado.round?.categoria
-                    val aviso = when {
-                        categoria == null -> textoApp(R.string.competir_1d4d2cc117, "Esta versión del servidor todavía no confirma la categoría de la sala.")
-                        datos.categoriaSolicitada != null && datos.categoriaSolicitada != categoria -> textoApp(R.string.competir_categoria_diferente, "La categoría de la sala es %1\$s, distinta de la seleccionada.", categoria)
-                        else -> null
-                    }
+                    val categoria = estado.round?.categoria ?: estado.category ?: _uiState.value.categoria
+                    val aviso = if (categoria != null && datos.categoriaSolicitada != null && datos.categoriaSolicitada != categoria)
+                        textoApp(R.string.competir_categoria_diferente, "La categoría de la sala es %1\$s, distinta de la seleccionada.", categoria)
+                    else null
                     val propio = estado.participants.firstOrNull { it.id == idJugador }
                     val gestionAnfitrion = estado.managedHost && servicio is GestionAnfitrionSala
                     val anfitrion = propio?.esAnfitrion == true && (gestionAnfitrion || datos.anfitrion != null)
                     _uiState.update { it.copy(ocupada = false, conexion = ConexionSala.CONECTADA, categoria = categoria,
                         participantes = estado.participants, esAnfitrion = anfitrion, gestionAnfitrion = gestionAnfitrion,
                         inspeccionSiguiente = it.inspeccionSiguiente.takeIf { _ -> anfitrion && it.esAnfitrion },
-                        jugadorLocalId = idJugador, aviso = aviso, presencia = estado.presence.orEmpty(), relevoPendiente = estado.hostReconnecting) }
+                        jugadorLocalId = idJugador, aviso = aviso, presencia = estado.presence.orEmpty(),
+                        aliasTags = it.aliasTags + estado.aliasTags, relevoPendiente = estado.hostReconnecting) }
                     val rondaAnterior = _uiState.value.ronda?.id
                     aplicarRonda(datos, estado.round)
-                    if ((seReconecto || rondaAnterior != _uiState.value.ronda?.id) &&
-                        pendiente != null && tareaResultado?.isActive != true) reintentarResultado()
-                    else if (seReconecto && pendiente == null) {
+                    if ((seReconecto || rondaAnterior != _uiState.value.ronda?.id) && pendiente != null) {
+                        if (_uiState.value.enviandoResultado) reenviarTrasEnvio = true
+                        else reintentarResultado()
+                    } else if (seReconecto && pendiente == null) {
                         when {
                             _uiState.value.timerState.estaCorriendo -> enviarEstado("solving")
                             _uiState.value.timerState.enInspeccion -> enviarEstado("inspecting")
@@ -463,6 +546,14 @@ internal class SalasViewModel(
             override fun desconectado() {
                 viewModelScope.launch {
                     desconectar(actual)
+                }
+            }
+
+            override fun accesoRechazado(error: SalasApiException) {
+                viewModelScope.launch {
+                    if (actual != revision) return@launch
+                    salir()
+                    avisar(avisoAcceso(error))
                 }
             }
         })
@@ -484,16 +575,25 @@ internal class SalasViewModel(
         latido = null
         socket?.cerrar()
         socket = null
-        if (yaConectado && reintentos < 3) {
-            reintentos++
-            _uiState.update { it.copy(ocupada = true, conexion = ConexionSala.RECONECTANDO, participantes = emptyList(), esAnfitrion = false) }
-            tarea = viewModelScope.launch {
-                delay(reintentos * 1000L)
-                if (siguienteRevision == revision) conectar(siguienteRevision, true)
-            }
-        } else {
-            _uiState.update { it.copy(ocupada = false, conexion = ConexionSala.DESCONECTADA,
-                participantes = emptyList(), esAnfitrion = false, aviso = textoApp(R.string.competir_7c88bc7a0c, "Se perdió la conexión. Puedes volver a intentarlo.")) }
+        val esperaBreve = yaConectado && reintentos < 3 && enPrimerPlano
+        _uiState.update {
+            it.copy(ocupada = false, conexion = if (esperaBreve) ConexionSala.RECONECTANDO else ConexionSala.DESCONECTADA,
+                participantes = emptyList(), esAnfitrion = false,
+                aviso = if (esperaBreve) null else textoApp(R.string.competir_7c88bc7a0c, "Se perdió la conexión. Puedes volver a intentarlo."))
+        }
+        if (yaConectado && enPrimerPlano) programarReconexion(siguienteRevision)
+    }
+
+    private fun programarReconexion(actual: Long) {
+        val demoras = listOf(1L, 2L, 4L, 8L, 16L, 30L)
+        val demora = demoras[reintentos]
+        reintentos = (reintentos + 1).coerceAtMost(demoras.lastIndex)
+        reintentoConexion?.cancel()
+        reintentoConexion = viewModelScope.launch {
+            delay(demora * 1000L)
+            if (actual != revision || !enPrimerPlano) return@launch
+            reintentoConexion = null
+            conectar(actual, true)
         }
     }
 
@@ -510,7 +610,7 @@ internal class SalasViewModel(
         val servicio = api ?: return
         val datos = conexion ?: return
         val estado = _uiState.value
-        val categoria = estado.categoria ?: estado.categoriaSolicitada ?: return
+        val categoria = estado.categoria ?: estado.categoriaProvisional ?: return
         val gestion = (servicio as? GestionAnfitrionSala).takeIf { estado.gestionAnfitrion }
         if (gestion == null && datos.anfitrion == null) return
         if (!estado.puedeIniciarRonda) return
@@ -534,11 +634,12 @@ internal class SalasViewModel(
         }
     }
 
-    fun solicitarSiguienteRonda() {
+    fun solicitarSiguienteRonda(rondaId: String, cierreConfirmado: Boolean = false) {
         val estado = _uiState.value
-        val ronda = estado.ronda ?: return
-        if (!estado.puedeIniciarSiguienteRonda) return
-        avanzarRonda(ronda.id, forzar = ronda.jugadores.any { it.estado != "finished" })
+        val ronda = estado.ronda?.takeIf { it.id == rondaId } ?: return
+        val hayPendientes = ronda.jugadores.any { it.estado != "finished" }
+        if (!estado.puedeIniciarSiguienteRonda || (hayPendientes && !cierreConfirmado)) return
+        avanzarRonda(ronda.id, forzar = hayPendientes)
     }
 
     fun actualizarContactoCronometro(rondaId: String, activo: Boolean) {
@@ -603,14 +704,17 @@ internal class SalasViewModel(
 
     fun iniciarInspeccion() {
         val estado = _uiState.value
-        if (!estado.puedeResolver || estado.timerState.enCurso || estado.ronda?.inspeccion != true) return
-        _uiState.update { it.copy(timerState = TimerState(enInspeccion = true), marcaInspeccion = reloj.markNow()) }
+        if (!estado.puedeResolver || estado.timerState.enCurso || estado.ronda?.inspeccion != true ||
+            fueraDePrimerPlanoDesde != null) return
+        val inicio = reloj.markNow()
+        if (!guardarIntento()) return
+        _uiState.update { it.copy(timerState = TimerState(enInspeccion = true), marcaInspeccion = inicio) }
         tareaInspeccion?.cancel()
         tareaInspeccion = viewModelScope.launch {
             while (_uiState.value.timerState.enInspeccion) {
                 val elapsed = _uiState.value.marcaInspeccion?.elapsedNow()?.inWholeMilliseconds ?: return@launch
                 if (elapsed >= 17_000L) {
-                    registrarDnfPorInspeccion()
+                    if (fueraDePrimerPlanoDesde == null) registrarDnfPorInspeccion()
                     return@launch
                 }
                 delay((17_000L - elapsed).coerceAtLeast(1L))
@@ -621,7 +725,7 @@ internal class SalasViewModel(
 
     fun iniciarCronometro(penalizacion: PenalizacionTiempo = PenalizacionTiempo.NINGUNA) {
         val estado = _uiState.value
-        if (!estado.puedeResolver || estado.timerState.estaCorriendo || penalizacion == PenalizacionTiempo.DNF ||
+        if (!estado.puedeResolver || estado.timerState.estaCorriendo || fueraDePrimerPlanoDesde != null || penalizacion == PenalizacionTiempo.DNF ||
             (estado.ronda?.inspeccion == true && !estado.timerState.enInspeccion)) return
         val inspeccionMs = estado.marcaInspeccion?.elapsedNow()?.inWholeMilliseconds
         if (inspeccionMs != null && inspeccionMs >= 17_000L) {
@@ -631,16 +735,61 @@ internal class SalasViewModel(
         val aplicada = if (inspeccionMs != null) {
             if (inspeccionMs >= 15_000L) PenalizacionTiempo.MAS_DOS else PenalizacionTiempo.NINGUNA
         } else penalizacion
+        val inicio = reloj.markNow()
+        if (inspeccionMs == null && !guardarIntento()) return
         tareaInspeccion?.cancel()
         tareaInspeccion = null
         _uiState.update { it.copy(timerState = TimerState(estaCorriendo = true, penalizacionInspeccion = aplicada),
-            marcaInspeccion = null, marcaResolucion = reloj.markNow()) }
+            marcaInspeccion = null, marcaResolucion = inicio) }
         enviarEstado("solving")
     }
 
     fun registrarDnfPorInspeccion() {
         if (!_uiState.value.timerState.enInspeccion) return
-        registrarResultado(0.0, PenalizacionTiempo.DNF)
+        registrarResultado(0.0, PenalizacionTiempo.DNF, "inspection_timeout")
+    }
+
+    private fun guardarIntento(): Boolean {
+        val estado = _uiState.value
+        val rondaId = estado.ronda?.id ?: return false
+        val jugadorId = estado.jugadorLocalId ?: return false
+        if (intentoId != null) return false
+        val nuevo = UUID.randomUUID().toString()
+        if (intentos?.edit()?.putString("intento", "$jugadorId|$rondaId|$nuevo")?.commit() != false) {
+            intentoId = nuevo
+            return true
+        }
+        _uiState.update {
+            it.copy(avisoResultado = textoApp(R.string.salas_error_guardar_intento, "No se pudo guardar el intento. Vuelve a tocar para reintentar."))
+        }
+        return false
+    }
+
+    fun actualizarPrimerPlano(activo: Boolean) {
+        val volvio = activo && !enPrimerPlano
+        enPrimerPlano = activo
+        if (!activo) {
+            reintentoConexion?.cancel()
+            reintentoConexion = null
+            if (fueraDePrimerPlanoDesde == null) fueraDePrimerPlanoDesde = reloj.markNow()
+            _uiState.update { it.copy(tocandoCronometro = false) }
+            return
+        }
+        if (volvio && yaConectado) reintentar()
+        val salida = fueraDePrimerPlanoDesde ?: return
+        fueraDePrimerPlanoDesde = null
+        val estado = _uiState.value
+        if (!estado.timerState.enCurso) return
+        if (salida.elapsedNow().inWholeMilliseconds >= 5_000L) {
+            interrumpirIntento()
+        } else if ((estado.marcaInspeccion?.elapsedNow()?.inWholeMilliseconds ?: 0L) >= 17_000L) {
+            registrarDnfPorInspeccion()
+        }
+    }
+
+    private fun interrumpirIntento() {
+        _uiState.update { it.copy(intentoInterrumpido = true, tocandoCronometro = false) }
+        registrarResultado(0.0, PenalizacionTiempo.DNF, "interrupted")
     }
 
     fun detenerYRegistrarTiempo() {
@@ -650,21 +799,22 @@ internal class SalasViewModel(
 
     internal fun detenerYRegistrarTiempo(segundos: Double) {
         val estado = _uiState.value
-        if (!estado.timerState.estaCorriendo) return
+        if (!estado.timerState.estaCorriendo || fueraDePrimerPlanoDesde != null) return
         val medido = estado.marcaResolucion?.elapsedNow()?.inWholeNanoseconds?.div(1_000_000_000.0) ?: segundos
         if (!medido.isFinite() || medido < 0.01) return
         registrarResultado(medido, estado.timerState.penalizacionInspeccion)
     }
 
-    private fun registrarResultado(segundos: Double, penalizacion: PenalizacionTiempo) {
+    private fun registrarResultado(segundos: Double, penalizacion: PenalizacionTiempo, motivoDnf: String? = null) {
         val estado = _uiState.value
         val ronda = estado.ronda ?: return
-        if (pendiente != null || estado.resultadoLocal != null) return
+        if (pendiente != null || estado.intentoRechazado || estado.resultadoLocal != null) return
         tareaInspeccion?.cancel()
         tareaInspeccion = null
         val tiempo = Tiempo(tiempo = segundos, scramble = ronda.scramble, fechaEpochMillis = currentEpochMillis(), categoria = ronda.categoria)
             .conPenalizacion(penalizacion)
-        pendiente = ResultadoPendiente(ronda.id, tiempo.segundosValidos?.let { (it * 1000.0).nextUp().toLong() })
+        pendiente = ResultadoPendiente(ronda.id, tiempo.segundosValidos?.let { (it * 1000.0).nextUp().toLong() },
+            motivoDnf, intentoId, penalizacionInspeccionMasDos = penalizacion == PenalizacionTiempo.MAS_DOS)
         _uiState.update { it.copy(timerState = TimerState(tiempoTranscurrido = segundos), marcaInspeccion = null,
             marcaResolucion = null, resultadoLocal = tiempo, resultadoPendiente = true, rondaResultadoPendiente = ronda.id,
             avisoResultado = null) }
@@ -675,14 +825,15 @@ internal class SalasViewModel(
         val servicio = api ?: return
         val datos = conexion ?: return
         val resultado = pendiente ?: return
-        if (tareaResultado?.isActive == true || _uiState.value.ronda == null) return
+        if (_uiState.value.enviandoResultado || _uiState.value.ronda == null) return
         _uiState.update { it.copy(enviandoResultado = true, aviso = null, avisoResultado = null) }
         tareaResultado = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 withContext(NonCancellable) { guardarResultado(datos, resultado) }
                 coroutineContext.ensureActive()
                 if (conexion !== datos || pendiente !== resultado) return@launch
-                val ronda = servicio.enviarResultado(datos.codigo, datos.jugador, resultado.rondaId, resultado.milisegundos)
+                val ronda = servicio.enviarResultado(datos.codigo, datos.jugador, resultado.rondaId, resultado.milisegundos,
+                    resultado.motivoDnf, resultado.intentoId, resultado.penalizacionInspeccionMasDos)
                 if (conexion !== datos || pendiente !== resultado) return@launch
                 if (ronda.id != resultado.rondaId) {
                     finalizarPendiente(datos, resultado)
@@ -698,13 +849,24 @@ internal class SalasViewModel(
                 throw error
             } catch (error: Exception) {
                 if (conexion === datos && pendiente === resultado) {
-                    if (error is SalasApiException && error.code == "round_closed") {
-                        finalizarPendiente(datos, resultado, textoApp(R.string.salas_ronda_cerrada, "La ronda se cerró antes de recibir tu tiempo."))
-                    } else avisoPendiente(textoApp(R.string.competir_22f7735582, "No se pudo enviar tu tiempo. Puedes reintentarlo."))
+                    when ((error as? SalasApiException)?.code) {
+                        "round_closed" -> finalizarPendiente(datos, resultado,
+                            textoApp(R.string.salas_ronda_cerrada, "La ronda se cerró antes de recibir tu tiempo."))
+                        "attempt_conflict", "attempt_required" -> {
+                            finalizarPendiente(datos, resultado)
+                            rechazarIntento(resultado.rondaId)
+                        }
+                        else -> avisoPendiente(textoApp(R.string.competir_22f7735582, "No se pudo enviar tu tiempo. Puedes reintentarlo."))
+                    }
                 }
             } finally {
                 if (conexion === datos && (pendiente === resultado || pendiente == null)) {
                     _uiState.update { it.copy(enviandoResultado = false) }
+                    val repetir = reenviarTrasEnvio
+                    reenviarTrasEnvio = false
+                    if (repetir && pendiente === resultado && _uiState.value.conexion == ConexionSala.CONECTADA) {
+                        reintentarResultado()
+                    }
                 }
             }
         }
@@ -717,6 +879,7 @@ internal class SalasViewModel(
     private fun finalizarPendiente(datos: Conexion, resultado: ResultadoPendiente, aviso: String? = null) {
         if (pendiente !== resultado) return
         pendiente = null
+        reenviarTrasEnvio = false
         borrarResultado(datos, resultado)
         _uiState.update { it.copy(resultadoPendiente = false, rondaResultadoPendiente = null,
             enviandoResultado = false, avisoResultado = aviso, aviso = aviso) }
@@ -724,7 +887,7 @@ internal class SalasViewModel(
 
     fun abrirDetalle(jugadorId: String) {
         val ronda = _uiState.value.ronda ?: return
-        val jugador = ronda.jugadores.firstOrNull { it.id == jugadorId } ?: return
+        val jugador = ronda.clasificacion.firstOrNull { it.id == jugadorId } ?: return
         tareaHistorial?.cancel()
         revisionHistorial++
         cursorHistorial = null
@@ -739,7 +902,7 @@ internal class SalasViewModel(
         val state = _uiState.value
         if (state.conexion != ConexionSala.CONECTADA) return
         val ronda = state.ronda ?: return
-        val jugador = ronda.jugadores.firstOrNull { it.id == jugadorId } ?: return
+        val jugador = ronda.clasificacion.firstOrNull { it.id == jugadorId } ?: return
         val firma = firmaRecientesSala(ronda, jugador)
         val objetivo = minOf(5, jugador.solveCount)
         val snapshot = jugador.recentResults.filter { (it.category ?: "3x3") == firma.categoria }
@@ -757,12 +920,13 @@ internal class SalasViewModel(
                     val pagina = servicio.historial(datos.codigo, datos.jugador, jugadorId, cursor)
                     coroutineContext.ensureActive()
                     val actual = _uiState.value.ronda
-                    val jugadorActual = actual?.jugadores?.firstOrNull { it.id == jugadorId }
+                    val jugadorActual = actual?.clasificacion?.firstOrNull { it.id == jugadorId }
                     if (conexion !== datos || revision != revisionConexion || actual == null || jugadorActual == null ||
                         firmaRecientesSala(actual, jugadorActual) != firma) return@launch
                     validarPaginaHistorial(pagina, cursor)
                     pagina.resultados.filter { (it.categoria ?: "3x3") == firma.categoria }.forEach {
-                        resultados.putIfAbsent(it.numeroRonda, ResultadoRecienteSala(it.numeroRonda, it.milisegundos, it.categoria))
+                        resultados.putIfAbsent(it.numeroRonda, ResultadoRecienteSala(
+                            it.numeroRonda, it.milisegundos, it.categoria, it.penalizacionInspeccionMasDos))
                     }
                     cursor = pagina.nextBefore
                 } while (resultados.size < objetivo && cursor != null)
@@ -841,16 +1005,28 @@ internal class SalasViewModel(
         val servicio = api ?: return
         val datos = conexion ?: return
         val rondaId = _uiState.value.ronda?.id ?: return
+        val intento = intentoId ?: return
         viewModelScope.launch {
             try {
-                val ronda = servicio.avisarEstado(datos.codigo, datos.jugador, rondaId, estado)
+                val ronda = servicio.avisarEstado(datos.codigo, datos.jugador, rondaId, estado, intento)
                 if (conexion === datos && _uiState.value.ronda?.id == rondaId) aplicarRonda(datos, ronda)
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: SalasApiException) {
+                if (error.code == "attempt_conflict" && conexion === datos && intentoId == intento) rechazarIntento(rondaId)
             } catch (_: Exception) {
                 // El resultado se puede enviar aunque falle este aviso.
             }
         }
+    }
+
+    private fun rechazarIntento(rondaId: String) {
+        if (_uiState.value.ronda?.id != rondaId) return
+        tareaInspeccion?.cancel()
+        tareaInspeccion = null
+        intentoId = null
+        _uiState.update { it.copy(timerState = TimerState(), marcaInspeccion = null, marcaResolucion = null,
+            intentoRechazado = true, intentoInterrumpido = true, tocandoCronometro = false, resultadoLocal = null) }
     }
 
     private fun aplicarRonda(datos: Conexion, nueva: RondaSala?) {
@@ -889,8 +1065,9 @@ internal class SalasViewModel(
                 pendiente = null
             }
             avancePreparado = null
+            intentoId = null
             _uiState.update { it.copy(timerState = TimerState(), marcaInspeccion = null, marcaResolucion = null,
-                resultadoLocal = null, resultadoPendiente = pendiente != null,
+                resultadoLocal = null, intentoInterrumpido = false, intentoRechazado = false, resultadoPendiente = pendiente != null,
                 rondaResultadoPendiente = pendiente?.rondaId,
                 enviandoResultado = tareaResultado?.isActive == true, tocandoCronometro = false,
                 inspeccionBloqueada = false,
@@ -952,29 +1129,47 @@ internal class SalasViewModel(
         )
         val propio = ronda.jugadores.firstOrNull { it.id == hash(datos.jugador) }
         val resultado = pendiente
-        if (resultado != null && ronda.id == resultado.rondaId && propio?.estado == "finished") {
-            val diferente = propio.milisegundos != resultado.milisegundos
-            val confirmado = if (diferente || _uiState.value.resultadoLocal == null) Tiempo(
-                tiempo = (propio.milisegundos ?: 0L) / 1000.0,
-                scramble = ronda.scramble,
-                fechaEpochMillis = currentEpochMillis(),
-                categoria = ronda.categoria,
-            ).conPenalizacion(if (propio.milisegundos == null) PenalizacionTiempo.DNF else PenalizacionTiempo.NINGUNA) else null
-            finalizarPendiente(datos, resultado,
-                if (diferente) textoApp(R.string.competir_666a4fe610, "El servidor confirmó un resultado diferente.") else null)
-            _uiState.update { it.copy(resultadoLocal = confirmado ?: it.resultadoLocal,
-                timerState = confirmado?.let { tiempo -> TimerState(tiempoTranscurrido = tiempo.tiempo) } ?: it.timerState) }
-        } else if (resultado != null && ronda.id == resultado.rondaId && _uiState.value.resultadoLocal == null) {
-            val segundos = (resultado.milisegundos ?: 0L) / 1000.0
-            val tiempo = Tiempo(tiempo = segundos, scramble = ronda.scramble, fechaEpochMillis = currentEpochMillis(),
-                categoria = ronda.categoria ?: "3x3").conPenalizacion(
-                if (resultado.milisegundos == null) PenalizacionTiempo.DNF else PenalizacionTiempo.NINGUNA)
-            _uiState.update { it.copy(resultadoLocal = tiempo, timerState = TimerState(tiempoTranscurrido = segundos)) }
+        val pendienteDeEstaRonda = resultado?.takeIf { it.rondaId == ronda.id }
+        val estadoCronometro = _uiState.value
+        val tiempoRecuperado = if (propio?.estado == "finished") {
+            val penalizacion = penalizacionResultadoSala(propio.milisegundos, propio.inspectionPlusTwo)
+            val diferente = pendienteDeEstaRonda != null && propio.milisegundos != pendienteDeEstaRonda.milisegundos
+            if (pendienteDeEstaRonda != null) {
+                finalizarPendiente(datos, pendienteDeEstaRonda,
+                    if (diferente) textoApp(R.string.competir_666a4fe610, "El servidor confirmó un resultado diferente.") else null)
+            }
+            if ((!estadoCronometro.timerState.enCurso || pendienteDeEstaRonda != null) &&
+                (diferente || estadoCronometro.resultadoLocal?.penalizacion != penalizacion)) {
+                reconstruirTiempoSala(ronda, propio.milisegundos, penalizacion)
+            } else null
+        } else if (pendienteDeEstaRonda != null && estadoCronometro.resultadoLocal == null) {
+            val total = pendienteDeEstaRonda.milisegundos
+            val penalizacion = penalizacionResultadoSala(total, pendienteDeEstaRonda.penalizacionInspeccionMasDos)
+            reconstruirTiempoSala(ronda, total, penalizacion)
+        } else null
+        _uiState.update { estado ->
+            val listaTrasEspectar = when {
+                anterior?.id == ronda.id -> estado.rondaListaTrasEspectar
+                estado.esEspectador && propio?.estado == "ready" -> ronda.id
+                else -> null
+            }
+            estado.copy(
+                ronda = ronda,
+                categoria = ronda.categoria ?: estado.categoria,
+                rondaListaTrasEspectar = listaTrasEspectar,
+                resultadoLocal = tiempoRecuperado ?: estado.resultadoLocal,
+                timerState = tiempoRecuperado?.let { TimerState(tiempoTranscurrido = it.tiempo) } ?: estado.timerState,
+            )
         }
-        _uiState.update { it.copy(ronda = ronda) }
+        if (anterior == null && resultado == null && propio != null && propio.estado != "finished") {
+            val clave = "${propio.id}|${ronda.id}"
+            val marca = intentos?.getString("intento", null)
+            intentoId = marca?.removePrefix("$clave|")?.takeIf { it != marca }
+            if (propio.estado != "ready" || marca == clave || intentoId != null) interrumpirIntento()
+        }
         val detalle = _uiState.value.detalle
         if (detalle != null) {
-            val jugador = ronda.jugadores.firstOrNull { it.id == detalle.jugador.id }
+            val jugador = ronda.clasificacion.firstOrNull { it.id == detalle.jugador.id }
             if (jugador == null) {
                 tareaHistorial?.cancel()
                 revisionHistorial++
@@ -1007,4 +1202,20 @@ internal class SalasViewModel(
     private fun tokenAleatorio(): String = ByteArray(32).also { SecureRandom().nextBytes(it) }.hex()
     private fun hash(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8)).hex()
     private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+private fun penalizacionResultadoSala(milisegundos: Long?, masDos: Boolean): PenalizacionTiempo = when {
+    milisegundos == null -> PenalizacionTiempo.DNF
+    masDos && milisegundos >= 2_010 -> PenalizacionTiempo.MAS_DOS
+    else -> PenalizacionTiempo.NINGUNA
+}
+
+private fun reconstruirTiempoSala(ronda: RondaSala, total: Long?, penalizacion: PenalizacionTiempo): Tiempo {
+    val base = (total ?: 0L) - if (penalizacion == PenalizacionTiempo.MAS_DOS) 2_000L else 0L
+    return Tiempo(
+        tiempo = base / 1000.0,
+        scramble = ronda.scramble,
+        fechaEpochMillis = currentEpochMillis(),
+        categoria = ronda.categoria ?: "3x3",
+    ).conPenalizacion(penalizacion)
 }

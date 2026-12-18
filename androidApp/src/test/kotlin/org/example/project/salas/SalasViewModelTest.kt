@@ -62,6 +62,50 @@ class SalasViewModelTest {
         vm.salir()
     }
 
+    @Test fun laCategoriaElegidaEsProvisionalHastaQueElServidorLaConfirma() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val anfitrion = SalasViewModel(api)
+        anfitrion.crearSala("Ana", "4x4")
+        runCurrent()
+        val socketAnfitrion = api.conexiones.single()
+        socketAnfitrion.enviarEstado(null, rolPropio = "host")
+        runCurrent()
+        assertEquals("4x4", anfitrion.uiState.value.categoriaProvisional)
+        assertNull(anfitrion.uiState.value.categoria)
+        assertNull(anfitrion.uiState.value.aviso)
+        assertTrue(anfitrion.uiState.value.puedeIniciarRonda)
+
+        socketAnfitrion.enviarEstado("4x4", rolPropio = "host")
+        runCurrent()
+        assertEquals("4x4", anfitrion.uiState.value.categoria)
+        assertNull(anfitrion.uiState.value.categoriaProvisional)
+        anfitrion.salir()
+    }
+
+    @Test fun conservaLosDistintivosDeLaSalaSinCambiarLosNombresNiLasIdentidades() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api)
+        vm.crearSala("Moderador", "3x3")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val jugadorA = ParticipanteSala("jugador-a", "Alias largo de prueba", "guest")
+        val jugadorB = ParticipanteSala("jugador-b", "Alias largo de prueba", "guest")
+        val anfitrion = ParticipanteSala(canal.ronda().jugadores.single().id, "Moderador", "host")
+        val estado = EstadoSalaRemoto(1, "room_state", listOf(anfitrion, jugadorA, jugadorB), "3x3",
+            aliasTags = mapOf(jugadorA.id to 1, jugadorB.id to 2))
+        canal.listener.estado(estado)
+        canal.listener.estado(estado.copy(aliasTags = emptyMap()))
+        runCurrent()
+
+        val actual = vm.uiState.value
+        assertEquals(listOf(anfitrion, jugadorA, jugadorB), actual.participantes)
+        assertEquals("#1 Alias largo de prueba", actual.nombreVisible(jugadorA.nombre, jugadorA.id))
+        assertEquals("#2 Alias largo de prueba", actual.nombreVisible(jugadorB.nombre, jugadorB.id))
+        assertEquals("Moderador", actual.nombreVisible(anfitrion.nombre, anfitrion.id))
+        vm.salir()
+        assertTrue(vm.uiState.value.aliasTags.isEmpty())
+    }
+
     @Test fun reabreLaSalaConLaMismaCredencialYAceptaElRolDelServidor() = runTest(dispatcher) {
         val almacen = object : CuentaSessionStore {
             var contenido: String? = null
@@ -132,7 +176,14 @@ class SalasViewModelTest {
         assertEquals(ConexionSala.CONECTADA, vm.uiState.value.conexion)
         assertFalse(vm.uiState.value.esAnfitrion)
         assertNull(vm.uiState.value.categoria)
-        assertNotNull(vm.uiState.value.aviso)
+        assertNull(vm.uiState.value.categoriaProvisional)
+        assertNull(vm.uiState.value.aviso)
+
+        conexion.enviarEstado("4x4", rolPropio = "guest")
+        conexion.enviarEstado(null, rolPropio = "guest")
+        runCurrent()
+        assertEquals("4x4", vm.uiState.value.categoria)
+        assertNull(vm.uiState.value.aviso)
         vm.salir()
     }
 
@@ -181,6 +232,96 @@ class SalasViewModelTest {
         runCurrent()
         assertTrue(segunda.cerrado)
         assertNull(vm.uiState.value.codigo)
+    }
+
+    @Test fun reconectaTrasUnCorteProlongadoYReenviaElResultadoUnaVez() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val reloj = TestTimeSource()
+        val respuestaPerdida = CompletableDeferred<Unit>()
+        val vm = SalasViewModel(api, reloj = reloj, almacenResultados = MemoriaSala())
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val inicial = api.conexiones.single()
+        inicial.enviarRonda()
+        runCurrent()
+        vm.iniciarCronometro()
+        runCurrent()
+        reloj += 1420.milliseconds
+        inicial.listener.desconectado()
+        runCurrent()
+        api.errorEnvio = IOException("Sin red")
+        api.antesDeEnviarResultado = { respuestaPerdida.await() }
+        vm.detenerYRegistrarTiempo()
+        runCurrent()
+
+        for (demora in listOf(1000L, 2000L, 4000L, 8000L, 16000L)) {
+            val anterior = api.conexiones.last()
+            advanceTimeBy(demora + 1)
+            runCurrent()
+            assertTrue(anterior.cerrado)
+            assertTrue(anterior !== api.conexiones.last())
+            api.conexiones.last().listener.desconectado()
+            runCurrent()
+        }
+
+        advanceTimeBy(30_001)
+        runCurrent()
+        val reconectado = api.conexiones.last()
+        assertEquals(7, api.conexiones.size)
+        assertTrue(api.conexiones.all { it.jugador == inicial.jugador })
+        assertEquals(1, api.conexiones.count { !it.cerrado })
+        reconectado.enviarRonda("solving")
+        reconectado.enviarRonda("solving")
+        runCurrent()
+        assertEquals(1, api.envios.size)
+        api.errorEnvio = null
+        respuestaPerdida.complete(Unit)
+        runCurrent()
+        assertEquals(listOf<Long?>(1420L, 1420L), api.envios.map { it.third })
+        assertEquals(1, api.intentosResultado.distinct().size)
+        assertEquals(ConexionSala.CONECTADA, vm.uiState.value.conexion)
+        assertFalse(vm.uiState.value.resultadoPendiente)
+        assertEquals(1, vm.uiState.value.ronda?.jugadores?.single()?.solveCount)
+        vm.salir()
+    }
+
+    @Test fun regresarAlFrenteYAvisarQueVolvioLaRedCompartenUnaConexion() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, reloj = TestTimeSource())
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        api.conexiones.single().enviarRonda()
+        runCurrent()
+        api.conexiones.single().listener.desconectado()
+        runCurrent()
+        vm.actualizarPrimerPlano(false)
+        vm.conexionRecuperada()
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(1, api.conexiones.size)
+
+        vm.actualizarPrimerPlano(true)
+        vm.conexionRecuperada()
+        vm.reintentar()
+        runCurrent()
+        assertEquals(2, api.conexiones.size)
+        api.conexiones.last().enviarRonda()
+        runCurrent()
+        vm.conexionRecuperada()
+        vm.reintentar()
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(2, api.conexiones.size)
+
+        api.conexiones.last().listener.desconectado()
+        runCurrent()
+        vm.conexionRecuperada()
+        runCurrent()
+        assertEquals(3, api.conexiones.size)
+        vm.salir()
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(3, api.conexiones.size)
     }
 
     @Test fun unSocketSinEstadoPermiteReintentarSinCambiarDeIdentidad() = runTest(dispatcher) {
@@ -239,6 +380,40 @@ class SalasViewModelTest {
         vm.salir()
     }
 
+    @Test fun unInvitadoTardioObservaHastaQueEntraEnLaPlantillaSiguiente() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api)
+        vm.unirse(CODIGO, "Dani")
+        runCurrent()
+        val socket = api.conexiones.single()
+        val rondaLocal = socket.ronda()
+        val otro = JugadorRondaSala("otro", "Amigo", "ready")
+        socket.emitirRonda(rondaLocal.copy(jugadores = listOf(otro)))
+        runCurrent()
+
+        assertTrue(vm.uiState.value.esEspectador)
+        assertFalse(vm.uiState.value.puedeResolver)
+        assertNull(vm.uiState.value.rondaListaTrasEspectar)
+        vm.iniciarCronometro(PenalizacionTiempo.NINGUNA)
+        assertFalse(vm.uiState.value.timerState.estaCorriendo)
+
+        val siguiente = rondaLocal.copy(id = "ronda-dos", numero = 2, jugadores = rondaLocal.jugadores + otro)
+        socket.emitirRonda(siguiente)
+        runCurrent()
+        assertFalse(vm.uiState.value.esEspectador)
+        assertTrue(vm.uiState.value.puedeResolver)
+        assertEquals(siguiente.id, vm.uiState.value.rondaListaTrasEspectar)
+
+        socket.emitirRonda(siguiente.copy(jugadores = siguiente.jugadores.map { it.copy(estado = "finished") }))
+        runCurrent()
+        assertFalse(vm.uiState.value.esEspectador)
+        assertFalse(vm.uiState.value.puedeResolver)
+        socket.emitirRonda(siguiente.copy(id = "ronda-tres", numero = 3))
+        runCurrent()
+        assertNull(vm.uiState.value.rondaListaTrasEspectar)
+        vm.salir()
+    }
+
     @Test fun restauraElTiempoPendienteTrasReabrirYLoConfirmaUnaVez() = runTest(dispatcher) {
         val acceso = MemoriaSala()
         val resultados = MemoriaSala()
@@ -269,6 +444,7 @@ class SalasViewModelTest {
         nuevoSocket.enviarRonda()
         runCurrent()
         assertEquals(listOf(solicitud, solicitud), api.envios)
+        assertEquals(List<String?>(2) { api.intentosEnviados.single() }, api.intentosResultado)
         assertFalse(reabierto.uiState.value.resultadoPendiente)
         assertEquals(1.234, reabierto.uiState.value.resultadoLocal?.tiempo)
         assertEquals("{}", resultados.contenido)
@@ -283,6 +459,68 @@ class SalasViewModelTest {
         override suspend fun leer() = contenido
         override suspend fun guardar(token: String) { contenido = token }
         override suspend fun borrar() { contenido = null }
+    }
+
+    @Test fun alReabrirLaRondaRecuperaElResultadoOficialSinReenviarlo() = runTest(dispatcher) {
+        val casos = listOf(
+            Triple(3_180L, PenalizacionTiempo.NINGUNA, 3.18),
+            Triple(3_500L, PenalizacionTiempo.MAS_DOS, 1.5),
+            Triple(null, PenalizacionTiempo.DNF, 0.0),
+        )
+        for ((total, penalizacion, base) in casos) {
+            val almacen = MemoriaSala()
+            val api = ApiFalsa()
+            val original = SalasViewModel(api, almacenSala = almacen)
+            original.unirse(CODIGO, "Dani")
+            runCurrent()
+            val conexion = api.conexiones.single()
+            conexion.enviarRonda()
+            runCurrent()
+
+            val reabierto = SalasViewModel(api, almacenSala = almacen)
+            runCurrent()
+            reabierto.volverSalaGuardada()
+            runCurrent()
+            val socket = api.conexiones.last()
+            assertEquals(conexion.jugador, socket.jugador)
+            val ronda = socket.ronda("finished")
+            val jugador = ronda.jugadores.single().copy(
+                milisegundos = total,
+                inspectionPlusTwo = penalizacion == PenalizacionTiempo.MAS_DOS,
+                solveCount = 2,
+                points = 1,
+                lastMilliseconds = total,
+                lastIsDnf = total == null,
+            )
+            val oficial = ronda.copy(jugadores = listOf(jugador))
+            socket.emitirRonda(oficial)
+            runCurrent()
+
+            val estado = reabierto.uiState.value
+            val tiempo = assertNotNull(estado.resultadoLocal)
+            assertEquals(base, tiempo.tiempo)
+            assertEquals(penalizacion, tiempo.penalizacion)
+            assertEquals(total?.div(1000.0), tiempo.segundosValidos)
+            assertEquals(base, estado.timerState.tiempoTranscurrido)
+            assertFalse(estado.timerState.enCurso)
+            assertFalse(estado.puedeResolver)
+            assertFalse(estado.resultadoPendiente)
+            assertEquals(jugador, estado.ronda?.jugadores?.single())
+
+            socket.emitirRonda(oficial)
+            runCurrent()
+            assertEquals(tiempo, reabierto.uiState.value.resultadoLocal)
+            assertTrue(api.envios.isEmpty())
+
+            socket.emitirRonda(oficial.copy(id = "siguiente", numero = 2,
+                jugadores = listOf(jugador.copy(estado = "ready", milisegundos = null, inspectionPlusTwo = false))))
+            runCurrent()
+            assertNull(reabierto.uiState.value.resultadoLocal)
+            assertTrue(reabierto.uiState.value.puedeResolver)
+            original.salir()
+            reabierto.salir()
+            runCurrent()
+        }
     }
 
     @Test fun laInstantaneaAtrasadaNoRevierteUnResultadoConfirmado() = runTest(dispatcher) {
@@ -356,6 +594,7 @@ class SalasViewModelTest {
 
         assertEquals(listOf("inspecting", "solving"), api.estadosEnviados)
         assertEquals(5_210L, api.envios.single().third)
+        assertEquals(listOf(true), api.penalizacionesEnviadas)
         assertEquals(PenalizacionTiempo.MAS_DOS, vm.uiState.value.resultadoLocal?.penalizacion)
         vm.salir()
     }
@@ -387,7 +626,7 @@ class SalasViewModelTest {
         vm.configurarInspeccionSiguiente(true)
         assertFalse(vm.uiState.value.ronda!!.inspeccion)
         api.siguienteRespuesta = actual.copy(id = "ronda-dos", numero = 2, inspeccion = true)
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertTrue(api.avances.single().inspeccion)
         assertEquals("4x4", api.avances.single().categoria)
@@ -406,13 +645,13 @@ class SalasViewModelTest {
         runCurrent()
         vm.configurarInspeccionSiguiente(true)
         api.errorSiguiente = SalasApiException(500)
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertTrue(vm.uiState.value.inspeccionBloqueada)
         vm.configurarInspeccionSiguiente(false)
         api.errorSiguiente = null
         api.siguienteRespuesta = actual.copy(id = "ronda-dos", numero = 2, inspeccion = true)
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertEquals(listOf(true, true), api.avances.map { it.inspeccion })
         assertEquals(api.avances.first().scramble, api.avances.last().scramble)
@@ -420,7 +659,7 @@ class SalasViewModelTest {
         vm.salir()
     }
 
-    @Test fun avanzarConPendientesConservaElTiempoDelAnfitrionSinConfirmacion() = runTest(dispatcher) {
+    @Test fun avanzarConPendientesRequiereConfirmacionYConservaElTiempoDelAnfitrion() = runTest(dispatcher) {
         val api = ApiFalsa()
         val vm = SalasViewModel(api, generarScramble = { "R U R'" }, dispatcherScramble = dispatcher)
         vm.crearSala("Anfitrión", "4x4")
@@ -438,8 +677,13 @@ class SalasViewModelTest {
             propio.copy(estado = "ready", milisegundos = null),
             invitado.copy(solveCount = 1, lastIsDnf = true),
         ))
-        vm.solicitarSiguienteRonda()
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(ronda.id)
+        runCurrent()
+        assertTrue(api.avances.isEmpty())
+        vm.solicitarSiguienteRonda(ronda.id, cierreConfirmado = true)
+        vm.solicitarSiguienteRonda(ronda.id, cierreConfirmado = true)
+        runCurrent()
+        vm.solicitarSiguienteRonda(ronda.id, cierreConfirmado = true)
         runCurrent()
 
         val envio = api.avances.single()
@@ -469,15 +713,51 @@ class SalasViewModelTest {
         val segunda = primera.copy(id = "ronda-dos", numero = 2, scramble = "Rw U")
         val tercera = segunda.copy(id = "ronda-tres", numero = 3, scramble = "L F")
         api.siguienteRespuesta = segunda
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertEquals(2, vm.uiState.value.ronda?.numero)
         api.siguienteRespuesta = tercera
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertEquals(3, vm.uiState.value.ronda?.numero)
         assertEquals(listOf(primera.id, segunda.id), api.avances.map { it.anterior })
         assertTrue(api.avances.none { it.forzar })
+        vm.salir()
+    }
+
+    @Test fun unEspectadorConservaClasificacionEHistorialHastaVolverAJugar() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api, reloj = TestTimeSource())
+        vm.unirse(CODIGO, "Espectador")
+        runCurrent()
+        val canal = api.conexiones.single()
+        val medida = ResultadoHistorialSala(1, 11_500, "4x4")
+        api.cargarHistorial = { _, _ -> PaginaHistorialSala(1, listOf(medida)) }
+        val local = canal.ronda().jugadores.single().copy(solveCount = 1, averageMilliseconds = 11_500, points = 1)
+        val host = JugadorRondaSala("host-id", "Anfitrión", "ready")
+        val segunda = canal.ronda().copy(id = "ronda-dos", numero = 2,
+            jugadores = listOf(host), jugadoresNoConvocados = listOf(local))
+        canal.emitirRonda(segunda)
+        runCurrent()
+
+        val durante = vm.uiState.value
+        assertTrue(durante.esEspectador)
+        assertFalse(durante.puedeResolver)
+        assertEquals(listOf(host.id), durante.ronda!!.jugadoresPorPuntos().map { it.id })
+        assertEquals(listOf(local.id, host.id), segunda.jugadoresPorPuntos(incluirNoConvocados = true).map { it.id })
+        vm.abrirDetalle(local.id)
+        runCurrent()
+        assertEquals(listOf(medida), vm.uiState.value.detalle?.resultados)
+        assertEquals(1, vm.uiState.value.detalle?.jugador?.points)
+
+        canal.emitirRonda(segunda.copy(id = "ronda-tres", numero = 3,
+            jugadores = listOf(host, local), jugadoresNoConvocados = emptyList()))
+        runCurrent()
+        assertFalse(vm.uiState.value.esEspectador)
+        assertTrue(vm.uiState.value.puedeResolver)
+        assertEquals(1, vm.uiState.value.ronda?.clasificacion?.count { it.id == local.id })
+        assertEquals(listOf(medida), vm.uiState.value.detalle?.resultados)
+        assertTrue(api.envios.isEmpty())
         vm.salir()
     }
 
@@ -494,7 +774,7 @@ class SalasViewModelTest {
         assertFalse(vm.uiState.value.puedeResolver)
         assertFalse(vm.uiState.value.puedeIniciarSiguienteRonda)
         vm.iniciarCronometro(PenalizacionTiempo.NINGUNA)
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         assertTrue(api.avances.isEmpty())
         assertFalse(vm.uiState.value.timerState.enCurso)
 
@@ -523,7 +803,7 @@ class SalasViewModelTest {
         assertTrue(vm.uiState.value.puedeIniciarSiguienteRonda)
         vm.actualizarContactoCronometro(ronda.id, true)
         assertFalse(vm.uiState.value.puedeIniciarSiguienteRonda)
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertTrue(api.avances.isEmpty())
         vm.actualizarContactoCronometro(ronda.id, false)
@@ -532,7 +812,7 @@ class SalasViewModelTest {
             id = "ronda-dos", numero = 2,
             jugadores = ronda.jugadores.map { it.copy(solveCount = 1, lastIsDnf = true) },
         )
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(ronda.id, cierreConfirmado = true)
         runCurrent()
         assertTrue(api.avances.single().forzar)
         assertTrue(assertNotNull(vm.uiState.value.ronda).jugadores.all { it.lastIsDnf })
@@ -548,7 +828,7 @@ class SalasViewModelTest {
         val anterior = canal.ronda("finished")
         canal.emitirRonda(anterior, "host")
         runCurrent()
-        vm.solicitarSiguienteRonda()
+        vm.solicitarSiguienteRonda(vm.uiState.value.ronda!!.id)
         runCurrent()
         assertTrue(vm.uiState.value.puedeIniciarSiguienteRonda)
         assertFalse(api.avances.single().forzar)
@@ -905,7 +1185,231 @@ class SalasViewModelTest {
         assertEquals(PenalizacionTiempo.DNF, vm.uiState.value.resultadoLocal?.penalizacion)
         assertEquals(1, api.envios.size)
         assertNull(api.envios.single().third)
+        assertEquals("inspection_timeout", api.motivosDnf.single())
         vm.salir()
+    }
+
+    @Test fun unaSalidaBreveConservaLaMarcaOriginalDelCronometro() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val reloj = TestTimeSource()
+        val vm = SalasViewModel(api, reloj = reloj)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        api.conexiones.single().enviarRonda()
+        runCurrent()
+
+        vm.iniciarCronometro()
+        reloj += 1_000.milliseconds
+        vm.actualizarPrimerPlano(false)
+        reloj += 4_999.milliseconds
+        vm.actualizarPrimerPlano(true)
+        assertTrue(vm.uiState.value.timerState.estaCorriendo)
+        reloj += 1_001.milliseconds
+        vm.detenerYRegistrarTiempo()
+        runCurrent()
+
+        assertEquals(7_000L, api.envios.single().third)
+        assertFalse(vm.uiState.value.intentoInterrumpido)
+        vm.salir()
+    }
+
+    @Test fun unaSalidaLargaDuranteInspeccionEnviaUnSoloDnfAlVolver() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val reloj = TestTimeSource()
+        val vm = SalasViewModel(api, reloj = reloj)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        api.conexiones.single().enviarRonda(inspeccion = true)
+        runCurrent()
+
+        vm.iniciarInspeccion()
+        vm.actualizarPrimerPlano(false)
+        reloj += 17_100.milliseconds
+        advanceTimeBy(17_101)
+        assertTrue(api.envios.isEmpty())
+        vm.actualizarPrimerPlano(true)
+        vm.actualizarPrimerPlano(true)
+        vm.iniciarInspeccion()
+        runCurrent()
+
+        assertNull(api.envios.single().third)
+        assertEquals("interrupted", api.motivosDnf.single())
+        assertTrue(vm.uiState.value.intentoInterrumpido)
+        assertFalse(vm.uiState.value.puedeResolver)
+        vm.salir()
+    }
+
+    @Test fun sinConexionBloqueaElInicioPeroPermiteGuardarUnaSolveEnCurso() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val reloj = TestTimeSource()
+        val resultados = MemoriaSala()
+        val vm = SalasViewModel(api, reloj = reloj, almacenResultados = resultados)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val inicial = api.conexiones.single()
+        inicial.enviarRonda("ready")
+        runCurrent()
+
+        inicial.listener.desconectado()
+        runCurrent()
+        assertTrue(vm.uiState.value.esperaConexionParaIniciar)
+        vm.iniciarCronometro()
+        assertFalse(vm.uiState.value.timerState.estaCorriendo)
+        assertTrue(api.intentosEnviados.isEmpty())
+
+        advanceTimeBy(1100)
+        runCurrent()
+        val reconectado = api.conexiones.last()
+        reconectado.enviarRonda("ready")
+        runCurrent()
+        assertFalse(vm.uiState.value.esperaConexionParaIniciar)
+        vm.iniciarCronometro()
+        runCurrent()
+        reloj += 1230.milliseconds
+
+        reconectado.listener.desconectado()
+        runCurrent()
+        assertTrue(vm.uiState.value.timerState.estaCorriendo)
+        assertFalse(vm.uiState.value.esperaConexionParaIniciar)
+        api.errorEnvio = IOException("Sin conexión")
+        vm.detenerYRegistrarTiempo()
+        runCurrent()
+        assertFalse(vm.uiState.value.timerState.estaCorriendo)
+        assertTrue(vm.uiState.value.resultadoPendiente)
+        assertEquals(1230L, api.envios.single().third)
+        assertNotNull(resultados.contenido)
+        vm.salir()
+    }
+
+    @Test fun perderLaRespuestaYReconectarMantieneElIntentoYLaMarca() = runTest(dispatcher) {
+        val api = ApiFalsa().apply { errorEstado = IOException("Respuesta de inicio perdida") }
+        val reloj = TestTimeSource()
+        val vm = SalasViewModel(api, reloj = reloj)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val inicial = api.conexiones.single()
+        inicial.enviarRonda("ready")
+        runCurrent()
+        vm.iniciarCronometro()
+        runCurrent()
+        assertTrue(vm.uiState.value.timerState.estaCorriendo)
+        reloj += 500.milliseconds
+        inicial.listener.desconectado()
+        runCurrent()
+        advanceTimeBy(1100)
+        runCurrent()
+        val reconectado = api.conexiones.last()
+        assertTrue(reconectado !== inicial)
+        reconectado.enviarRonda("solving")
+        runCurrent()
+        assertTrue(vm.uiState.value.timerState.estaCorriendo)
+        reloj += 730.milliseconds
+        vm.detenerYRegistrarTiempo()
+        runCurrent()
+        val intento = api.intentosResultado.single()
+        assertNotNull(intento)
+        assertEquals(listOf(intento, intento), api.intentosEnviados)
+        assertEquals(1230L, api.envios.single().third)
+        vm.salir()
+    }
+
+    @Test fun unaReservaRechazadaDetieneElRelojYBloqueaOtroInicio() = runTest(dispatcher) {
+        val api = ApiFalsa().apply { errorEstado = SalasApiException(409, "attempt_conflict") }
+        val vm = SalasViewModel(api, reloj = TestTimeSource())
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        canal.enviarRonda("ready")
+        runCurrent()
+        vm.iniciarCronometro()
+        runCurrent()
+        assertFalse(vm.uiState.value.timerState.estaCorriendo)
+        assertFalse(vm.uiState.value.puedeResolver)
+        assertTrue(vm.uiState.value.intentoInterrumpido)
+        canal.enviarRonda("ready")
+        runCurrent()
+        vm.iniciarCronometro()
+        runCurrent()
+        assertEquals(1, api.intentosEnviados.size)
+        assertTrue(api.envios.isEmpty())
+        vm.salir()
+    }
+
+    @Test fun volverDesdeUnProcesoNuevoCierraElIntentoQueElServidorAunVeCorriendo() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val vm = SalasViewModel(api)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val canal = api.conexiones.single()
+        canal.enviarRonda("solving")
+        canal.enviarRonda("solving")
+        runCurrent()
+        vm.iniciarCronometro()
+
+        assertNull(api.envios.single().third)
+        assertTrue(vm.uiState.value.intentoInterrumpido)
+        assertFalse(vm.uiState.value.timerState.estaCorriendo)
+        vm.salir()
+    }
+
+    @Test fun unaSalaEnPausaExplicaElPlazoYPermiteOtroCodigo() = runTest(dispatcher) {
+        val api = ApiFalsa().apply { errorConsulta = SalasApiException(423, "room_paused", 2_000_000_000_000L) }
+        val vm = SalasViewModel(api)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        assertTrue(vm.uiState.value.aviso.orEmpty().contains("puede reabrirla hasta"))
+        assertFalse(vm.uiState.value.ocupada)
+        assertTrue(api.conexiones.isEmpty())
+        api.errorConsulta = null
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        assertEquals(1, api.conexiones.size)
+        vm.salir()
+    }
+
+    @Test fun laCaducidadAlVolverQuitaLaSalaGuardadaYDevuelveAlFormulario() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val almacen = MemoriaSala()
+        val vm = SalasViewModel(api, almacenSala = almacen)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        api.conexiones.single().enviarRonda()
+        runCurrent()
+        vm.reintentar()
+        runCurrent()
+        api.conexiones.last().listener.accesoRechazado(SalasApiException(410, "room_expired"))
+        runCurrent()
+        assertNull(vm.uiState.value.ronda)
+        assertNull(vm.uiState.value.codigo)
+        assertNull(vm.uiState.value.codigoParaVolver)
+        assertTrue(vm.uiState.value.aviso.orEmpty().contains("Sala caducada"))
+        val reabierto = SalasViewModel(api, almacenSala = almacen)
+        runCurrent()
+        assertNull(reabierto.uiState.value.codigoParaVolver)
+    }
+
+    @Test fun conservaCredencialAlVolverPorCodigoDespuesDeJugarEnOtraSala() = runTest(dispatcher) {
+        val api = ApiFalsa()
+        val almacen = MemoriaSala()
+        val vm = SalasViewModel(api, almacenSala = almacen)
+        vm.unirse(CODIGO, "Invitado")
+        runCurrent()
+        val credencial = api.conexiones.single().jugador
+        vm.salir()
+        runCurrent()
+        vm.unirse("AB23CE", "Invitado")
+        runCurrent()
+        assertTrue(credencial != api.conexiones.last().jugador)
+        vm.salir()
+        runCurrent()
+
+        val reabierto = SalasViewModel(api, almacenSala = almacen)
+        runCurrent()
+        reabierto.unirse(CODIGO, "Invitado")
+        runCurrent()
+        assertEquals(credencial, api.jugadorConsultado)
+        assertEquals(credencial, api.conexiones.last().jugador)
+        reabierto.salir()
     }
 
     private data class Avance(val categoria: String, val scramble: String, val inspeccion: Boolean, val anterior: String, val forzar: Boolean)
@@ -913,13 +1417,20 @@ class SalasViewModelTest {
     private class ApiFalsa : SalasApi {
         var categoriaCreada: String? = null
         var codigoConsultado: String? = null
+        var jugadorConsultado: String? = null
         var errorConsulta: Exception? = null
         var errorEnvio: IOException? = null
+        var antesDeEnviarResultado: (suspend () -> Unit)? = null
         var errorSiguiente: SalasApiException? = null
         var siguienteRespuesta: RondaSala? = null
         val conexiones = mutableListOf<SocketFalso>()
         val envios = mutableListOf<Triple<String, String, Long?>>()
+        val motivosDnf = mutableListOf<String?>()
+        val penalizacionesEnviadas = mutableListOf<Boolean>()
         val estadosEnviados = mutableListOf<String>()
+        val intentosEnviados = mutableListOf<String>()
+        val intentosResultado = mutableListOf<String?>()
+        var errorEstado: IOException? = null
         val avances = mutableListOf<Avance>()
         val paginas = mutableListOf<Pair<String, Int?>>()
         var cargarHistorial: suspend (String, Int?) -> PaginaHistorialSala = { _, _ -> PaginaHistorialSala(1, emptyList()) }
@@ -929,8 +1440,9 @@ class SalasViewModelTest {
             return SalaCreada(1, CODIGO, TOKEN_ANFITRION)
         }
 
-        override suspend fun comprobar(codigo: String): String {
+        override suspend fun comprobar(codigo: String, jugador: String?, anfitrion: String?): String {
             codigoConsultado = codigo
+            jugadorConsultado = jugador
             errorConsulta?.let { throw it }
             return codigo
         }
@@ -945,17 +1457,26 @@ class SalasViewModelTest {
             return checkNotNull(siguienteRespuesta)
         }
 
-        override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String): RondaSala {
+        override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String, intentoId: String): RondaSala {
             estadosEnviados += estado
+            intentosEnviados += intentoId
+            errorEstado?.let { throw it }
             return conexiones.last().ronda(estado).copy(id = rondaId)
         }
 
-        override suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?): RondaSala {
+        override suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?,
+            motivoDnf: String?, intentoId: String?, penalizacionInspeccionMasDos: Boolean): RondaSala {
             envios += Triple(jugador, rondaId, milisegundos)
-            errorEnvio?.let { throw it }
+            motivosDnf += motivoDnf
+            penalizacionesEnviadas += penalizacionInspeccionMasDos
+            intentosResultado += intentoId
+            val error = errorEnvio
+            antesDeEnviarResultado?.invoke()
+            error?.let { throw it }
             val ronda = conexiones.last().ronda("finished")
             return ronda.copy(id = rondaId, jugadores = ronda.jugadores.map {
-                it.copy(milisegundos = milisegundos, solveCount = 1, lastMilliseconds = milisegundos, lastIsDnf = milisegundos == null)
+                it.copy(milisegundos = milisegundos, solveCount = 1, lastMilliseconds = milisegundos, lastIsDnf = milisegundos == null,
+                    inspectionPlusTwo = penalizacionInspeccionMasDos)
             })
         }
 

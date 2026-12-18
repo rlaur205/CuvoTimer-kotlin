@@ -366,9 +366,12 @@ internal fun SalasScreen(
                 }
             }
             AdaptiveCard(radius = 18.dp) {
+                val categoria = state.categoria ?: state.categoriaProvisional?.let {
+                    textoApp(R.string.salas_categoria_provisional, "%1\$s (por confirmar)", it)
+                } ?: textoApp(R.string.competir_592a5fbfe0, "Categoría pendiente de confirmar")
                 Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(AppIcons.CubeDiagram, contentDescription = null, tint = tema.texto)
-                    Text(state.categoria ?: textoApp(R.string.competir_592a5fbfe0, "Categoría pendiente de confirmar"), color = tema.texto, fontWeight = FontWeight.SemiBold)
+                    Text(categoria, color = tema.texto, fontWeight = FontWeight.SemiBold)
                 }
             }
             AdaptiveCard(radius = 18.dp) {
@@ -378,7 +381,7 @@ internal fun SalasScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconoSala(AppIcons.User, if (LocalModoRetro.current) tema.retroLila else tema.acento.copy(alpha = .12f))
                             Column {
-                                Text(jugador.nombre, color = tema.texto, fontWeight = FontWeight.SemiBold)
+                                Text(state.nombreVisible(jugador.nombre, jugador.id), color = tema.texto, fontWeight = FontWeight.SemiBold)
                                 Text(if (jugador.esAnfitrion) textoApp(R.string.competir_8f2cd0ca95, "Anfitrión") else textoApp(R.string.competir_dfe37c2073, "Invitado"), color = tema.textoSecundario, fontSize = 12.sp)
                             }
                         }
@@ -394,7 +397,7 @@ internal fun SalasScreen(
             Text(conexion, color = tema.textoSecundario)
             if (state.relevoPendiente) Text(textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo"), color = tema.textoSecundario)
             state.aviso?.let { Text(it, color = tema.colorPeligro) }
-            if (state.conexion == ConexionSala.DESCONECTADA) {
+            if (state.conexion == ConexionSala.DESCONECTADA || state.conexion == ConexionSala.RECONECTANDO) {
                 OutlinedButton(
                     onClick = onReconectar,
                     enabled = !state.ocupada,
@@ -402,7 +405,7 @@ internal fun SalasScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
             }
-            CederAnfitrionSala(state.candidatosAnfitrion, state.cediendoAnfitrion, onCederAnfitrion)
+            CederAnfitrionSala(state.candidatosAnfitrion, state.cediendoAnfitrion, state::nombreVisible, onCederAnfitrion)
             if (state.esAnfitrion) AccionSala(textoApp(R.string.competir_a386872910, "Empezar ronda"), state.puedeIniciarRonda, onIniciarRonda)
             OutlinedButton(
                 onClick = onSalir,
@@ -629,6 +632,7 @@ private fun AccionSala(texto: String, enabled: Boolean, onClick: () -> Unit) {
 internal fun CederAnfitrionSala(
     candidatos: List<org.example.project.salas.ParticipanteSala>,
     ocupado: Boolean,
+    nombreVisible: (String, String) -> String,
     onCeder: (String) -> Unit,
 ) {
     if (candidatos.isEmpty()) return
@@ -639,7 +643,7 @@ internal fun CederAnfitrionSala(
         }
         DropdownMenu(expanded = eligiendo, onDismissRequest = { eligiendo = false }) {
             candidatos.forEach { candidato ->
-                DropdownMenuItem(text = { Text(candidato.nombre) }, onClick = {
+                DropdownMenuItem(text = { Text(nombreVisible(candidato.nombre, candidato.id)) }, onClick = {
                     eligiendo = false
                     onCeder(candidato.id)
                 })

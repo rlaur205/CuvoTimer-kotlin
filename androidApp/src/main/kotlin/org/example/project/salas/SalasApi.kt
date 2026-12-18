@@ -33,6 +33,7 @@ internal data class ResultadoRecienteSala(
     val roundNumber: Int,
     val milliseconds: Long? = null,
     val category: String? = null,
+    val inspectionPlusTwo: Boolean = false,
 )
 
 @Serializable
@@ -40,6 +41,8 @@ internal data class ResultadoHistorialSala(
     @SerialName("roundNumber") val numeroRonda: Int,
     @SerialName("milliseconds") val milisegundos: Long? = null,
     @SerialName("category") val categoria: String? = null,
+    @SerialName("dnfReason") val motivoDnf: String? = null,
+    @SerialName("inspectionPlusTwo") val penalizacionInspeccionMasDos: Boolean = false,
 )
 
 @Serializable
@@ -63,6 +66,7 @@ internal data class JugadorRondaSala(
     val points: Int = 0,
     val lastWinRound: Int? = null,
     val recentResults: List<ResultadoRecienteSala> = emptyList(),
+    val inspectionPlusTwo: Boolean = false,
 ) {
     val esAnfitrion: Boolean get() = rol == "host"
 }
@@ -76,16 +80,21 @@ internal data class RondaSala(
     @SerialName("number") val numero: Int = 1,
     @SerialName("players") val jugadores: List<JugadorRondaSala> = emptyList(),
     val lastScoredRound: Int? = null,
-)
+    @SerialName("nonRoundPlayers") val jugadoresNoConvocados: List<JugadorRondaSala> = emptyList(),
+) {
+    val clasificacion: List<JugadorRondaSala> get() = (jugadores + jugadoresNoConvocados).distinctBy { it.id }
+}
 
-internal fun RondaSala.jugadoresPorMedia(): List<JugadorRondaSala> = jugadores.sortedWith(
+internal fun RondaSala.jugadoresPorMedia(incluirNoConvocados: Boolean = false): List<JugadorRondaSala> =
+    (if (incluirNoConvocados) clasificacion else jugadores).sortedWith(
         compareBy<JugadorRondaSala> { it.averageMilliseconds == null }
             .thenBy { it.averageMilliseconds }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.nombre }
             .thenBy { it.id },
 )
 
-internal fun RondaSala.jugadoresPorPuntos(): List<JugadorRondaSala> = jugadores.sortedWith(
+internal fun RondaSala.jugadoresPorPuntos(incluirNoConvocados: Boolean = false): List<JugadorRondaSala> =
+    (if (incluirNoConvocados) clasificacion else jugadores).sortedWith(
         compareByDescending<JugadorRondaSala> { it.points }
             .thenBy { it.averageMilliseconds == null }
             .thenBy { it.averageMilliseconds }
@@ -111,6 +120,7 @@ internal data class EstadoSalaRemoto(
     val managedHost: Boolean = false,
     val presence: Map<String, String>? = null,
     val hostReconnecting: Boolean = false,
+    val aliasTags: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
@@ -135,15 +145,23 @@ private data class CrearRondaSolicitud(
 )
 
 @Serializable
-private data class ErrorSalaRespuesta(val error: String? = null)
+private data class ErrorSalaRespuesta(val error: String? = null, val expiresAt: Long? = null)
 
 @Serializable
-private data class EstadoRondaSolicitud(val roundId: String, val status: String)
+private data class EstadoRondaSolicitud(val roundId: String, val status: String, val attemptId: String)
 
 @Serializable
-private data class ResultadoRondaSolicitud(val roundId: String, val milliseconds: Long? = null, val dnf: Boolean = false)
+private data class ResultadoRondaSolicitud(
+    val roundId: String,
+    val milliseconds: Long? = null,
+    val dnf: Boolean = false,
+    val dnfReason: String? = null,
+    val attemptId: String? = null,
+    val inspectionPlusTwo: Boolean? = null,
+)
 
-internal class SalasApiException(val status: Int, val code: String? = null) : IOException("Error de sala HTTP $status")
+internal class SalasApiException(val status: Int, val code: String? = null, val expiresAt: Long? = null) :
+    IOException("Error de sala HTTP $status")
 internal class SalaRespuestaInvalidaException : IOException("Respuesta de sala inválida")
 
 internal interface ConexionSocketSala {
@@ -154,12 +172,13 @@ internal interface ConexionSocketSala {
 
 internal interface SalasApi {
     suspend fun crear(categoria: String): SalaCreada
-    suspend fun comprobar(codigo: String): String
+    suspend fun comprobar(codigo: String, jugador: String? = null, anfitrion: String? = null): String
     suspend fun iniciarRonda(codigo: String, anfitrion: String, categoria: String, scramble: String): RondaSala
     suspend fun siguienteRonda(codigo: String, anfitrion: String, categoria: String, scramble: String,
         inspeccion: Boolean, rondaAnterior: String, forzar: Boolean): RondaSala
-    suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String): RondaSala
-    suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?): RondaSala
+    suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String, intentoId: String): RondaSala
+    suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?,
+        motivoDnf: String? = null, intentoId: String? = null, penalizacionInspeccionMasDos: Boolean = false): RondaSala
     suspend fun historial(codigo: String, jugador: String, jugadorId: String, antesDe: Int?): PaginaHistorialSala
     fun conectar(codigo: String, nombre: String, jugador: String, anfitrion: String?, listener: SalasSocketListener): ConexionSocketSala
 }
@@ -167,6 +186,7 @@ internal interface SalasApi {
 internal interface SalasSocketListener {
     fun estado(estado: EstadoSalaRemoto)
     fun desconectado()
+    fun accesoRechazado(error: SalasApiException) { desconectado() }
 }
 
 internal interface GestionAnfitrionSala {
@@ -195,8 +215,12 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi, GestionAnfitrionSala {
         return sala
     }
 
-    override suspend fun comprobar(codigo: String): String {
-        val texto = solicitar(Request.Builder().url("$base/v1/rooms/$codigo").get().build())
+    override suspend fun comprobar(codigo: String, jugador: String?, anfitrion: String?): String {
+        val solicitud = Request.Builder().url("$base/v1/rooms/$codigo").apply {
+            if (jugador != null) header("X-Cuvo-Player-Token", jugador)
+            if (anfitrion != null) header("X-Cuvo-Host-Token", anfitrion)
+        }.get().build()
+        val texto = solicitar(solicitud)
         val sala = decode<SalaEncontrada>(texto)
         if (sala.version != 1 || !codigoSalaValido(sala.code) || !sala.code.equals(codigo, ignoreCase = true)) throw SalaRespuestaInvalidaException()
         return sala.code
@@ -224,12 +248,14 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi, GestionAnfitrionSala {
             .header("X-Cuvo-Player-Token", jugador).post(body).build())
     }
 
-    override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String): RondaSala =
-        postRonda(codigo, "round/status", "X-Cuvo-Player-Token", jugador, json.encodeToString(EstadoRondaSolicitud(rondaId, estado)))
+    override suspend fun avisarEstado(codigo: String, jugador: String, rondaId: String, estado: String, intentoId: String): RondaSala =
+        postRonda(codigo, "round/status", "X-Cuvo-Player-Token", jugador, json.encodeToString(EstadoRondaSolicitud(rondaId, estado, intentoId)))
 
-    override suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?): RondaSala =
+    override suspend fun enviarResultado(codigo: String, jugador: String, rondaId: String, milisegundos: Long?,
+        motivoDnf: String?, intentoId: String?, penalizacionInspeccionMasDos: Boolean): RondaSala =
         postRonda(codigo, "round/result", "X-Cuvo-Player-Token", jugador,
-            json.encodeToString(ResultadoRondaSolicitud(rondaId, milisegundos, milisegundos == null)))
+            json.encodeToString(ResultadoRondaSolicitud(rondaId, milisegundos, milisegundos == null, motivoDnf, intentoId,
+                inspectionPlusTwo = true.takeIf { penalizacionInspeccionMasDos })))
 
     override suspend fun historial(codigo: String, jugador: String, jugadorId: String, antesDe: Int?): PaginaHistorialSala {
         require(TOKEN_PATTERN.matches(jugadorId))
@@ -255,14 +281,14 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi, GestionAnfitrionSala {
 
     private suspend fun solicitar(request: Request): String = withContext(Dispatchers.IO) {
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                val code = try {
-                    response.body?.string()?.let { json.decodeFromString<ErrorSalaRespuesta>(it).error }
-                } catch (_: IllegalArgumentException) { null }
-                throw SalasApiException(response.code, code)
-            }
+            if (!response.isSuccessful) throw errorSala(response)
             response.body?.string() ?: throw SalaRespuestaInvalidaException()
         }
+    }
+
+    private fun errorSala(response: Response): SalasApiException {
+        val remoto = runCatching { response.body?.string()?.let { json.decodeFromString<ErrorSalaRespuesta>(it) } }.getOrNull()
+        return SalasApiException(response.code, remoto?.error, remoto?.expiresAt)
     }
 
     override fun conectar(codigo: String, nombre: String, jugador: String, anfitrion: String?, listener: SalasSocketListener): ConexionSocketSala {
@@ -281,20 +307,20 @@ internal class SalasHttpApi(baseUrl: String) : SalasApi, GestionAnfitrionSala {
                     listener.estado(estado.copy(round = ronda))
                 }
             }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = listener.desconectado()
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                val error = response?.use { errorSala(it) }
+                if (error?.status == 410 || error?.status == 423) listener.accesoRechazado(error)
+                else listener.desconectado()
+            }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = listener.desconectado()
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null) }
         })
         return object : ConexionSocketSala {
-            override fun cerrar() {
-                cerrarConMotivo(null)
+            override fun cerrar() = socket.cancel()
+            override fun abandonar() {
+                if (!abierto.get() || !socket.close(1000, "leave")) socket.cancel()
             }
-            override fun abandonar() = cerrarConMotivo("leave")
             override fun latido() { socket.send("cuvo-ping") }
-
-            private fun cerrarConMotivo(motivo: String?) {
-                if (!abierto.get() || !socket.close(if (motivo == null) 1001 else 1000, motivo)) socket.cancel()
-            }
         }
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
@@ -30,8 +31,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +53,7 @@ import org.example.project.domain.formatoTiempo
 import org.example.project.model.AjustesConfig
 import org.example.project.salas.SalasUiState
 import org.example.project.salas.ConexionSala
+import org.example.project.salas.JugadorRondaSala
 import org.example.project.salas.jugadoresPorPuntos
 import org.example.project.salas.jugadoresPorMedia
 import org.example.project.salas.esUltimoGanador
@@ -134,7 +141,7 @@ internal fun RondaSalaScreen(
     onReconectar: () -> Unit,
     onReintentarResultado: () -> Unit,
     onSalir: () -> Unit,
-    onSiguienteRonda: () -> Unit,
+    onSiguienteRonda: (String, Boolean) -> Unit,
     onContacto: (Boolean) -> Unit,
 ) {
     val ronda = state.ronda ?: return
@@ -151,6 +158,37 @@ internal fun RondaSalaScreen(
     val acento = tema.acento
     val activa = state.vistaCronometroActiva
     val ilustrado = tema.esPlumon || tema.esHorizonte
+
+    val intentosPendientes = ronda.jugadores.filter { it.estado != "finished" }
+    val puedeConfirmarCierre = state.puedeIniciarSiguienteRonda && intentosPendientes.isNotEmpty()
+    var confirmarCierre by remember(ronda.id, puedeConfirmarCierre) { mutableStateOf(false) }
+    if (confirmarCierre && puedeConfirmarCierre) {
+        AlertDialog(
+            onDismissRequest = { confirmarCierre = false },
+            title = {
+                Text(if (intentosPendientes.size == 1) {
+                    textoApp(R.string.salas_cerrar_un_intento, "Cerrar ronda con 1 intento pendiente")
+                } else {
+                    textoApp(R.string.salas_cerrar_varios_intentos, "Cerrar ronda con %1\$d intentos pendientes", intentosPendientes.size)
+                })
+            },
+            text = {
+                Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(textoApp(R.string.salas_cierre_dnf, "Los intentos pendientes se registrarán como DNF."))
+                    intentosPendientes.forEach { Text(state.nombreVisible(it.nombre, it.id)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarCierre = false }) { Text(textoApp(R.string.salas_esperar_cierre, "Esperar")) }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarCierre = false
+                    onSiguienteRonda(ronda.id, true)
+                }) { Text(textoApp(R.string.salas_cerrar_ronda, "Cerrar ronda")) }
+            },
+        )
+    }
 
     Column(
         Modifier
@@ -215,7 +253,7 @@ internal fun RondaSalaScreen(
                                         Modifier.fillMaxWidth().background(tema.superficie).border(1.dp, tema.linea).padding(horizontal = 6.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(jugador.points.toString(), color = tema.terminalOro, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                                     }
                                 }
@@ -236,7 +274,7 @@ internal fun RondaSalaScreen(
                                         Column(Modifier.weight(1f)) {
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
-                                                Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(" (${jugador.solveCount})", color = tema.textoSecundario, fontSize = 11.sp)
                                                 if (jugador.id == state.jugadorLocalId) {
                                                     Text(
@@ -308,10 +346,12 @@ internal fun RondaSalaScreen(
                 ) {
                     val pPuntos = lideres.firstOrNull()
                     val pMedia = jugadores.firstOrNull()
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(textoApp(R.string.competir_0b2b1641aa, "Puntos"), color = tema.textoSecundario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            if (pPuntos != null) "1. ${pPuntos.nombre} (${pPuntos.points})" else "—",
+                            if (pPuntos != null) "1. ${state.nombreVisible(pPuntos.nombre, pPuntos.id)} (${pPuntos.points})" else "—",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.End,
                             color = tema.diarioOcre,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -320,10 +360,12 @@ internal fun RondaSalaScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(textoApp(R.string.competir_3b563524fd, "Media"), color = tema.textoSecundario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            if (pMedia != null) "1. ${pMedia.nombre} · ${tiempoSala(pMedia.averageMilliseconds)}" else "—",
+                            if (pMedia != null) "1. ${state.nombreVisible(pMedia.nombre, pMedia.id)} · ${tiempoSala(pMedia.averageMilliseconds)}" else "—",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.End,
                             color = tema.diarioCobalto,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -333,10 +375,12 @@ internal fun RondaSalaScreen(
                         )
                     }
                     val ganadorUltimo = ronda.jugadores.firstOrNull { ronda.esUltimoGanador(it) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(textoApp(R.string.competir_476eed0034, "Último"), color = tema.textoSecundario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(textoApp(R.string.salas_ultimo_ganador, "Último ganador"), color = tema.textoSecundario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            ganadorUltimo?.nombre ?: "—",
+                            ganadorUltimo?.let { state.nombreVisible(it.nombre, it.id) } ?: "—",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.End,
                             color = tema.diarioEsmeralda,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -345,6 +389,8 @@ internal fun RondaSalaScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    HorizontalDivider(Modifier.padding(top = 4.dp), color = tema.linea)
+                    ProgresoRondaDiario(state, intentosPendientes)
                 }
                 if (mostrarScramble) {
                     Box(
@@ -403,7 +449,7 @@ internal fun RondaSalaScreen(
                             Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 lideres.forEach { jugador ->
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(jugador.points.toString(), color = tema.ticketOro, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
@@ -432,7 +478,7 @@ internal fun RondaSalaScreen(
                                         Column(Modifier.weight(1f)) {
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
-                                                Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -523,7 +569,7 @@ internal fun RondaSalaScreen(
                             Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 lideres.forEach { jugador ->
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(jugador.points.toString(), color = tema.planoAmarillo, fontFamily = FuenteMonoCuvo, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
@@ -551,7 +597,7 @@ internal fun RondaSalaScreen(
                                         Column(Modifier.weight(1f)) {
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
-                                                Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -644,7 +690,7 @@ internal fun RondaSalaScreen(
                             Column(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 lideres.forEach { jugador ->
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f), color = tema.texto, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(jugador.points.toString(), color = tema.arcadeAmarillo, fontFamily = LocalMonoFont.current, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
@@ -673,7 +719,7 @@ internal fun RondaSalaScreen(
                                         Column(Modifier.weight(1f)) {
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Text("${indice + 1}. ", color = tema.textoSecundario, fontSize = 11.sp)
-                                                Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             val estadoVisible = estadoVisibleJugador(state, jugador)
                                             Text(estadoVisible, color = tema.textoSecundario, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -779,7 +825,7 @@ internal fun RondaSalaScreen(
                                         .padding(horizontal = 6.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(jugador.nombre, Modifier.weight(1f), color = tema.texto, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f), color = tema.texto, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(jugador.points.toString(), color = tema.texto, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 15.sp)
                                 }
                             }
@@ -816,7 +862,7 @@ internal fun RondaSalaScreen(
                                     Column(Modifier.weight(1f)) {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             if (retro) Text("${indice + 1}. ", color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp)
-                                            Text(jugador.nombre, Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f, fill = false), color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(" (${jugador.solveCount})", color = tema.texto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp)
                                             if (!retro && jugador.id == state.jugadorLocalId) {
                                                 Text(
@@ -865,32 +911,74 @@ internal fun RondaSalaScreen(
                 HorizontalDivider(color = tema.texto.copy(alpha = .25f), modifier = Modifier.padding(vertical = 8.dp))
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            TimerArea(
-                timerState = state.timerState,
-                inspeccion15s = ronda.inspeccion,
-                precision = ajustes.precision,
-                vibracion = ajustes.vibracion,
-                ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
-                mantenerParaIniciar = ajustes.mantenerParaIniciar,
-                tiempoEspera = ajustes.tiempoEspera,
+        if (!activa && state.rondaListaTrasEspectar == ronda.id && state.puedeResolver) {
+            Text(textoApp(R.string.salas_ronda_disponible, "Ya puedes resolver"),
+                color = tema.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
+                    .testTag("salas-ronda-disponible"))
+        }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            if (state.esEspectador) {
+                val mensaje = when {
+                    state.conexion != ConexionSala.CONECTADA ->
+                        textoApp(R.string.salas_espectador_reconectar, "Reconecta para jugar en la siguiente ronda.")
+                    state.relevoPendiente || state.participantes.none { it.esAnfitrion } ->
+                        textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo")
+                    else -> textoApp(R.string.salas_espectador_siguiente, "Esta ronda ya empezó. Jugarás en la siguiente.")
+                }
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).testTag("salas-espectador"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(textoApp(R.string.salas_espectador, "Espectador"), color = tema.texto,
+                        fontFamily = tema.familiaTitulos, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(mensaje, color = tema.textoSecundario, fontSize = 14.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            } else {
+                TimerArea(
+                    timerState = state.timerState,
+                    inspeccion15s = ronda.inspeccion,
+                    precision = ajustes.precision,
+                    vibracion = ajustes.vibracion,
+                    ocultarTiempoCorriendo = ajustes.ocultarTiempoCorriendo,
+                    mantenerParaIniciar = ajustes.mantenerParaIniciar,
+                    tiempoEspera = ajustes.tiempoEspera,
 
-                tamanoTimer = ajustes.tamanoTimer,
-                fuenteTimer = ajustes.fuenteTimer,
-                resultadoEnReposo = state.resultadoLocal,
-                onIniciarInspeccion = onIniciarInspeccion,
-                onIniciar = onIniciar,
-                onDetener = onDetener,
-                marcaInspeccionExterna = state.marcaInspeccion,
-                marcaResolucionExterna = state.marcaResolucion,
-                gestosHabilitados = habilitado,
-                onContacto = onContacto,
-                modifier = Modifier.fillMaxSize(),
+                    tamanoTimer = ajustes.tamanoTimer,
+                    fuenteTimer = ajustes.fuenteTimer,
+                    resultadoEnReposo = state.resultadoLocal,
+                    onIniciarInspeccion = onIniciarInspeccion,
+                    onIniciar = onIniciar,
+                    onDetener = onDetener,
+                    marcaInspeccionExterna = state.marcaInspeccion,
+                    marcaResolucionExterna = state.marcaResolucion,
+                    gestosHabilitados = habilitado,
+                    onContacto = onContacto,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        if (state.esperaConexionParaIniciar) {
+            Text(
+                textoApp(R.string.salas_esperando_conexion_inicio, "Esperando conexión para empezar"),
+                color = tema.textoSecundario,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .testTag("salas-ronda-espera-conexion"),
             )
         }
         if (!activa) {
-            if (state.relevoPendiente) Text(textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo"),
+            if (state.relevoPendiente && !state.esEspectador) Text(textoApp(R.string.salas_esperando_relevo, "Esperando al anfitrión o su relevo"),
                 color = tema.textoSecundario, modifier = Modifier.padding(horizontal = 12.dp))
+            if (state.intentoInterrumpido) {
+                Text(textoApp(R.string.salas_intento_interrumpido, "Intento interrumpido"),
+                    color = tema.colorPeligro, modifier = Modifier.padding(horizontal = 12.dp))
+            }
             state.avisoResultado?.let { Text(it, color = tema.colorPeligro, modifier = Modifier.padding(horizontal = 12.dp)) }
             if (state.resultadoPendiente) {
                 Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -901,15 +989,21 @@ internal fun RondaSalaScreen(
                 }
             }
         }
-        if (!activa && state.conexion == ConexionSala.DESCONECTADA) {
+        if (!activa && (state.conexion == ConexionSala.DESCONECTADA || state.conexion == ConexionSala.RECONECTANDO)) {
+            val estadoConexion = if (state.conexion == ConexionSala.RECONECTANDO)
+                textoApp(R.string.competir_c31066e603, "Reconectando")
+            else textoApp(R.string.salas_conexion_perdida, "Conexión perdida")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(textoApp(R.string.salas_conexion_perdida, "Conexión perdida"), color = tema.textoSecundario)
-                TextButton(onClick = onReconectar) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
+                Text(estadoConexion, color = tema.textoSecundario)
+                TextButton(enabled = !state.ocupada, onClick = onReconectar) { Text(textoApp(R.string.competir_4672d56942, "Reconectar")) }
             }
         }
         if (!activa && state.esAnfitrion) {
             Button(
-                onClick = onSiguienteRonda,
+                onClick = {
+                    if (intentosPendientes.isEmpty()) onSiguienteRonda(ronda.id, false)
+                    else confirmarCierre = true
+                },
                 enabled = state.puedeIniciarSiguienteRonda,
                 modifier = Modifier.fillMaxWidth()
                     .then(if (tema.esTerminal || tema.esTicket || tema.esArcade || tema.esPlano) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier.padding(vertical = 8.dp))
@@ -936,7 +1030,41 @@ internal fun RondaSalaScreen(
     }
 }
 
-private fun estadoVisibleJugador(state: SalasUiState, jugador: org.example.project.salas.JugadorRondaSala): String {
+@Composable
+private fun ProgresoRondaDiario(state: SalasUiState, pendientes: List<JugadorRondaSala>) {
+    val ronda = state.ronda ?: return
+    val tema = LocalTemaApp.current
+    val total = ronda.jugadores.size
+    val progreso = textoApp(R.string.competir_progreso_clasificacion, "%1\$d de %2\$d terminaron", total - pendientes.size, total)
+    var expandido by remember(ronda.id, pendientes.isEmpty()) { mutableStateOf(false) }
+    if (pendientes.isEmpty()) {
+        Text(progreso, color = tema.diarioEsmeralda, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(vertical = 6.dp))
+        return
+    }
+    TextButton(onClick = { expandido = !expandido }, modifier = Modifier.fillMaxWidth()) {
+        Text(progreso, Modifier.weight(1f), color = tema.texto, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Icon(AppIcons.ChevronRight, contentDescription = null, tint = tema.texto,
+            modifier = Modifier.size(16.dp).rotate(if (expandido) -90f else 90f))
+    }
+    if (expandido) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 110.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            pendientes.forEach { jugador ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(state.nombreVisible(jugador.nombre, jugador.id), Modifier.weight(1f),
+                        color = tema.texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(estadoVisibleJugador(state, jugador), color = tema.textoSecundario, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+private fun estadoVisibleJugador(state: SalasUiState, jugador: JugadorRondaSala): String {
     if (jugador.id == state.jugadorLocalId) {
         if (state.rondaResultadoPendiente == state.ronda?.id && state.resultadoPendiente) {
             return textoApp(R.string.salas_pendiente_envio, "Pendiente de envío")

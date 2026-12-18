@@ -131,7 +131,7 @@
     <string name="competir_9c4c45092a">La salle n\'a pas pu être créée. Essayer à nouveau.</string>
     <string name="competir_0b5f4ba414">La chambre n\'a pas été trouvée.</string>
     <string name="competir_53af8a9d1b">La pièce n\'a pas pu être ouverte. Essayer à nouveau.</string>
-    <string name="competir_1d4d2cc117">This version of the server does not yet confirm the room category.</string>
+    <string name="salas_categoria_provisional">%1$s (à confirmer)</string>
     <string name="competir_7c88bc7a0c">La connexion a été perdue. Vous pouvez réessayer.</string>
     <string name="competir_d3f9c69218">Impossible de démarrer la manche. Réessayez.</string>
     <string name="competir_17c93d25c9">Le serveur n\'a pas confirmé le prochain tour. Essayer à nouveau.</string>
@@ -179,4 +179,23 @@
     <string name="competir_descripcion_salas">Créer ou rejoindre une salle</string>
     <string name="competir_descripcion_torneo">Compétition individuelle</string>
     <string name="competir_unirse_a_sala">Rejoindre une salle</string>
+    <string name="salas_espectador">Spectateur</string>
+    <string name="salas_espectador_siguiente">Cette manche a déjà commencé. Tu joueras à la suivante.</string>
+    <string name="salas_espectador_reconectar">Reconnecte-toi pour jouer à la prochaine manche.</string>
+    <string name="salas_ronda_disponible">Tu peux résoudre maintenant</string>
+    <string name="salas_esperando_relevo">En attente de l’hôte ou de son remplaçant</string>
+    <string name="salas_intento_interrumpido">Tentative interrompue</string>
+    <string name="salas_error_guardar_intento">Impossible d’enregistrer la tentative. Touchez de nouveau pour réessayer.</string>
+    <string name="salas_caducada">Salle expirée. Créez une salle ou saisissez un autre code.</string>
+    <string name="salas_en_pausa">Salle en pause. Seul un ancien participant peut la rouvrir.</string>
+    <string name="salas_en_pausa_hasta">Salle en pause. Un ancien participant peut la rouvrir jusqu’au %1$s</string>
+    <string name="salas_cerrar_un_intento">Clore la manche avec une tentative en attente</string>
+    <string name="salas_cerrar_varios_intentos">Clore la manche avec %1$d tentatives en attente</string>
+    <string name="salas_cierre_dnf">Les tentatives en attente seront enregistrées comme DNF.</string>
+    <string name="salas_esperar_cierre">Attendre</string>
+    <string name="salas_cerrar_ronda">Clore la manche</string>
+    <string name="salas_dnf_inspeccion">Temps d’inspection écoulé</string>
+    <string name="salas_dnf_cierre">Manche close par l’hôte</string>
+    <string name="salas_ultimo_ganador">Dernier vainqueur</string>
+    <string name="salas_esperando_conexion_inicio">En attente de connexion pour commencer</string>
 </resources>

@@ -131,7 +131,7 @@
     <string name="competir_9c4c45092a">The room could not be created. Try again.</string>
     <string name="competir_0b5f4ba414">The room was not found.</string>
     <string name="competir_53af8a9d1b">The room could not be opened. Try again.</string>
-    <string name="competir_1d4d2cc117">This version of the server does not yet confirm the room category.</string>
+    <string name="salas_categoria_provisional">%1$s (pending confirmation)</string>
     <string name="competir_7c88bc7a0c">The connection was lost. You can try again.</string>
     <string name="competir_d3f9c69218">Could not start the round. Try again.</string>
     <string name="competir_17c93d25c9">The server did not confirm the next round. Try again.</string>
@@ -179,4 +179,23 @@
     <string name="competir_descripcion_salas">Create or join a room</string>
     <string name="competir_descripcion_torneo">Individual competition</string>
     <string name="competir_unirse_a_sala">Join a room</string>
+    <string name="salas_espectador">Spectator</string>
+    <string name="salas_espectador_siguiente">This round has already started. You’ll join the next one.</string>
+    <string name="salas_espectador_reconectar">Reconnect to join the next round.</string>
+    <string name="salas_ronda_disponible">You can solve now</string>
+    <string name="salas_esperando_relevo">Waiting for the host or their replacement</string>
+    <string name="salas_intento_interrumpido">Attempt interrupted</string>
+    <string name="salas_error_guardar_intento">Couldn’t save the attempt. Tap again to retry.</string>
+    <string name="salas_caducada">Room expired. Create a room or enter another code.</string>
+    <string name="salas_en_pausa">Room paused. Only a previous participant can reopen it.</string>
+    <string name="salas_en_pausa_hasta">Room paused. A previous participant can reopen it until %1$s</string>
+    <string name="salas_cerrar_un_intento">Close round with 1 attempt pending</string>
+    <string name="salas_cerrar_varios_intentos">Close round with %1$d attempts pending</string>
+    <string name="salas_cierre_dnf">Pending attempts will be recorded as DNF.</string>
+    <string name="salas_esperar_cierre">Wait</string>
+    <string name="salas_cerrar_ronda">Close round</string>
+    <string name="salas_dnf_inspeccion">Inspection time ran out</string>
+    <string name="salas_dnf_cierre">Round closed by the host</string>
+    <string name="salas_ultimo_ganador">Last winner</string>
+    <string name="salas_esperando_conexion_inicio">Waiting for connection to start</string>
 </resources>

@@ -12,4 +12,13 @@
     <string name="salas_salida_pendiente">Hay un tiempo pendiente de envío.</string>
     <string name="salas_error_lectura">No se pudo leer el tiempo pendiente guardado.</string>
     <string name="salas_esperando_relevo">Esperando al anfitrión o su relevo</string>
+    <string name="salas_espectador">Espectador</string>
+    <string name="salas_espectador_siguiente">Esta ronda ya empezó. Jugarás en la siguiente.</string>
+    <string name="salas_espectador_reconectar">Reconecta para jugar en la siguiente ronda.</string>
+    <string name="salas_ronda_disponible">Ya puedes resolver</string>
+    <string name="salas_intento_interrumpido">Intento interrumpido</string>
+    <string name="salas_error_guardar_intento">No se pudo guardar el intento. Vuelve a tocar para reintentar.</string>
+    <string name="salas_caducada">Sala caducada. Crea una sala o introduce otro código.</string>
+    <string name="salas_en_pausa">Sala en pausa. Solo puede reabrirla un participante anterior.</string>
+    <string name="salas_en_pausa_hasta">Sala en pausa. Un participante anterior puede reabrirla hasta el %1$s</string>
 </resources>

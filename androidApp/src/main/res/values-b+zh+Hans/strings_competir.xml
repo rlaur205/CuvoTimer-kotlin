@@ -131,7 +131,7 @@
     <string name="competir_9c4c45092a">无法创建房间。再试一次。</string>
     <string name="competir_0b5f4ba414">房间没找到。</string>
     <string name="competir_53af8a9d1b">房间打不开。再试一次。</string>
-    <string name="competir_1d4d2cc117">此版本的服务器尚未确认房间类别。</string>
+    <string name="salas_categoria_provisional">%1$s（待确认）</string>
     <string name="competir_7c88bc7a0c">连接丢失。你可以再试一次。</string>
     <string name="competir_d3f9c69218">无法开始本轮。请重试。</string>
     <string name="competir_17c93d25c9">服务器没有确认下一轮。再试一次。</string>
@@ -179,4 +179,23 @@
     <string name="competir_descripcion_salas">创建或加入房间</string>
     <string name="competir_descripcion_torneo">个人比赛</string>
     <string name="competir_unirse_a_sala">加入房间</string>
+    <string name="salas_espectador">观战</string>
+    <string name="salas_espectador_siguiente">本轮已开始。你将在下一轮参赛。</string>
+    <string name="salas_espectador_reconectar">请重新连接以参加下一轮。</string>
+    <string name="salas_ronda_disponible">现在可以开始复原</string>
+    <string name="salas_esperando_relevo">正在等待主持人或接替者</string>
+    <string name="salas_intento_interrumpido">尝试中断</string>
+    <string name="salas_error_guardar_intento">无法保存本次尝试。请再次点按以重试。</string>
+    <string name="salas_caducada">房间已过期。请创建房间或输入其他代码。</string>
+    <string name="salas_en_pausa">房间已暂停。只有之前的参与者可以重新开启。</string>
+    <string name="salas_en_pausa_hasta">房间已暂停。之前的参与者可在 %1$s 前重新开启。</string>
+    <string name="salas_cerrar_un_intento">结束本轮，仍有 1 次尝试待完成</string>
+    <string name="salas_cerrar_varios_intentos">结束本轮，仍有 %1$d 次尝试待完成</string>
+    <string name="salas_cierre_dnf">待完成的尝试将记为 DNF。</string>
+    <string name="salas_esperar_cierre">等待</string>
+    <string name="salas_cerrar_ronda">结束本轮</string>
+    <string name="salas_dnf_inspeccion">观察超时</string>
+    <string name="salas_dnf_cierre">房主已结束本轮</string>
+    <string name="salas_ultimo_ganador">上一轮胜者</string>
+    <string name="salas_esperando_conexion_inicio">等待连接后开始</string>
 </resources>

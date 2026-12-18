@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +52,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.project.cuenta.CuentaHttpApi
@@ -116,9 +121,25 @@ fun App(
         }
         SalasViewModel(api,
             almacenSala = api?.let { CuentaKeystoreSessionStore(contexto, "salas:$url") },
-            almacenResultados = api?.let { CuentaKeystoreSessionStore(contexto, "resultados-salas:$url") })
+            almacenResultados = api?.let { CuentaKeystoreSessionStore(contexto, "resultados-salas:$url") },
+            intentos = api?.let { contexto.applicationContext.getSharedPreferences("intento-sala", Context.MODE_PRIVATE) })
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { salasVm.actualizarPrimerPlano(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { salasVm.actualizarPrimerPlano(true) }
     val sala by salasVm.uiState.collectAsStateWithLifecycle()
+    val enSala = sala.codigo != null
+    DisposableEffect(contexto, salasVm, enSala) {
+        val conectividad = contexto.getSystemService(ConnectivityManager::class.java)
+        if (enSala && conectividad != null) {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = salasVm.conexionRecuperada()
+            }
+            conectividad.registerDefaultNetworkCallback(callback)
+            onDispose { conectividad.unregisterNetworkCallback(callback) }
+        } else {
+            onDispose {}
+        }
+    }
     val cuentaVm: CuentaViewModel = viewModel {
         val url = BuildConfig.ACCOUNTS_BASE_URL.trim().trimEnd('/')
         val api = if (vistaPrevia || url.isEmpty() || BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
@@ -335,6 +356,7 @@ fun App(
                                     cediendoAnfitrion = sala.cediendoAnfitrion,
                                     aviso = sala.aviso,
                                     onCederAnfitrion = salasVm::cederAnfitrion,
+                                    nombreVisible = sala::nombreVisible,
                                     onCopiar = {
                                         val clipboard = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         clipboard.setPrimaryClip(ClipData.newPlainText(textoApp(R.string.base_f19fd478b3, "Código de sala"), sala.codigo.orEmpty()))
